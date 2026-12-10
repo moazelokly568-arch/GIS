@@ -938,11 +938,11 @@ service cloud.firestore {
 
   window.GM_SUBFS = { read: subRead, write: subWrite, url: subUrl, token: subToken, project: subProject };
   /* ================= حذف طالب (الإدارة) ================= */
-  function stuDocPath(coll, email) {
-    return 'projects/' + subProject() + '/databases/(default)/documents/' + coll + '/' + encodeURIComponent(norm(email));
+  function stuDocPath(coll, id) {
+    return 'projects/' + subProject() + '/databases/(default)/documents/' + coll + '/' + encodeURIComponent(String(id == null ? '' : id));
   }
-  function stuHead(tok, coll, email) {
-    var url = stuBase() + coll + '/' + encodeURIComponent(norm(email));
+  function stuHead(tok, coll, id) {
+    var url = stuBase() + coll + '/' + encodeURIComponent(String(id == null ? '' : id));
     return fetch(url, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
       .then(function (r) {
         if (r.status === 404) return { ok: true, exists: false };
@@ -978,7 +978,7 @@ service cloud.firestore {
     } catch (x) {}
   }
   /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
-  /* ===== حذف طالب: التحقق على مستوى معرّف المستند في Firestore، مش على شكل الإيميل ===== */
+  /* ===== حذف طالب: معرّف المستند الحقيقي، ونتيجة بتتأكد من السيرفر ===== */
   function stuCleanEmail(v) {
     return String(v == null ? '' : v)
       .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]/g, '')
@@ -993,32 +993,56 @@ service cloud.firestore {
     if (/^__.*__$/.test(x)) return false;
     return true;
   }
-  /* المعرّفات اللي ممكن يكون المستند متسجل بيها: زي ما هو، ومن غير مسافات (زي norm) */
-  function stuDelCands(v) {
-    var out = [], raw = stuCleanEmail(v);
+  /* كل المعرّفات اللي ممكن يكون المستند متسجل بيها: اللي جاي من اسم المستند نفسه
+     (بحروفه زي ما هي — معرّف المستند في فايرستور حساس لحالة الحروف)، وبعدين
+     الإيميل زي ما هو، وبحروف صغيرة، ومن غير مسافات. */
+  function stuDelCands(v, docId) {
+    var out = [];
     function add(x) {
-      x = String(x == null ? '' : x).trim().toLowerCase();
-      if (x && out.indexOf(x) === -1 && stuDocIdOk(x)) out.push(x);
+      var c = stuCleanEmail(x);
+      if (!c) return;
+      [c, c.toLowerCase(), c.replace(/\s+/g, ''), c.replace(/\s+/g, '').toLowerCase()].forEach(function (t) {
+        if (t && out.indexOf(t) === -1 && stuDocIdOk(t)) out.push(t);
+      });
     }
-    add(raw);
-    add(raw.replace(/\s+/g, ''));
-    return out;
+    if (docId) add(docId);
+    add(v);
+    return out.slice(0, 6);
   }
   function stuFail(code, err, raw) {
     var shown = String(raw == null ? '' : raw);
     return { ok: false, code: code, email: shown, err: err + ' — الإيميل: "' + shown + '"' };
   }
+  /* بعد الحذف: بنقرأ المستندين تاني. النجاح بس لو الاتنين 404. */
+  function stuVerifyGone(tok, rows) {
+    var checks = [];
+    (rows || []).forEach(function (r) {
+      if (r.stu && r.stu.exists) checks.push(stuHead(tok, STU_COLL, r.c).then(function (x) { return { x: x, coll: STU_COLL, id: r.c }; }));
+      if (r.sub && r.sub.exists) checks.push(stuHead(tok, SUB_COLL, r.c).then(function (x) { return { x: x, coll: SUB_COLL, id: r.c }; }));
+    });
+    if (!checks.length) return Promise.resolve({ ok: true, still: [], err: '' });
+    return Promise.all(checks).then(function (res) {
+      var still = [], err = '';
+      res.forEach(function (o) {
+        if (!o.x.ok) { if (!err) err = o.x.err || o.x.code || 'read-failed'; return; }
+        if (o.x.exists) still.push(o.coll + '/' + o.id);
+      });
+      return { ok: !err && !still.length, still: still, err: err };
+    });
+  }
   /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
-  function stuRemove(rawEmail) {
+  function stuRemove(rawEmail, docId) {
     var raw = stuCleanEmail(rawEmail);
-    if (!USE_STU) return Promise.resolve(stuNote(stuFail('disabled', 'مزامنة الطلاب مقفولة في الملف (useStudentsSync)', rawEmail), rawEmail));
-    if (!raw) return Promise.resolve(stuNote(stuFail('bademail', 'الصف مالوش إيميل مسجل، فمش ممكن نحدد هويته', rawEmail), rawEmail));
-    if (ADMIN_EMAILS.indexOf(raw.toLowerCase()) > -1) return Promise.resolve(stuNote(stuFail('admin', 'حساب الإدارة مش بيتحذف من هنا', raw), raw));
-    if (!stuAdminNow()) return Promise.resolve(stuNote(stuFail('noadmin', 'مفيش جلسة إدارة مفتوحة على Firebase', raw), raw));
-    var cands = stuDelCands(raw);
-    if (!cands.length) return Promise.resolve(stuNote({ ok: true, deleted: 0, localOnly: true, email: raw }, raw));
+    var rawDoc = stuCleanEmail(docId);
+    var label = raw || rawDoc;
+    if (!USE_STU) return Promise.resolve(stuNote(stuFail('disabled', 'مزامنة الطلاب مقفولة في الملف (useStudentsSync)', rawEmail), label));
+    if (!label) return Promise.resolve(stuNote(stuFail('bademail', 'الصف مالوش إيميل مسجل، فمش ممكن نحدد هويته', rawEmail), label));
+    if (ADMIN_EMAILS.indexOf(label.toLowerCase()) > -1) return Promise.resolve(stuNote(stuFail('admin', 'حساب الإدارة مش بيتحذف من هنا', label), label));
+    if (!stuAdminNow()) return Promise.resolve(stuNote(stuFail('noadmin', 'مفيش جلسة إدارة مفتوحة على Firebase', label), label));
+    var cands = stuDelCands(raw || rawDoc, rawDoc);
+    if (!cands.length) return Promise.resolve(stuNote({ ok: true, deleted: 0, localOnly: true, email: label }, label));
     return subToken().then(function (tok) {
-      if (!tok) return stuNote(stuFail('notoken', 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات', raw), raw);
+      if (!tok) return stuNote(stuFail('notoken', 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات', label), label);
       return Promise.all(cands.map(function (c) {
         return Promise.all([stuHead(tok, STU_COLL, c), stuHead(tok, SUB_COLL, c)]).then(function (res) {
           return { c: c, stu: res[0], sub: res[1] };
@@ -1031,15 +1055,29 @@ service cloud.firestore {
           if (r.stu.exists) names.push(stuDocPath(STU_COLL, r.c));
           if (r.sub.exists) names.push(stuDocPath(SUB_COLL, r.c));
         });
-        if (firstErr) return stuNote(stuFail(firstErr.code, firstErr.err + ' (' + firstErr.step + ')', raw), raw);
+        if (firstErr) return stuNote(stuFail(firstErr.code, firstErr.err + ' (' + firstErr.step + ')', label), label);
         if (!names.length) {
           cands.forEach(function (c) { stuForget(c); });
-          return stuNote({ ok: true, deleted: 0, localOnly: true, email: raw }, raw);
+          return stuNote({ ok: true, deleted: 0, localOnly: true, verified: true, email: label }, label);
+        }
+        function done() {
+          cands.forEach(function (x) { stuForget(x); });
+          return stuNote({ ok: true, deleted: names.length, verified: true, email: label }, label);
         }
         return stuCommitDeletes(tok, names).then(function (c) {
-          if (!c.ok) return stuNote(stuFail(c.code, c.err + ' (commit)', raw), raw);
-          cands.forEach(function (x) { stuForget(x); });
-          return stuNote({ ok: true, deleted: names.length, email: raw }, raw);
+          return stuVerifyGone(tok, rows).then(function (v1) {
+            if (v1.ok) return done();
+            return new Promise(function (r) { setTimeout(r, 700); }).then(function () {
+              return stuVerifyGone(tok, rows).then(function (v2) {
+                if (v2.ok) return done();
+                var why;
+                if (v2.still && v2.still.length) why = 'المستند لسه موجود بعد الحذف: ' + v2.still.join(' , ');
+                else why = 'مش قادر أتأكد إن الحذف تم: ' + (v2.err || 'قراءة المستند فشلت');
+                if (c && !c.ok && c.err) why += ' — commit: ' + c.err;
+                return stuNote(stuFail((c && !c.ok && c.code) ? c.code : 'notgone', why, label), label);
+              });
+            });
+          });
         });
       });
     });
@@ -1050,6 +1088,13 @@ service cloud.firestore {
     forget: stuForget,
     candidates: stuDelCands,
     clean: stuCleanEmail,
+    docId: function (email) {
+      var e = norm(email), hit = '';
+      try {
+        (stuCache.list || []).forEach(function (x) { if (!hit && norm(x && x.email) === e && x && x.docId) hit = x.docId; });
+      } catch (x) {}
+      return hit;
+    },
     upsert: stuUpsert,
     profileRecord: stuProfileRecord,
     lastWrite: function () { return stuCache.lastWrite || null; },
@@ -1121,11 +1166,17 @@ service cloud.firestore {
     s = s.replace(/\s+/g, ' ').trim();
     return s.slice(0, max || 80);
   }
+  function stuDocId(j) {
+    var n = String((j && j.name) || ''), i = n.lastIndexOf('/'), id = i > -1 ? n.slice(i + 1) : '';
+    try { id = decodeURIComponent(id); } catch (e) {}
+    return String(id == null ? '' : id).trim();
+  }
   function stuRecordFromDoc(email, j) {
     var f = (j && j.fields) || {};
     return {
       name: stuText(stuVal(f, 'name'), 60) || email.split('@')[0],
       email: email,
+      docId: stuDocId(j),
       identifier: email,
       specialty: stuText(stuVal(f, 'specialty'), 70) || 'المساحة ونظم المعلومات الجغرافية GIS',
       avatar: (typeof DEFAULT_AVATAR_SVG === 'string' ? DEFAULT_AVATAR_SVG : ''),
@@ -1309,6 +1360,7 @@ service cloud.firestore {
         var s = stuSubFromDoc(k, subs);
         if (s) { have.subscription = s; have.isSuspended = s.status === 'suspended'; }
         if (!have.createdAt && r.createdAt) have.createdAt = r.createdAt;
+        if (r.docId) have.docId = r.docId;
         return;
       }
       var copy = r, s2 = stuSubFromDoc(k, subs);
@@ -1516,6 +1568,10 @@ service cloud.firestore {
         var d = document.createElement('button');
         d.type = 'button';
         d.setAttribute('data-gm-del-stu', email);
+        try {
+          var _did = (window.GM_STUDENTS && window.GM_STUDENTS.docId) ? window.GM_STUDENTS.docId(email) : '';
+          if (_did && _did !== String(email || '')) d.setAttribute('data-gm-del-doc', _did);
+        } catch (_x) {}
         d.title = 'حذف الطالب نهائياً';
         d.textContent = '🗑️ حذف';
         d.style.cssText = 'padding:.3rem .55rem;border-radius:.5rem;background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fecdd3;font-weight:800;font-size:.68rem;cursor:pointer;margin-inline-start:.35rem';
@@ -1533,13 +1589,37 @@ service cloud.firestore {
     var t = String(v == null ? '' : v).trim().toLowerCase();
     return t ? [t] : [];
   }
+  /* حالة الصف: موقوف / ملغي — عشان التحذير قبل الحذف */
+  async function delRowState(email) {
+    var out = { suspended: false, cancelled: false, label: '' };
+    var e = String(email == null ? '' : email).trim().toLowerCase();
+    if (!e) return out;
+    function read(rec) {
+      if (!rec) return;
+      if (rec.isSuspended) out.suspended = true;
+      var st = rec.subscription && rec.subscription.status;
+      if (st === 'suspended') out.suspended = true;
+      if (st === 'cancelled') out.cancelled = true;
+    }
+    try { if (typeof dbGetStudent === 'function') read(await dbGetStudent(e)); } catch (x) {}
+    try {
+      var R = window.GM_STUDENTS;
+      if (R && R.debug) {
+        (R.debug().list || []).forEach(function (x) { if (String((x && x.email) || '').toLowerCase() === e) read(x); });
+      }
+    } catch (x) {}
+    out.label = out.suspended ? 'موقوف' : (out.cancelled ? 'ملغي' : '');
+    return out;
+  }
   /* ---------- حذف طالب ---------- */
-  function askDelete(rawEmail) {
+  async function askDelete(rawEmail, docId) {
     var shown = String(rawEmail == null ? '' : rawEmail).trim();
     if (!shown) {
       banner('❌ مش ممكن نحدد الطالب ده — الصف مالوش إيميل مسجل.', true);
       return;
     }
+    var st = await delRowState(shown);
+    if (document.getElementById('gmDelConfirm')) return;
     var o = overlay('gmDelConfirm');
     var card = document.createElement('div');
     card.style.cssText = 'background:#0f172a;border:1px solid rgba(244,63,94,.45);border-radius:1.1rem;max-width:26rem;width:100%;padding:1.2rem;box-shadow:0 20px 60px rgba(0,0,0,.6)';
@@ -1551,7 +1631,10 @@ service cloud.firestore {
         '• سجل الطالب نفسه' +
         '<br>• الاشتراك المرتبط بيه' +
         '<br>• بياناته المحفوظة على الجهاز' +
-        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">الحذف مفيش رجوع فيه. ملاحظة: لو الطالب سجّل دخول تاني، هيتعمل له سجل جديد من الأول.</div>' +
+        (st.label
+          ? '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-weight:800">⚠️ الطالب ده ' + esc(st.label) + ' حالياً. حذف السجل بيشيل الإيقاف معاه، ولو دخل تاني هيبدأ من جديد بفترة مجانية جديدة. لو عايز تمنعه فعلاً: «إلغاء» هنا واستخدم «إيقاف» بدل الحذف.</div>'
+          : '') +
+        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">الحذف مفيش رجوع فيه. وحساب الدخول (Firebase Auth) مش بيتحذف من هنا — لو الطالب سجّل دخول تاني، البرنامج هيكتب سجله من جديد.</div>' +
       '</div>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
         '<button type="button" data-gm-del-no style="flex:1;' + BTN + ';background:#1e293b;color:#e2e8f0">إلغاء</button>' +
@@ -1565,7 +1648,7 @@ service cloud.firestore {
       yes.disabled = true;
       yes.textContent = 'بنحذف…';
       o.remove();
-      doDelete(shown);
+      doDelete(shown, docId);
     });
   }
   /* حذف الصف من الجهاز: IndexedDB + نسخة localStorage + الذاكرة */
@@ -1604,18 +1687,19 @@ service cloud.firestore {
     });
   }
   var delBusy = {};
-  async function doDelete(rawEmail) {
+  async function doDelete(rawEmail, docId) {
     var shown = String(rawEmail == null ? '' : rawEmail).trim();
     var key = shown.toLowerCase();
     if (!key || delBusy[key]) return;
     delBusy[key] = true;
     var LTR = ' dir="ltr" style="unicode-bidi:isolate"';
+    var AUTHWARN = '<div style="margin-top:.45rem;font-size:.72rem;color:#fde68a;font-weight:800">⚠️ حساب الدخول نفسه لسه موجود — لو الطالب سجّل دخول تاني هيرجع السجل. عشان تمنعه فعلاً استخدم «إيقاف» بدل الحذف.</div>';
     try {
       var R = window.GM_STUDENTS;
       if (!R || typeof R.remove !== 'function') { banner('❌ الحذف مش متاح في النسخة دي من الملف — <b' + LTR + '>' + esc(shown) + '</b>', true); return; }
       banner('⏳ بنحذف <b' + LTR + '>' + esc(shown) + '</b> …', false);
       var r = null;
-      try { r = await R.remove(shown); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
+      try { r = await R.remove(shown, docId || ''); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
       if (!r || !r.ok) {
         var why = (r && (r.err || r.code)) || 'غير معروف';
         banner('❌ الحذف فشل — الطالب <b' + LTR + '>' + esc(shown) + '</b> زي ما هو، ومفيش أي حاجة اتغيرت. السبب: <b>' + esc(why) + '</b>', true);
@@ -1626,7 +1710,9 @@ service cloud.firestore {
       try {
         var dbtns = document.querySelectorAll('[data-gm-del-stu]');
         for (var di = 0; di < dbtns.length; di++) {
-          if (String(dbtns[di].getAttribute('data-gm-del-stu') || '').trim().toLowerCase() === key) {
+          var bEmail = String(dbtns[di].getAttribute('data-gm-del-stu') || '').trim().toLowerCase();
+          var bDoc = String(dbtns[di].getAttribute('data-gm-del-doc') || '').trim().toLowerCase();
+          if (bEmail === key || (bDoc && bDoc === key)) {
             var dtr = dbtns[di].closest('tr'); if (dtr) dtr.remove();
           }
         }
@@ -1644,12 +1730,12 @@ service cloud.firestore {
       if (stillThere) {
         banner('⚠️ اتحذف من قاعدة البيانات، لكن الصف لسه ظاهر في بيانات المتصفح — <b' + LTR + '>' + esc(shown) + '</b>. اقفل الصفحة وافتحها تاني.', true);
       } else if (r.deleted === 0) {
-        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من الجهاز — مفيش مستند على السيرفر بالاسم ده.', false);
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من الجهاز — مفيش مستند على السيرفر بالاسم ده.' + AUTHWARN, false);
       } else {
-        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز. الحساب خلص.', false);
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز، واتأكدنا إن المستندين مش موجودين.' + AUTHWARN, false);
       }
       var bb = document.getElementById('gmSubBanner');
-      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 12000); }
+      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 20000); }
       try { if (typeof renderComprehensiveAdminDashboard === 'function') await renderComprehensiveAdminDashboard(); } catch (x) {}
       try { injectButtons(); } catch (x) {}
     } finally { delete delBusy[key]; }
@@ -1766,7 +1852,7 @@ service cloud.firestore {
     var manage = t.closest('[data-gm-sub-manage]');
     if (manage) { e.preventDefault(); e.stopPropagation(); openManage(manage.getAttribute('data-gm-sub-manage')); return; }
     var delBtn = t.closest('[data-gm-del-stu]');
-    if (delBtn) { e.preventDefault(); e.stopPropagation(); askDelete(delBtn.getAttribute('data-gm-del-stu')); return; }
+    if (delBtn) { e.preventDefault(); e.stopPropagation(); askDelete(delBtn.getAttribute('data-gm-del-stu'), delBtn.getAttribute('data-gm-del-doc') || ''); return; }
 
     var sus = t.closest('[data-admin-toggle-suspend]');
     if (sus) {
