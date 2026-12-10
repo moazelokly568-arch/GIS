@@ -497,7 +497,7 @@ service cloud.firestore {
         if (!tok) return resolve({ ok: false, code: 'notoken', err: 'مفيش جلسة Firebase مفتوحة، فمش ممكن نكتب على قاعدة البيانات.' });
         var body = { fields: {} }, mask = [];
         Object.keys(fields || {}).forEach(function (k) {
-          body.fields[k] = subField(fields[k]); mask.push('fieldPaths=' + encodeURIComponent(k));
+          body.fields[k] = subField(fields[k]); mask.push('updateMask.fieldPaths=' + encodeURIComponent(k));
         });
         fetch(subUrl(e) + '?' + mask.join('&'), {
           method: 'PATCH',
