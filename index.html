@@ -38,6 +38,16 @@ window.GM_FIREBASE_CONFIG = {
         والمنصة ترجع لقواعد الفترة المجانية بس. */
   useSubscriptions: true,
 
+  /* 4-ج-٣) مفتاح مستقل كمان: سجل الطلاب على Firestore.
+        true = كل طالب بيدخل أو بيعمل حساب، بيتكتب له مستند في
+               Firestore ← students/{الإيميل} (الاسم، الإيميل، التخصص،
+               تاريخ الإنشاء والتحديث). ولوحة الإدارة بتقرا الليستة دي
+               مع الليستة اللي على الجهاز، فكل طالب مسجل بيظهر عندك.
+        false = كل حاجة زي الأول بالظبط: سجلات الجهاز بس.
+        محتاج قواعد Firestore الجديدة (البلوك اللي فيه students) متنزّلة.
+        لو Firestore مش متاح، المنصة شغالة عادي ومفيش أي قفل. */
+  useStudentsSync: true,
+
   /* 5) الفترة المجانية لكل حساب جديد، بالأيام، بتبدأ من تاريخ إنشاء
         الحساب على Firebase (سيرفر، الطالب مش قادر يعدّله). 0 = مفيش حد. */
   trialDays: 7,
@@ -679,6 +689,7 @@ service cloud.firestore {
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     try { if (typeof switchTab === 'function') switchTab('admin-dashboard'); } catch (e) {}
     try { if (typeof renderAdminDashboardUI === 'function') renderAdminDashboardUI(); } catch (e) {}
+    try { stuEnsure(false).catch(function () {}); } catch (e) {}   /* نجهّز قايمة الطلاب قبل ما تفتح اللوحة */
     toast('✅ تم فتح لوحة الإدارة');
   }
 
@@ -705,6 +716,7 @@ service cloud.firestore {
     }
     serverAuthReady = true;
     try { await applyLoggedInStudent(rec); } catch (e) {}
+    stuUpsert(rec).catch(function () {});   /* سجل الطالب على Firestore — مش بيوقف الدخول */
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     hideSignupGate();
     toast('✅ أهلاً بيك يا ' + (rec.name || '') + '!');
@@ -920,6 +932,14 @@ service cloud.firestore {
   };
 
   window.GM_SUBFS = { read: subRead, write: subWrite, url: subUrl, token: subToken, project: subProject };
+  window.GM_STUDENTS = {
+    enabled: function () { return USE_STU; },
+    upsert: stuUpsert,
+    list: stuEnsure,
+    merge: stuMerge,
+    wrapped: function () { return !!window.__gmStudentsWrapped; },
+    debug: function () { return stuCache; }
+  };
   window.GM_ACCESS = {
     trialInfo: trialInfo,
     accessFor: accessFor,
@@ -938,7 +958,265 @@ service cloud.firestore {
     email: function () { return lastAuthUser ? norm(lastAuthUser.email) : null; }
   };
 
+
+  /* ---------- 3.7) سجل الطلاب على Firestore ----------
+     مستند واحد لكل طالب: students/{email}
+     { email, name, specialty, createdAt, updatedAt }
+     الهدف: الإدارة تشوف كل طالب سجّل من موبايله، مش بس اللي على جهازها.
+     الإدارة بتقرا القايمة كلها وبتدمجها مع قايمة الجهاز.
+     أي فشل (مفيش نت، القواعد مش متنزّلة، المفتاح مقفول) → المنصة زي ما هي. */
+  var STU_COLL = 'students';
+  var USE_STU = CFG.useStudentsSync === true;
+  var STU_TTL = 45000;            /* كاش قايمة الطلاب للإدارة */
+  var STU_FAIL_TTL = 20000;       /* مش بنعيد المحاولة على الفشل ورا بعضه */
+  var stuCache = { at: 0, list: null, subs: {}, byEmail: {}, failAt: 0, failCode: '' };
+
+  function stuBase() {
+    return 'https://firestore.googleapis.com/v1/projects/' + subProject() +
+      '/databases/(default)/documents/';
+  }
+  function stuDocUrl(email) {
+    return stuBase() + STU_COLL + '/' + encodeURIComponent(norm(email));
+  }
+  function stuVal(f, k) {
+    var v = f && f[k];
+    if (!v) return '';
+    if (v.stringValue !== undefined) return String(v.stringValue);
+    if (v.integerValue !== undefined) return Number(v.integerValue);
+    if (v.timestampValue !== undefined) return String(v.timestampValue);
+    if (v.booleanValue !== undefined) return !!v.booleanValue;
+    return '';
+  }
+  function stuDocEmail(j) {
+    var n = String((j && j.name) || ''), i = n.lastIndexOf('/'), id = i > -1 ? n.slice(i + 1) : '';
+    try { id = decodeURIComponent(id); } catch (e) {}
+    return norm(id);
+  }
+  /* أي نص جاي من السيرفر بيتنضف قبل ما يترسم في لوحة الإدارة */
+  function stuText(v, max) {
+    var s = String(v == null ? '' : v)
+      .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, ' ')
+      .replace(/<[^>]*>/g, ' ');
+    s = s.replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+    s = s.replace(/\s+/g, ' ').trim();
+    return s.slice(0, max || 80);
+  }
+  function stuRecordFromDoc(email, j) {
+    var f = (j && j.fields) || {};
+    return {
+      name: stuText(stuVal(f, 'name'), 60) || email.split('@')[0],
+      email: email,
+      identifier: email,
+      specialty: stuText(stuVal(f, 'specialty'), 70) || 'المساحة ونظم المعلومات الجغرافية GIS',
+      avatar: (typeof DEFAULT_AVATAR_SVG === 'string' ? DEFAULT_AVATAR_SVG : ''),
+      passwordHash: 'firebase-auth',
+      role: 'student',
+      createdAt: stuVal(f, 'createdAt') || '',
+      updatedAt: stuVal(f, 'updatedAt') || '',
+      progress: {},
+      gmRemote: true
+    };
+  }
+  function stuSubFromDoc(email, subs) {
+    var d = subs && subs[email];
+    if (!d) return null;
+    var st = String(d.status || '');
+    if (!st) return null;
+    return { status: st, plan: st === 'active' ? 'اشتراك مفعّل بواسطة الإدارة' : null,
+             activatedAt: d.startedAt || null, expiresAt: d.expiresAt || null, updatedBy: d.updatedBy || null };
+  }
+  function stuAdminNow() {
+    var u = null;
+    try { u = auth && auth.currentUser; } catch (e) {}
+    var e = norm(u && u.email);
+    return !!e && ADMIN_EMAILS.indexOf(e) > -1;
+  }
+  /* قراءة القايمة كلها (الإدارة بس — القواعد بتمنع غير كده) */
+  function stuFetchAll(tok) {
+    var hdr = { Authorization: 'Bearer ' + tok };
+    function getPage(path, pageToken, acc) {
+      var url = stuBase() + path + '?pageSize=300' +
+        (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+      return fetch(url, { headers: hdr, cache: 'no-store' }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) {
+          return { ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 160) };
+        });
+        return r.json().then(function (j) {
+          (j && j.documents ? j.documents : []).forEach(function (d) { acc.push(d); });
+          if (j && j.nextPageToken && acc.length < 900) return getPage(path, j.nextPageToken, acc);
+          return { ok: true, docs: acc };
+        });
+      }).catch(function (x) {
+        return { ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) };
+      });
+    }
+    return Promise.all([
+      getPage(STU_COLL, '', []),
+      USE_SUB ? getPage(SUB_COLL, '', []) : Promise.resolve({ ok: false, code: 'disabled', docs: [] })
+    ]).then(function (res) {
+      var a = res[0], b = res[1], list = [], subs = {};
+      if (!a || !a.ok) return { ok: false, code: (a && a.code) || 'net', err: (a && a.err) || '', list: [], subs: {} };
+      a.docs.forEach(function (j) {
+        var e = stuDocEmail(j);
+        if (!e || !isEmail(e)) return;
+        list.push(stuRecordFromDoc(e, j));
+      });
+      if (b && b.ok) {
+        b.docs.forEach(function (j) {
+          var e = stuDocEmail(j), f = (j && j.fields) || {};
+          if (!e) return;
+          subs[e] = { status: stuVal(f, 'status'), startedAt: stuVal(f, 'startedAt') || null,
+                      expiresAt: stuVal(f, 'expiresAt') || null, updatedBy: stuVal(f, 'updatedBy') || null };
+        });
+      }
+      return { ok: true, list: list, subs: subs, subErr: (b && b.ok) ? '' : ((b && b.err) || '') };
+    });
+  }
+  function stuEnsure(force) {
+    if (!USE_STU) return Promise.resolve({ ok: false, code: 'disabled', list: [], subs: {} });
+    var now = Date.now();
+    if (!force && stuCache.list && (now - stuCache.at) < STU_TTL) {
+      return Promise.resolve({ ok: true, list: stuCache.list, subs: stuCache.subs, cached: true });
+    }
+    if (!force && stuCache.failAt && (now - stuCache.failAt) < STU_FAIL_TTL) {
+      return Promise.resolve({ ok: false, code: stuCache.failCode || 'fail', list: [], subs: {} });
+    }
+    if (stuCache.pending) return stuCache.pending;   /* قراءة واحدة في الوقت ده */
+    var job = subToken().then(function (tok) {
+      if (!tok) return { ok: false, code: 'notoken', list: [], subs: {} };
+      return withTimeout(stuFetchAll(tok), 4500).then(function (r) {
+        if (r && r.ok) {
+          stuCache = { at: Date.now(), list: r.list, subs: r.subs || {}, byEmail: {}, failAt: 0, failCode: '', pending: null };
+          r.list.forEach(function (x) { stuCache.byEmail[x.email] = x; });
+          return r;
+        }
+        stuCache.failAt = Date.now(); stuCache.failCode = (r && r.code) || 'fail';
+        return r || { ok: false, code: 'fail', list: [], subs: {} };
+      }, function () {
+        stuCache.failAt = Date.now(); stuCache.failCode = 'timeout';
+        return { ok: false, code: 'timeout', list: [], subs: {} };
+      });
+    });
+    stuCache.pending = job;
+    job.then(function () { stuCache.pending = null; }, function () { stuCache.pending = null; });
+    return job;
+  }
+  /* كتابة مستند الطالب (بإيميله هو) — بتتعمل مرة عند الدخول/التسجيل */
+  function stuUpsert(rec) {
+    return new Promise(function (resolve) {
+      if (!USE_STU || !rec || !rec.email) return resolve({ ok: false, code: 'disabled' });
+      var e = norm(rec.email);
+      if (!e || !isEmail(e)) return resolve({ ok: false, code: 'bademail' });
+      if (ADMIN_EMAILS.indexOf(e) > -1) return resolve({ ok: false, code: 'admin' });
+      subToken().then(function (tok) {
+        if (!tok) return resolve({ ok: false, code: 'notoken' });
+        var now = new Date().toISOString();
+        var fields = {
+          email: e,
+          name: String(rec.name || '').trim() || e.split('@')[0],
+          specialty: String(rec.specialty || '').trim() || 'المساحة ونظم المعلومات الجغرافية GIS',
+          createdAt: String(rec.createdAt || now),
+          updatedAt: now
+        };
+        var body = { fields: {} }, mask = [];
+        Object.keys(fields).forEach(function (k) {
+          body.fields[k] = { stringValue: String(fields[k]) };
+          mask.push('updateMask.fieldPaths=' + encodeURIComponent(k));
+        });
+        fetch(stuDocUrl(e) + '?' + mask.join('&'), {
+          method: 'PATCH',
+          headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) {
+            try { console.warn('[ME Surveying] students write failed', r.status, String(t || '').slice(0, 200)); } catch (e2) {}
+            resolve({ ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) });
+          });
+          return r.json().then(function (j) {
+            stuCache.at = 0;   /* القايمة بقت قديمة */
+            resolve({ ok: true, doc: stuRecordFromDoc(e, j) });
+          });
+        }).catch(function (x) {
+          resolve({ ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) });
+        });
+      });
+    });
+  }
+  /* دمج قايمة السيرفر مع قايمة الجهاز: كل إيميل مرة واحدة */
+  function stuMerge(local, remote, subs) {
+    var byEmail = {}, out = [];
+    (local || []).forEach(function (r) {
+      if (!r || !r.email) return;
+      var k = norm(r.email);
+      if (!k) return;
+      byEmail[k] = r;
+      out.push(r);
+    });
+    (remote || []).forEach(function (r) {
+      var k = r.email;
+      var have = byEmail[k];
+      if (have) {
+        var s = stuSubFromDoc(k, subs);
+        if (s) { have.subscription = s; have.isSuspended = s.status === 'suspended'; }
+        if (!have.createdAt && r.createdAt) have.createdAt = r.createdAt;
+        return;
+      }
+      var copy = r, s2 = stuSubFromDoc(k, subs);
+      if (s2) { copy.subscription = s2; copy.isSuspended = s2.status === 'suspended'; }
+      out.push(copy);
+    });
+    return out;
+  }
+  /* بنلف dbGetAllStudents / dbGetStudent: قايمة الجهاز + قايمة السيرفر */
+  function stuWrapDb() {
+    if (!USE_STU || window.__gmStudentsWrapped) return false;
+    if (typeof window.dbGetAllStudents !== 'function' || typeof window.dbGetStudent !== 'function') return false;
+    window.__gmStudentsWrapped = true;
+    var origAll = window.dbGetAllStudents, origGet = window.dbGetStudent;
+
+    window.dbGetAllStudents = function () {
+      var args = arguments, self = this;
+      return Promise.resolve()
+        .then(function () { return origAll.apply(self, args); })
+        .catch(function () { return []; })
+        .then(function (local) {
+          local = Array.isArray(local) ? local : [];
+          if (!stuAdminNow()) return local;
+          return stuEnsure(false).then(function (r) {
+            if (!r || !r.ok || !r.list || !r.list.length) return local;
+            return stuMerge(local, r.list, r.subs);
+          }).catch(function () { return local; });
+        });
+    };
+
+    window.dbGetStudent = function (email) {
+      var args = arguments, self = this;
+      return Promise.resolve()
+        .then(function () { return origGet.apply(self, args); })
+        .catch(function () { return null; })
+        .then(function (rec) {
+          if (rec && rec.email) return rec;
+          if (!stuAdminNow()) return rec;
+          var e = norm(email);
+          if (!e || !isEmail(e)) return rec;
+          return stuEnsure(false).then(function (r) {
+            if (!r || !r.ok) return rec;
+            var hit = null;
+            (r.list || []).forEach(function (x) { if (x.email === e) hit = x; });
+            if (!hit) return rec;
+            var s = stuSubFromDoc(e, r.subs);
+            if (s) { hit.subscription = s; hit.isSuspended = s.status === 'suspended'; }
+            return hit;
+          }).catch(function () { return rec; });
+        });
+    };
+    return true;
+  }
+
   applyServerCopy();
+  try { stuWrapDb(); } catch (e) {}
   document.addEventListener('submit', onFormSubmit, true);
   document.addEventListener('click', onDocClick, true);
 })();
