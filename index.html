@@ -961,6 +961,7 @@ service cloud.firestore {
       headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     }).then(function (r) {
+      if (r.status === 404) return { ok: true, nothing: true };
       if (!r.ok) return r.text().then(function (t) {
         return { ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) };
       });
@@ -977,34 +978,78 @@ service cloud.firestore {
     } catch (x) {}
   }
   /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
-  function stuRemove(email) {
-    if (!USE_STU) return Promise.resolve({ ok: false, code: 'disabled', err: 'مزامنة الطلاب مقفولة في الملف (useStudentsSync).' });
-    var e = norm(email);
-    if (!e || !isEmail(e)) return Promise.resolve({ ok: false, code: 'bademail', err: 'الإيميل مش صحيح.' });
-    if (ADMIN_EMAILS.indexOf(e) > -1) return Promise.resolve({ ok: false, code: 'admin', err: 'حساب الإدارة مش بيتحذف من هنا.' });
-    if (!stuAdminNow()) return Promise.resolve({ ok: false, code: 'noadmin', err: 'مفيش جلسة إدارة مفتوحة على Firebase.' });
+  /* ===== حذف طالب: التحقق على مستوى معرّف المستند في Firestore، مش على شكل الإيميل ===== */
+  function stuCleanEmail(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]/g, '')
+      .replace(/\u00a0/g, ' ')
+      .trim();
+  }
+  function stuDocIdOk(id) {
+    var x = String(id == null ? '' : id);
+    if (!x || x === '.' || x === '..') return false;
+    if (x.indexOf('/') > -1 || x.indexOf('\\') > -1) return false;
+    if (/\s/.test(x)) return false;
+    if (/^__.*__$/.test(x)) return false;
+    return true;
+  }
+  /* المعرّفات اللي ممكن يكون المستند متسجل بيها: زي ما هو، ومن غير مسافات (زي norm) */
+  function stuDelCands(v) {
+    var out = [], raw = stuCleanEmail(v);
+    function add(x) {
+      x = String(x == null ? '' : x).trim().toLowerCase();
+      if (x && out.indexOf(x) === -1 && stuDocIdOk(x)) out.push(x);
+    }
+    add(raw);
+    add(raw.replace(/\s+/g, ''));
+    return out;
+  }
+  function stuFail(code, err, raw) {
+    var shown = String(raw == null ? '' : raw);
+    return { ok: false, code: code, email: shown, err: err + ' — الإيميل: "' + shown + '"' };
+  }
+  /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
+  function stuRemove(rawEmail) {
+    var raw = stuCleanEmail(rawEmail);
+    if (!USE_STU) return Promise.resolve(stuNote(stuFail('disabled', 'مزامنة الطلاب مقفولة في الملف (useStudentsSync)', rawEmail), rawEmail));
+    if (!raw) return Promise.resolve(stuNote(stuFail('bademail', 'الصف مالوش إيميل مسجل، فمش ممكن نحدد هويته', rawEmail), rawEmail));
+    if (ADMIN_EMAILS.indexOf(raw.toLowerCase()) > -1) return Promise.resolve(stuNote(stuFail('admin', 'حساب الإدارة مش بيتحذف من هنا', raw), raw));
+    if (!stuAdminNow()) return Promise.resolve(stuNote(stuFail('noadmin', 'مفيش جلسة إدارة مفتوحة على Firebase', raw), raw));
+    var cands = stuDelCands(raw);
+    if (!cands.length) return Promise.resolve(stuNote({ ok: true, deleted: 0, localOnly: true, email: raw }, raw));
     return subToken().then(function (tok) {
-      if (!tok) return { ok: false, code: 'notoken', err: 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات.' };
-      return Promise.all([stuHead(tok, STU_COLL, e), stuHead(tok, SUB_COLL, e)]).then(function (res) {
-        var a = res[0], b = res[1];
-        if (!a.ok) return { ok: false, code: a.code, err: a.err, step: STU_COLL };
-        if (!b.ok) return { ok: false, code: b.code, err: b.err, step: SUB_COLL };
-        var names = [];
-        if (a.exists) names.push(stuDocPath(STU_COLL, e));
-        if (b.exists) names.push(stuDocPath(SUB_COLL, e));
-        if (!names.length) { stuForget(e); return { ok: true, deleted: 0 }; }
+      if (!tok) return stuNote(stuFail('notoken', 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات', raw), raw);
+      return Promise.all(cands.map(function (c) {
+        return Promise.all([stuHead(tok, STU_COLL, c), stuHead(tok, SUB_COLL, c)]).then(function (res) {
+          return { c: c, stu: res[0], sub: res[1] };
+        });
+      })).then(function (rows) {
+        var names = [], firstErr = null;
+        rows.forEach(function (r) {
+          if (!r.stu.ok) { if (!firstErr) firstErr = { code: r.stu.code, err: r.stu.err, step: STU_COLL + '/' + r.c }; return; }
+          if (!r.sub.ok) { if (!firstErr) firstErr = { code: r.sub.code, err: r.sub.err, step: SUB_COLL + '/' + r.c }; return; }
+          if (r.stu.exists) names.push(stuDocPath(STU_COLL, r.c));
+          if (r.sub.exists) names.push(stuDocPath(SUB_COLL, r.c));
+        });
+        if (firstErr) return stuNote(stuFail(firstErr.code, firstErr.err + ' (' + firstErr.step + ')', raw), raw);
+        if (!names.length) {
+          cands.forEach(function (c) { stuForget(c); });
+          return stuNote({ ok: true, deleted: 0, localOnly: true, email: raw }, raw);
+        }
         return stuCommitDeletes(tok, names).then(function (c) {
-          if (!c.ok) return { ok: false, code: c.code, err: c.err, step: 'commit' };
-          stuForget(e);
-          return { ok: true, deleted: names.length };
+          if (!c.ok) return stuNote(stuFail(c.code, c.err + ' (commit)', raw), raw);
+          cands.forEach(function (x) { stuForget(x); });
+          return stuNote({ ok: true, deleted: names.length, email: raw }, raw);
         });
       });
-    }).then(function (r) { return stuNote(r, e); });
+    });
   }
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
     forget: stuForget,
+    candidates: stuDelCands,
+    clean: stuCleanEmail,
     upsert: stuUpsert,
     profileRecord: stuProfileRecord,
     lastWrite: function () { return stuCache.lastWrite || null; },
@@ -1483,26 +1528,34 @@ service cloud.firestore {
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function delCands(v) {
+    try { if (window.GM_STUDENTS && window.GM_STUDENTS.candidates) return window.GM_STUDENTS.candidates(v); } catch (x) {}
+    var t = String(v == null ? '' : v).trim().toLowerCase();
+    return t ? [t] : [];
+  }
   /* ---------- حذف طالب ---------- */
-  function askDelete(email) {
-    email = String(email || '').trim().toLowerCase();
-    if (!email) return;
+  function askDelete(rawEmail) {
+    var shown = String(rawEmail == null ? '' : rawEmail).trim();
+    if (!shown) {
+      banner('❌ مش ممكن نحدد الطالب ده — الصف مالوش إيميل مسجل.', true);
+      return;
+    }
     var o = overlay('gmDelConfirm');
     var card = document.createElement('div');
     card.style.cssText = 'background:#0f172a;border:1px solid rgba(244,63,94,.45);border-radius:1.1rem;max-width:26rem;width:100%;padding:1.2rem;box-shadow:0 20px 60px rgba(0,0,0,.6)';
     card.innerHTML =
-      '<div style="font-weight:900;color:#fecdd3;font-size:.95rem;margin-bottom:.7rem">\uD83D\uDDD1\uFE0F \u062d\u0630\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u0646\u0647\u0627\u0626\u064a\u0627\u064b</div>' +
+      '<div style="font-weight:900;color:#fecdd3;font-size:.95rem;margin-bottom:.7rem">🗑️ حذف الطالب نهائياً</div>' +
       '<div style="font-size:.8rem;line-height:1.95;color:#cbd5e1">' +
-        '\u0647\u062a\u062d\u0630\u0641 \u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a:' +
-        '<div dir="ltr" style="direction:ltr;text-align:left;margin:.55rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#020617;border:1px solid #1e293b;color:#fff;font-weight:800;word-break:break-all;unicode-bidi:isolate">' + esc(email) + '</div>' +
-        '<br>\u2022 \u0633\u062c\u0644 \u0627\u0644\u0637\u0627\u0644\u0628 \u0646\u0641\u0633\u0647' +
-        '<br>\u2022 \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643 \u0627\u0644\u0645\u0631\u062a\u0628\u0637 \u0628\u064a\u0647' +
-        '<br>\u2022 \u0628\u064a\u0627\u0646\u0627\u062a\u0647 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632' +
-        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">\u0627\u0644\u062d\u0630\u0641 \u0645\u0641\u064a\u0634 \u0631\u062c\u0648\u0639 \u0641\u064a\u0647. \u0645\u0644\u0627\u062d\u0638\u0629: \u0644\u0648 \u0627\u0644\u0637\u0627\u0644\u0628 \u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u062a\u0627\u0646\u064a\u060c \u0647\u064a\u062a\u0639\u0645\u0644 \u0644\u0647 \u0633\u062c\u0644 \u062c\u062f\u064a\u062f \u0645\u0646 \u0627\u0644\u0623\u0648\u0644.</div>' +
+        'هتحذف الحساب ده من قاعدة البيانات:' +
+        '<div dir="ltr" style="direction:ltr;text-align:left;margin:.55rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#020617;border:1px solid #1e293b;color:#fff;font-weight:800;word-break:break-all;unicode-bidi:isolate">' + esc(shown) + '</div>' +
+        '• سجل الطالب نفسه' +
+        '<br>• الاشتراك المرتبط بيه' +
+        '<br>• بياناته المحفوظة على الجهاز' +
+        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">الحذف مفيش رجوع فيه. ملاحظة: لو الطالب سجّل دخول تاني، هيتعمل له سجل جديد من الأول.</div>' +
       '</div>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
-        '<button type="button" data-gm-del-no style="flex:1;' + BTN + ';background:#1e293b;color:#e2e8f0">\u0625\u0644\u063a\u0627\u0621</button>' +
-        '<button type="button" data-gm-del-yes style="flex:1;' + BTN + ';background:#e11d48;color:#fff">\u0627\u062d\u0630\u0641 \u0646\u0647\u0627\u0626\u064a\u0627\u064b</button>' +
+        '<button type="button" data-gm-del-no style="flex:1;' + BTN + ';background:#1e293b;color:#e2e8f0">إلغاء</button>' +
+        '<button type="button" data-gm-del-yes style="flex:1;' + BTN + ';background:#e11d48;color:#fff">احذف نهائياً</button>' +
       '</div>';
     o.appendChild(card);
     var yes = card.querySelector('[data-gm-del-yes]'), no = card.querySelector('[data-gm-del-no]');
@@ -1510,31 +1563,39 @@ service cloud.firestore {
     if (yes) yes.addEventListener('click', function () {
       if (yes.disabled) return;
       yes.disabled = true;
-      yes.textContent = '\u0628\u0646\u062d\u0630\u0641\u2026';
+      yes.textContent = 'بنحذف…';
       o.remove();
-      doDelete(email);
+      doDelete(shown);
     });
   }
   /* حذف الصف من الجهاز: IndexedDB + نسخة localStorage + الذاكرة */
-  function gmDeleteLocalStudent(email) {
-    var e = String(email || '').trim().toLowerCase();
+  function gmDeleteLocalStudent(rawEmail) {
+    var cands = delCands(rawEmail);
+    var extra = String(rawEmail == null ? '' : rawEmail).trim().toLowerCase();
+    if (extra && cands.indexOf(extra) === -1) cands.push(extra);
+    if (!cands.length) return Promise.resolve(false);
     return new Promise(function (resolve) {
       var done = false;
       function fin() { if (!done) { done = true; resolve(true); } }
-      try { if (typeof memoryUsersStore === 'object' && memoryUsersStore) delete memoryUsersStore[e]; } catch (x) {}
+      function hit(k) { return cands.indexOf(String(k == null ? '' : k).trim().toLowerCase()) > -1; }
+      try {
+        if (typeof memoryUsersStore === 'object' && memoryUsersStore) {
+          Object.keys(memoryUsersStore).forEach(function (k) { if (hit(k)) delete memoryUsersStore[k]; });
+        }
+      } catch (x) {}
       try {
         var raw = localStorage.getItem('geomasaha_users_backup_v1');
         if (raw) {
-          var o = JSON.parse(raw) || {}, hit = false;
-          Object.keys(o).forEach(function (k) { if (String(k).toLowerCase() === e) { delete o[k]; hit = true; } });
-          if (hit) localStorage.setItem('geomasaha_users_backup_v1', JSON.stringify(o));
+          var o = JSON.parse(raw) || {}, changed = false;
+          Object.keys(o).forEach(function (k) { if (hit(k)) { delete o[k]; changed = true; } });
+          if (changed) localStorage.setItem('geomasaha_users_backup_v1', JSON.stringify(o));
         }
       } catch (x) {}
       try {
         var db = (typeof idbInstance !== 'undefined' && idbInstance) ? idbInstance : null;
         if (db) {
-          var tx = db.transaction(['students'], 'readwrite');
-          tx.objectStore('students').delete(e);
+          var tx = db.transaction(['students'], 'readwrite'), os = tx.objectStore('students');
+          cands.forEach(function (k) { try { os.delete(k); } catch (x) {} });
           tx.oncomplete = fin; tx.onerror = fin; tx.onabort = fin;
           return;
         }
@@ -1543,36 +1604,55 @@ service cloud.firestore {
     });
   }
   var delBusy = {};
-  async function doDelete(email) {
-    email = String(email || '').trim().toLowerCase();
-    if (!email || delBusy[email]) return;
-    delBusy[email] = true;
+  async function doDelete(rawEmail) {
+    var shown = String(rawEmail == null ? '' : rawEmail).trim();
+    var key = shown.toLowerCase();
+    if (!key || delBusy[key]) return;
+    delBusy[key] = true;
+    var LTR = ' dir="ltr" style="unicode-bidi:isolate"';
     try {
       var R = window.GM_STUDENTS;
-      if (!R || typeof R.remove !== 'function') { banner('\u274C \u0627\u0644\u062d\u0630\u0641 \u0645\u0634 \u0645\u062a\u0627\u062d \u0641\u064a \u0627\u0644\u0646\u0633\u062e\u0629 \u062f\u064a \u0645\u0646 \u0627\u0644\u0645\u0644\u0641.', true); return; }
-      banner('\u23F3 \u0628\u0646\u062d\u0630\u0641 <b dir="ltr" style="unicode-bidi:isolate">' + esc(email) + '</b> \u2026', false);
+      if (!R || typeof R.remove !== 'function') { banner('❌ الحذف مش متاح في النسخة دي من الملف — <b' + LTR + '>' + esc(shown) + '</b>', true); return; }
+      banner('⏳ بنحذف <b' + LTR + '>' + esc(shown) + '</b> …', false);
       var r = null;
-      try { r = await R.remove(email); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
+      try { r = await R.remove(shown); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
       if (!r || !r.ok) {
-        banner('\u274C \u0627\u0644\u062d\u0630\u0641 \u0641\u0634\u0644\u060c \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a \u2014 \u0627\u0644\u0637\u0627\u0644\u0628 \u0632\u064a \u0645\u0627 \u0647\u0648. \u0627\u0644\u0633\u0628\u0628: <b>' + esc((r && (r.err || r.code)) || '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641') + '</b>', true);
+        var why = (r && (r.err || r.code)) || 'غير معروف';
+        banner('❌ الحذف فشل — الطالب <b' + LTR + '>' + esc(shown) + '</b> زي ما هو، ومفيش أي حاجة اتغيرت. السبب: <b>' + esc(why) + '</b>', true);
         return;
       }
-      await gmDeleteLocalStudent(email);
+      await gmDeleteLocalStudent(shown);
       var mo = document.getElementById('gmSubManage'); if (mo) mo.remove();
-      banner('\u2705 \u0627\u062a\u062d\u0630\u0641 <b dir="ltr" style="unicode-bidi:isolate">' + esc(email) + '</b> \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0645\u0646 \u0627\u0644\u062c\u0647\u0627\u0632. \u0627\u0644\u062d\u0633\u0627\u0628 \u062e\u0644\u0635.', false);
-      var bb = document.getElementById('gmSubBanner');
-      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 12000); }
       try {
         var dbtns = document.querySelectorAll('[data-gm-del-stu]');
         for (var di = 0; di < dbtns.length; di++) {
-          if (String(dbtns[di].getAttribute('data-gm-del-stu') || '').toLowerCase() === email) {
+          if (String(dbtns[di].getAttribute('data-gm-del-stu') || '').trim().toLowerCase() === key) {
             var dtr = dbtns[di].closest('tr'); if (dtr) dtr.remove();
           }
         }
       } catch (x) {}
+      var stillThere = false;
+      try {
+        if (typeof dbGetAllStudents === 'function') {
+          var list = await dbGetAllStudents(), cs = delCands(shown);
+          stillThere = (list || []).some(function (s) {
+            var k = String((s && s.email) || '').trim().toLowerCase();
+            return k === key || cs.indexOf(k) > -1;
+          });
+        }
+      } catch (x) {}
+      if (stillThere) {
+        banner('⚠️ اتحذف من قاعدة البيانات، لكن الصف لسه ظاهر في بيانات المتصفح — <b' + LTR + '>' + esc(shown) + '</b>. اقفل الصفحة وافتحها تاني.', true);
+      } else if (r.deleted === 0) {
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من الجهاز — مفيش مستند على السيرفر بالاسم ده.', false);
+      } else {
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز. الحساب خلص.', false);
+      }
+      var bb = document.getElementById('gmSubBanner');
+      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 12000); }
       try { if (typeof renderComprehensiveAdminDashboard === 'function') await renderComprehensiveAdminDashboard(); } catch (x) {}
       try { injectButtons(); } catch (x) {}
-    } finally { delete delBusy[email]; }
+    } finally { delete delBusy[key]; }
   }
   function overlay(id) {
     var old = document.getElementById(id); if (old) old.remove();
