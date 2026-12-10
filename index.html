@@ -1396,8 +1396,11 @@ service cloud.firestore {
         }).join('') +
         '<button type="button" data-gm-days="0" style="' + BTN + ';background:#1e293b;color:#6ee7b7;border:1px solid rgba(16,185,129,.4)">بلا نهاية</button>' +
       '</div>' +
-      '<input type="date" id="gmSubCustom" style="' + INP + ';margin-bottom:.5rem">' +
-      '<button type="button" data-gm-act="custom" style="' + BTN + ';width:100%;background:#065f46;color:#d1fae5;margin-bottom:.9rem">تفعيل لحد التاريخ ده</button>' +
+      '<div style="font-size:.72rem;color:#94a3b8;margin-bottom:.35rem">أو اكتب عدد الأيام</div>' +
+      '<div style="display:flex;gap:.4rem;margin-bottom:.9rem">' +
+        '<input type="number" inputmode="numeric" min="1" step="1" id="gmSubDays" placeholder="مثال: 45" style="' + INP + ';flex:1;margin:0">' +
+        '<button type="button" data-gm-act="days" style="' + BTN + ';background:#065f46;color:#d1fae5;white-space:nowrap">تفعيل</button>' +
+      '</div>' +
       '<div style="display:flex;gap:.4rem;flex-wrap:wrap">' +
         '<button type="button" data-gm-act="suspended" style="' + BTN + ';flex:1;background:rgba(244,63,94,.2);color:#fecdd3;border:1px solid rgba(244,63,94,.45)">🚫 إيقاف</button>' +
         '<button type="button" data-gm-act="cancelled" style="' + BTN + ';flex:1;background:rgba(244,63,94,.2);color:#fecdd3;border:1px solid rgba(244,63,94,.45)">✖ إلغاء الاشتراك</button>' +
@@ -1439,14 +1442,22 @@ service cloud.firestore {
       var act = e.target.closest('[data-gm-act]');
       if (!act) return;
       var a = act.getAttribute('data-gm-act');
-      if (a === 'custom') {
-        var dv = card.querySelector('#gmSubCustom').value;
-        if (!dv) { noteEl.textContent = 'اختار تاريخ الأول.'; return; }
-        var iso = new Date(dv + 'T23:59:59').toISOString();
+      if (a === 'days') {
+        var raw = String((card.querySelector('#gmSubDays') || {}).value || '').trim();
+        var n = Number(raw);
+        if (!raw || !isFinite(n) || Math.floor(n) !== n || n < 1 || n > 3650) {
+          noteEl.textContent = 'اكتب عدد أيام صحيح: رقم من 1 لـ 3650 (مثال: 45).';
+          noteEl.style.color = '#fecdd3';
+          return;
+        }
+        noteEl.textContent = '';
+        noteEl.style.color = '#64748b';
         act.disabled = true;
-        await applyAction(email, 'custom', iso);
+        await applyAction(email, 'active', n);
         await refresh();
         act.disabled = false;
+        var dinp = card.querySelector('#gmSubDays');
+        if (dinp) dinp.value = '';
         return;
       }
       act.disabled = true;
