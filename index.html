@@ -573,13 +573,10 @@ service cloud.firestore {
       var m = user && user.metadata ? user.metadata : {};
       created = m.creationTime ? Date.parse(m.creationTime) : NaN;
     } catch (e) { created = NaN; }
-    var out = { created: created, days: days, deviceUsed: deviceTrialTs > 0, deviceTs: deviceTrialTs };
-    /* الجهاز استخدم الفترة قبل كده، والحساب ده اتعمل بعديها -> مقفول على طول */
-    if (deviceTrialTs > 0 && isFinite(created) && created > deviceTrialTs) {
-      out.locked = true;
-      out.reason = 'device';
-      return out;
-    }
+    /* الفترة المجانية بقت لكل حساب لوحده، من تاريخ إنشاء الحساب على Firebase.
+       علامة الجهاز القديمة (فترة واحدة لكل جهاز) اتشالت خلاص: مابقتش بتقفل
+       أي حساب. اللي بيقفل الحساب بقى مستند الاشتراك بس (موقوف/ملغي/منتهي). */
+    var out = { created: created, days: days, deviceUsed: false, deviceTs: deviceTrialTs };
     if (!isFinite(created)) { out.locked = false; out.unknown = true; return out; }
     out.endsAt = created + days * 86400000;
     out.locked = Date.now() >= out.endsAt;
@@ -716,7 +713,7 @@ service cloud.firestore {
     }
     serverAuthReady = true;
     try { await applyLoggedInStudent(rec); } catch (e) {}
-    stuUpsert(rec).catch(function () {});   /* سجل الطالب على Firestore — مش بيوقف الدخول */
+    /* سجل الطالب على Firestore بيتكتب في handleAuthUser قبل قرار القفل */
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     hideSignupGate();
     toast('✅ أهلاً بيك يا ' + (rec.name || '') + '!');
@@ -743,6 +740,14 @@ service cloud.firestore {
       var kind = await resolveAccess(email);
       if (kind === 'admin') { await enterAdmin(email); return; }
       if (kind === 'student') {
+        /* سجل الطالب على Firestore قبل أي قرار قفل: الحساب المقفول لازم يبان
+           للإدارة برضه، ومش بنستنى نتيجة الكتابة عشان الدخول ما يتعلّقش. */
+        try {
+          var prof = await stuProfileRecord(user);
+          await withTimeout(stuUpsert(prof), 5000).catch(function () {
+            stuNote({ ok: false, code: 'timeout' }, norm(user && user.email));
+          });
+        } catch (e) {}
         var trial = await accessFor(user);
         if (trial.locked) { await enterTrialLocked(trial); return; }
         await enterStudent(user);
@@ -932,9 +937,77 @@ service cloud.firestore {
   };
 
   window.GM_SUBFS = { read: subRead, write: subWrite, url: subUrl, token: subToken, project: subProject };
+  /* ================= حذف طالب (الإدارة) ================= */
+  function stuDocPath(coll, email) {
+    return 'projects/' + subProject() + '/databases/(default)/documents/' + coll + '/' + encodeURIComponent(norm(email));
+  }
+  function stuHead(tok, coll, email) {
+    var url = stuBase() + coll + '/' + encodeURIComponent(norm(email));
+    return fetch(url, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) return { ok: true, exists: false };
+        if (!r.ok) return r.text().then(function (t) {
+          return { ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 160) };
+        });
+        return r.json().then(function () { return { ok: true, exists: true }; });
+      })
+      .catch(function (x) { return { ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) }; });
+  }
+  function stuCommitDeletes(tok, names) {
+    var url = stuBase().replace(/\/$/, '') + ':commit';
+    var body = { writes: names.map(function (n) { return { delete: n }; }) };
+    return fetch(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) {
+        return { ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) };
+      });
+      return r.json().then(function () { return { ok: true }; });
+    }).catch(function (x) { return { ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) }; });
+  }
+  function stuForget(email) {
+    var e = norm(email);
+    try {
+      if (stuCache.list) stuCache.list = stuCache.list.filter(function (x) { return norm(x && x.email) !== e; });
+      if (stuCache.byEmail) delete stuCache.byEmail[e];
+      if (stuCache.subs) delete stuCache.subs[e];
+      stuCache.at = Date.now();
+    } catch (x) {}
+  }
+  /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
+  function stuRemove(email) {
+    if (!USE_STU) return Promise.resolve({ ok: false, code: 'disabled', err: 'مزامنة الطلاب مقفولة في الملف (useStudentsSync).' });
+    var e = norm(email);
+    if (!e || !isEmail(e)) return Promise.resolve({ ok: false, code: 'bademail', err: 'الإيميل مش صحيح.' });
+    if (ADMIN_EMAILS.indexOf(e) > -1) return Promise.resolve({ ok: false, code: 'admin', err: 'حساب الإدارة مش بيتحذف من هنا.' });
+    if (!stuAdminNow()) return Promise.resolve({ ok: false, code: 'noadmin', err: 'مفيش جلسة إدارة مفتوحة على Firebase.' });
+    return subToken().then(function (tok) {
+      if (!tok) return { ok: false, code: 'notoken', err: 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات.' };
+      return Promise.all([stuHead(tok, STU_COLL, e), stuHead(tok, SUB_COLL, e)]).then(function (res) {
+        var a = res[0], b = res[1];
+        if (!a.ok) return { ok: false, code: a.code, err: a.err, step: STU_COLL };
+        if (!b.ok) return { ok: false, code: b.code, err: b.err, step: SUB_COLL };
+        var names = [];
+        if (a.exists) names.push(stuDocPath(STU_COLL, e));
+        if (b.exists) names.push(stuDocPath(SUB_COLL, e));
+        if (!names.length) { stuForget(e); return { ok: true, deleted: 0 }; }
+        return stuCommitDeletes(tok, names).then(function (c) {
+          if (!c.ok) return { ok: false, code: c.code, err: c.err, step: 'commit' };
+          stuForget(e);
+          return { ok: true, deleted: names.length };
+        });
+      });
+    }).then(function (r) { return stuNote(r, e); });
+  }
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
+    remove: stuRemove,
+    forget: stuForget,
     upsert: stuUpsert,
+    profileRecord: stuProfileRecord,
+    lastWrite: function () { return stuCache.lastWrite || null; },
     list: stuEnsure,
     merge: stuMerge,
     wrapped: function () { return !!window.__gmStudentsWrapped; },
@@ -1104,6 +1177,36 @@ service cloud.firestore {
     return job;
   }
   /* كتابة مستند الطالب (بإيميله هو) — بتتعمل مرة عند الدخول/التسجيل */
+  /* السجل اللي بيتكتب على Firestore: المحلي لو موجود، وإلا نفس الحقول الافتراضية */
+  async function stuProfileRecord(user) {
+    var email = norm(user && user.email);
+    var rec = null;
+    try { rec = await dbGetStudent(email); } catch (e) { rec = null; }
+    if (rec && rec.email) return rec;
+    return {
+      name: String((user && user.displayName) || '').trim() || email.split('@')[0],
+      email: email,
+      identifier: email,
+      specialty: 'المساحة ونظم المعلومات الجغرافية GIS',
+      avatar: (typeof DEFAULT_AVATAR_SVG === 'string' ? DEFAULT_AVATAR_SVG : ''),
+      passwordHash: 'firebase-auth',
+      role: 'student',
+      createdAt: new Date().toISOString(),
+      progress: {}
+    };
+  }
+  function stuNote(res, email) {
+    try {
+      stuCache.lastWrite = { at: new Date().toISOString(), email: email || '', ok: !!(res && res.ok),
+                             code: (res && res.code) || '', err: (res && res.err) || '' };
+    } catch (e) {}
+    if (res && !res.ok && res.code !== 'disabled' && res.code !== 'admin') {
+      try {
+        console.error('[ME Surveying] students write failed for ' + (email || '?') + ' -> ' + res.code + ' ' + (res.err || ''));
+      } catch (e) {}
+    }
+    return res;
+  }
   function stuUpsert(rec) {
     return new Promise(function (resolve) {
       if (!USE_STU || !rec || !rec.email) return resolve({ ok: false, code: 'disabled' });
@@ -1111,7 +1214,7 @@ service cloud.firestore {
       if (!e || !isEmail(e)) return resolve({ ok: false, code: 'bademail' });
       if (ADMIN_EMAILS.indexOf(e) > -1) return resolve({ ok: false, code: 'admin' });
       subToken().then(function (tok) {
-        if (!tok) return resolve({ ok: false, code: 'notoken' });
+        if (!tok) return resolve(stuNote({ ok: false, code: 'notoken' }, e));
         var now = new Date().toISOString();
         var fields = {
           email: e,
@@ -1131,15 +1234,15 @@ service cloud.firestore {
           body: JSON.stringify(body)
         }).then(function (r) {
           if (!r.ok) return r.text().then(function (t) {
-            try { console.warn('[ME Surveying] students write failed', r.status, String(t || '').slice(0, 200)); } catch (e2) {}
-            resolve({ ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) });
+            resolve(stuNote({ ok: false, code: 'http' + r.status,
+                              err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) }, e));
           });
           return r.json().then(function (j) {
             stuCache.at = 0;   /* القايمة بقت قديمة */
-            resolve({ ok: true, doc: stuRecordFromDoc(e, j) });
+            resolve(stuNote({ ok: true, code: 'ok', doc: stuRecordFromDoc(e, j) }, e));
           });
         }).catch(function (x) {
-          resolve({ ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) });
+          resolve(stuNote({ ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) }, e));
         });
       });
     });
@@ -1362,10 +1465,115 @@ service cloud.firestore {
       b.style.cssText = 'padding:.3rem .55rem;border-radius:.5rem;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;font-weight:800;font-size:.68rem;cursor:pointer';
       ref.parentNode.appendChild(b);
       n++;
+      var _adm = [];
+      try { _adm = window.GM_ADMIN_EMAILS || []; } catch (_x) {}
+      if (_adm.indexOf(String(email || '').toLowerCase()) === -1 && !row.querySelector('[data-gm-del-stu]')) {
+        var d = document.createElement('button');
+        d.type = 'button';
+        d.setAttribute('data-gm-del-stu', email);
+        d.title = 'حذف الطالب نهائياً';
+        d.textContent = '🗑️ حذف';
+        d.style.cssText = 'padding:.3rem .55rem;border-radius:.5rem;background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fecdd3;font-weight:800;font-size:.68rem;cursor:pointer;margin-inline-start:.35rem';
+        ref.parentNode.appendChild(d);
+      }
     }
     return n;
   }
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* ---------- حذف طالب ---------- */
+  function askDelete(email) {
+    email = String(email || '').trim().toLowerCase();
+    if (!email) return;
+    var o = overlay('gmDelConfirm');
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#0f172a;border:1px solid rgba(244,63,94,.45);border-radius:1.1rem;max-width:26rem;width:100%;padding:1.2rem;box-shadow:0 20px 60px rgba(0,0,0,.6)';
+    card.innerHTML =
+      '<div style="font-weight:900;color:#fecdd3;font-size:.95rem;margin-bottom:.7rem">\uD83D\uDDD1\uFE0F \u062d\u0630\u0641 \u0627\u0644\u0637\u0627\u0644\u0628 \u0646\u0647\u0627\u0626\u064a\u0627\u064b</div>' +
+      '<div style="font-size:.8rem;line-height:1.95;color:#cbd5e1">' +
+        '\u0647\u062a\u062d\u0630\u0641 \u0627\u0644\u062d\u0633\u0627\u0628 \u062f\u0647 \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a:' +
+        '<div dir="ltr" style="direction:ltr;text-align:left;margin:.55rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#020617;border:1px solid #1e293b;color:#fff;font-weight:800;word-break:break-all;unicode-bidi:isolate">' + esc(email) + '</div>' +
+        '<br>\u2022 \u0633\u062c\u0644 \u0627\u0644\u0637\u0627\u0644\u0628 \u0646\u0641\u0633\u0647' +
+        '<br>\u2022 \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643 \u0627\u0644\u0645\u0631\u062a\u0628\u0637 \u0628\u064a\u0647' +
+        '<br>\u2022 \u0628\u064a\u0627\u0646\u0627\u062a\u0647 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632' +
+        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">\u0627\u0644\u062d\u0630\u0641 \u0645\u0641\u064a\u0634 \u0631\u062c\u0648\u0639 \u0641\u064a\u0647. \u0645\u0644\u0627\u062d\u0638\u0629: \u0644\u0648 \u0627\u0644\u0637\u0627\u0644\u0628 \u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u062a\u0627\u0646\u064a\u060c \u0647\u064a\u062a\u0639\u0645\u0644 \u0644\u0647 \u0633\u062c\u0644 \u062c\u062f\u064a\u062f \u0645\u0646 \u0627\u0644\u0623\u0648\u0644.</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
+        '<button type="button" data-gm-del-no style="flex:1;' + BTN + ';background:#1e293b;color:#e2e8f0">\u0625\u0644\u063a\u0627\u0621</button>' +
+        '<button type="button" data-gm-del-yes style="flex:1;' + BTN + ';background:#e11d48;color:#fff">\u0627\u062d\u0630\u0641 \u0646\u0647\u0627\u0626\u064a\u0627\u064b</button>' +
+      '</div>';
+    o.appendChild(card);
+    var yes = card.querySelector('[data-gm-del-yes]'), no = card.querySelector('[data-gm-del-no]');
+    if (no) no.addEventListener('click', function () { o.remove(); });
+    if (yes) yes.addEventListener('click', function () {
+      if (yes.disabled) return;
+      yes.disabled = true;
+      yes.textContent = '\u0628\u0646\u062d\u0630\u0641\u2026';
+      o.remove();
+      doDelete(email);
+    });
+  }
+  /* حذف الصف من الجهاز: IndexedDB + نسخة localStorage + الذاكرة */
+  function gmDeleteLocalStudent(email) {
+    var e = String(email || '').trim().toLowerCase();
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin() { if (!done) { done = true; resolve(true); } }
+      try { if (typeof memoryUsersStore === 'object' && memoryUsersStore) delete memoryUsersStore[e]; } catch (x) {}
+      try {
+        var raw = localStorage.getItem('geomasaha_users_backup_v1');
+        if (raw) {
+          var o = JSON.parse(raw) || {}, hit = false;
+          Object.keys(o).forEach(function (k) { if (String(k).toLowerCase() === e) { delete o[k]; hit = true; } });
+          if (hit) localStorage.setItem('geomasaha_users_backup_v1', JSON.stringify(o));
+        }
+      } catch (x) {}
+      try {
+        var db = (typeof idbInstance !== 'undefined' && idbInstance) ? idbInstance : null;
+        if (db) {
+          var tx = db.transaction(['students'], 'readwrite');
+          tx.objectStore('students').delete(e);
+          tx.oncomplete = fin; tx.onerror = fin; tx.onabort = fin;
+          return;
+        }
+      } catch (x) {}
+      fin();
+    });
+  }
+  var delBusy = {};
+  async function doDelete(email) {
+    email = String(email || '').trim().toLowerCase();
+    if (!email || delBusy[email]) return;
+    delBusy[email] = true;
+    try {
+      var R = window.GM_STUDENTS;
+      if (!R || typeof R.remove !== 'function') { banner('\u274C \u0627\u0644\u062d\u0630\u0641 \u0645\u0634 \u0645\u062a\u0627\u062d \u0641\u064a \u0627\u0644\u0646\u0633\u062e\u0629 \u062f\u064a \u0645\u0646 \u0627\u0644\u0645\u0644\u0641.', true); return; }
+      banner('\u23F3 \u0628\u0646\u062d\u0630\u0641 <b dir="ltr" style="unicode-bidi:isolate">' + esc(email) + '</b> \u2026', false);
+      var r = null;
+      try { r = await R.remove(email); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
+      if (!r || !r.ok) {
+        banner('\u274C \u0627\u0644\u062d\u0630\u0641 \u0641\u0634\u0644\u060c \u0648\u0645\u0641\u064a\u0634 \u0623\u064a \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a \u2014 \u0627\u0644\u0637\u0627\u0644\u0628 \u0632\u064a \u0645\u0627 \u0647\u0648. \u0627\u0644\u0633\u0628\u0628: <b>' + esc((r && (r.err || r.code)) || '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641') + '</b>', true);
+        return;
+      }
+      await gmDeleteLocalStudent(email);
+      var mo = document.getElementById('gmSubManage'); if (mo) mo.remove();
+      banner('\u2705 \u0627\u062a\u062d\u0630\u0641 <b dir="ltr" style="unicode-bidi:isolate">' + esc(email) + '</b> \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0645\u0646 \u0627\u0644\u062c\u0647\u0627\u0632. \u0627\u0644\u062d\u0633\u0627\u0628 \u062e\u0644\u0635.', false);
+      var bb = document.getElementById('gmSubBanner');
+      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 12000); }
+      try {
+        var dbtns = document.querySelectorAll('[data-gm-del-stu]');
+        for (var di = 0; di < dbtns.length; di++) {
+          if (String(dbtns[di].getAttribute('data-gm-del-stu') || '').toLowerCase() === email) {
+            var dtr = dbtns[di].closest('tr'); if (dtr) dtr.remove();
+          }
+        }
+      } catch (x) {}
+      try { if (typeof renderComprehensiveAdminDashboard === 'function') await renderComprehensiveAdminDashboard(); } catch (x) {}
+      try { injectButtons(); } catch (x) {}
+    } finally { delete delBusy[email]; }
+  }
   function overlay(id) {
     var old = document.getElementById(id); if (old) old.remove();
     var o = document.createElement('div');
@@ -1477,6 +1685,8 @@ service cloud.firestore {
     }
     var manage = t.closest('[data-gm-sub-manage]');
     if (manage) { e.preventDefault(); e.stopPropagation(); openManage(manage.getAttribute('data-gm-sub-manage')); return; }
+    var delBtn = t.closest('[data-gm-del-stu]');
+    if (delBtn) { e.preventDefault(); e.stopPropagation(); askDelete(delBtn.getAttribute('data-gm-del-stu')); return; }
 
     var sus = t.closest('[data-admin-toggle-suspend]');
     if (sus) {
@@ -1531,7 +1741,7 @@ service cloud.firestore {
     setInterval(injectButtons, 2500);
   }
 
-  window.GM_SUBADMIN = { openManage: openManage, injectButtons: injectButtons, applyAction: applyAction, stateLabel: stateLabel, syncQuiet: syncQuiet };
+  window.GM_SUBADMIN = { openManage: openManage, injectButtons: injectButtons, applyAction: applyAction, stateLabel: stateLabel, syncQuiet: syncQuiet, askDelete: askDelete, doDelete: doDelete, deleteLocal: gmDeleteLocalStudent };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', waitLayer);
   else waitLayer();
 })();
