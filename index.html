@@ -953,21 +953,6 @@ service cloud.firestore {
       })
       .catch(function (x) { return { ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) }; });
   }
-  function stuCommitDeletes(tok, names) {
-    var url = stuBase().replace(/\/$/, '') + ':commit';
-    var body = { writes: names.map(function (n) { return { delete: n }; }) };
-    return fetch(url, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then(function (r) {
-      if (r.status === 404) return { ok: true, nothing: true };
-      if (!r.ok) return r.text().then(function (t) {
-        return { ok: false, code: 'http' + r.status, err: 'HTTP ' + r.status + ': ' + String(t || '').slice(0, 180) };
-      });
-      return r.json().then(function () { return { ok: true }; });
-    }).catch(function (x) { return { ok: false, code: 'net', err: 'net: ' + ((x && x.message) || x) }; });
-  }
   function stuForget(email) {
     var e = norm(email);
     try {
@@ -978,7 +963,7 @@ service cloud.firestore {
     } catch (x) {}
   }
   /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
-  /* ===== حذف طالب: معرّف المستند الحقيقي، ونتيجة بتتأكد من السيرفر ===== */
+  /* ===== حذف طالب: معرّف المستند الحقيقي، حذف مستقل لكل مستند، ونتيجة بتتأكد من السيرفر ===== */
   function stuCleanEmail(v) {
     return String(v == null ? '' : v)
       .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]/g, '')
@@ -1013,24 +998,40 @@ service cloud.firestore {
     var shown = String(raw == null ? '' : raw);
     return { ok: false, code: code, email: shown, err: err + ' — الإيميل: "' + shown + '"' };
   }
-  /* بعد الحذف: بنقرأ المستندين تاني. النجاح بس لو الاتنين 404. */
-  function stuVerifyGone(tok, rows) {
-    var checks = [];
-    (rows || []).forEach(function (r) {
-      if (r.stu && r.stu.exists) checks.push(stuHead(tok, STU_COLL, r.c).then(function (x) { return { x: x, coll: STU_COLL, id: r.c }; }));
-      if (r.sub && r.sub.exists) checks.push(stuHead(tok, SUB_COLL, r.c).then(function (x) { return { x: x, coll: SUB_COLL, id: r.c }; }));
-    });
-    if (!checks.length) return Promise.resolve({ ok: true, still: [], err: '' });
-    return Promise.all(checks).then(function (res) {
-      var still = [], err = '';
-      res.forEach(function (o) {
-        if (!o.x.ok) { if (!err) err = o.x.err || o.x.code || 'read-failed'; return; }
-        if (o.x.exists) still.push(o.coll + '/' + o.id);
-      });
-      return { ok: !err && !still.length, still: still, err: err };
+  /* حذف مستند واحد بـ DELETE، وبنسجل الحالة وكود الخطأ زي ما السيرفر رجّعهم */
+  /* حذف مستند واحد بـ DELETE، وبنسجل الحالة وكود الخطأ زي ما السيرفر رجّعهم */
+  function stuDeleteOne(tok, coll, id) {
+    var url = stuBase() + coll + '/' + encodeURIComponent(String(id == null ? '' : id));
+    return fetch(url, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var code = '';
+          try {
+            var j = JSON.parse(t || '{}');
+            if (j && j.error) code = String(j.error.status || '') + (j.error.message ? ': ' + String(j.error.message).slice(0, 90) : '');
+          } catch (e) {}
+          return { coll: coll, id: id, status: r.status, ok: r.ok, code: code, body: String(t || '').slice(0, 140) };
+        });
+      })
+      .catch(function (x) { return { coll: coll, id: id, status: 0, ok: false, code: 'net', body: String((x && x.message) || x).slice(0, 140) }; });
+  }
+  /* بعد الحذف: بنقرأ كل مستند تاني لوحده. المستند يعتبر اتشال بس لما القراءة ترجع 404. */
+  function stuCheckOne(tok, t) {
+    return stuHead(tok, t.coll, t.id).then(function (x) {
+      return { coll: t.coll, id: t.id, gone: x.ok ? !x.exists : null, err: x.ok ? '' : (x.err || x.code || 'read-failed') };
     });
   }
-  /* حذف مستند الطالب ومستند الاشتراك مع بعض: يا الاتنين يا ولا حاجة */
+  function stuCheckAll(tok, targets) {
+    return Promise.all((targets || []).map(function (t) { return stuCheckOne(tok, t); }));
+  }
+  function stuResetCache() {
+    try { stuCache.at = 0; stuCache.list = null; stuCache.subs = {}; stuCache.byEmail = {}; stuCache.pending = null; } catch (e) {}
+  }
+  /* حذف مستند الطالب ومستند الاشتراك: كل واحد لوحده، ونتيجة مفصّلة لكل مستند.
+     verdict: full    = كل المستندات اللي كانت موجودة اتشالت واتأكدنا بقراءة 404
+              partial = بعض المستندات اتشالت وبعضها لسه موجود
+              none    = ولا مستند اتشال
+              local   = مفيش مستندات على السيرفر بالاسم ده أصلاً */
   function stuRemove(rawEmail, docId) {
     var raw = stuCleanEmail(rawEmail);
     var rawDoc = stuCleanEmail(docId);
@@ -1040,7 +1041,7 @@ service cloud.firestore {
     if (ADMIN_EMAILS.indexOf(label.toLowerCase()) > -1) return Promise.resolve(stuNote(stuFail('admin', 'حساب الإدارة مش بيتحذف من هنا', label), label));
     if (!stuAdminNow()) return Promise.resolve(stuNote(stuFail('noadmin', 'مفيش جلسة إدارة مفتوحة على Firebase', label), label));
     var cands = stuDelCands(raw || rawDoc, rawDoc);
-    if (!cands.length) return Promise.resolve(stuNote({ ok: true, deleted: 0, localOnly: true, email: label }, label));
+    if (!cands.length) return Promise.resolve(stuNote({ ok: true, verdict: 'local', deleted: 0, localOnly: true, email: label, diag: 'مفيش معرّف صالح للحذف — الصف محلي بس' }, label));
     return subToken().then(function (tok) {
       if (!tok) return stuNote(stuFail('notoken', 'مفيش جلسة Firebase مفتوحة، فمش ممكن نحذف من قاعدة البيانات', label), label);
       return Promise.all(cands.map(function (c) {
@@ -1048,40 +1049,73 @@ service cloud.firestore {
           return { c: c, stu: res[0], sub: res[1] };
         });
       })).then(function (rows) {
-        var names = [], firstErr = null;
+        var targets = [], firstErr = null;
         rows.forEach(function (r) {
           if (!r.stu.ok) { if (!firstErr) firstErr = { code: r.stu.code, err: r.stu.err, step: STU_COLL + '/' + r.c }; return; }
           if (!r.sub.ok) { if (!firstErr) firstErr = { code: r.sub.code, err: r.sub.err, step: SUB_COLL + '/' + r.c }; return; }
-          if (r.stu.exists) names.push(stuDocPath(STU_COLL, r.c));
-          if (r.sub.exists) names.push(stuDocPath(SUB_COLL, r.c));
+          if (r.stu.exists) targets.push({ coll: STU_COLL, id: r.c });
+          if (r.sub.exists) targets.push({ coll: SUB_COLL, id: r.c });
         });
-        if (firstErr) return stuNote(stuFail(firstErr.code, firstErr.err + ' (' + firstErr.step + ')', label), label);
-        if (!names.length) {
+        if (firstErr) return stuNote(stuFail(firstErr.code, 'القراءة الأولية فشلت (' + firstErr.step + '): ' + firstErr.err, label), label);
+        if (!targets.length) {
           cands.forEach(function (c) { stuForget(c); });
-          return stuNote({ ok: true, deleted: 0, localOnly: true, verified: true, email: label }, label);
+          return stuNote({ ok: true, verdict: 'local', deleted: 0, localOnly: true, verified: true, email: label,
+                           diag: 'مفيش مستند على السيرفر بالاسم ده (القراءة رجعت 404 للاتنين)' }, label);
         }
-        function done() {
-          cands.forEach(function (x) { stuForget(x); });
-          return stuNote({ ok: true, deleted: names.length, verified: true, email: label }, label);
-        }
-        return stuCommitDeletes(tok, names).then(function (c) {
-          return stuVerifyGone(tok, rows).then(function (v1) {
-            if (v1.ok) return done();
-            return new Promise(function (r) { setTimeout(r, 700); }).then(function () {
-              return stuVerifyGone(tok, rows).then(function (v2) {
-                if (v2.ok) return done();
-                var why;
-                if (v2.still && v2.still.length) why = 'المستند لسه موجود بعد الحذف: ' + v2.still.join(' , ');
-                else why = 'مش قادر أتأكد إن الحذف تم: ' + (v2.err || 'قراءة المستند فشلت');
-                if (c && !c.ok && c.err) why += ' — commit: ' + c.err;
-                return stuNote(stuFail((c && !c.ok && c.code) ? c.code : 'notgone', why, label), label);
-              });
+        return Promise.all(targets.map(function (t) { return stuDeleteOne(tok, t.coll, t.id); })).then(function (dels) {
+          var byDel = {};
+          dels.forEach(function (d) { byDel[d.coll + '/' + d.id] = d; });
+          function attempt(left) {
+            return stuCheckAll(tok, targets).then(function (checks) {
+              var unsure = checks.some(function (c) { return c.gone !== true; });
+              if (unsure && left > 0) {
+                return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return attempt(left - 1); });
+              }
+              return checks;
             });
+          }
+          return attempt(1).then(function (checks) {
+            var byChk = {};
+            checks.forEach(function (c) { byChk[c.coll + '/' + c.id] = c; });
+            var perDoc = targets.map(function (t) {
+              var k = t.coll + '/' + t.id, d = byDel[k] || {}, c = byChk[k] || {};
+              return { coll: t.coll, id: t.id, status: d.status || 0, code: d.code || '',
+                       gone: c.gone === true, checkErr: c.err || '' };
+            });
+            var goneList = [], remainList = [];
+            perDoc.forEach(function (x) { (x.gone ? goneList : remainList).push(x.coll + '/' + x.id); });
+            var stuT = perDoc.filter(function (x) { return x.coll === STU_COLL; });
+            var subT = perDoc.filter(function (x) { return x.coll === SUB_COLL; });
+            var verdict = !remainList.length ? 'full' : (!goneList.length ? 'none' : 'partial');
+            var denied = perDoc.some(function (x) { return x.status === 403 || String(x.code || '').indexOf('PERMISSION_DENIED') > -1; });
+            var diag = perDoc.map(function (x) {
+              var dl = x.status ? ('DELETE ' + x.status + (x.code ? ' ' + x.code : '')) : 'DELETE مفيش رد';
+              var ck = x.gone ? '→ 404 (اتأكدنا إنه مش موجود)' : ('→ لسه موجود' + (x.checkErr ? ' (قراءة: ' + x.checkErr + ')' : ''));
+              return x.coll + '/' + x.id + ': ' + dl + ' ' + ck;
+            }).join('  |  ');
+            var res = {
+              ok: verdict === 'full', verdict: verdict, deleted: goneList.length,
+              stuGone: stuT.length ? stuT.every(function (x) { return x.gone; }) : true,
+              subGone: subT.length ? subT.every(function (x) { return x.gone; }) : true,
+              goneList: goneList, remainList: remainList, perDoc: perDoc,
+              denied: denied, diag: diag, email: label
+            };
+            if (verdict === 'full') { cands.forEach(function (x) { stuForget(x); }); return stuNote(res, label); }
+            /* حذف جزئي أو فاشل: الكاش لازم يتقرأ من السيرفر تاني عشان الجدول والأرقام تبقى صح */
+            stuResetCache();
+            res.code = denied ? 'http403' : 'notgone';
+            var why;
+            if (denied) why = 'السيرفر رفض الحذف (403 PERMISSION_DENIED) — القواعد (Rules) مش منشورة بالشكل المطلوب';
+            else if (perDoc.every(function (x) { return x.ok || x.status === 404; })) why = 'السيرفر رجّع OK بس المستند لسه موجود بعد الحذف';
+            else why = 'الحذف رجّع: ' + perDoc.map(function (x) { return x.coll + ' ' + (x.status || '?') + (x.code ? ' ' + x.code : ''); }).join(' , ');
+            res.why = why; res.err = why + ' — ' + diag;
+            return stuNote(res, label);
           });
         });
       });
     });
   }
+  window.GM_BUILD = 'del-2026-12-11-a';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -1437,7 +1471,9 @@ service cloud.firestore {
   var BTN = 'padding:.6rem .8rem;border-radius:.7rem;border:0;font-weight:800;font-size:.78rem;cursor:pointer';
 
   function toastMsg(t, kind) { try { if (typeof showToast === 'function') { showToast(t, kind || 'success'); return; } } catch (e) {} }
-  function banner(msg, isErr) {
+  function banner(msg, kind, sticky) {
+    var isErr = kind === true || kind === 'err';
+    var isWarn = kind === 'warn';
     var b = document.getElementById('gmSubBanner');
     if (!b) {
       b = document.createElement('div');
@@ -1445,12 +1481,60 @@ service cloud.firestore {
       b.style.cssText = 'position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:100002;max-width:34rem;margin:0 auto;padding:.9rem 1rem;border-radius:1rem;font-size:.78rem;line-height:1.8;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;gap:.7rem;align-items:flex-start';
       document.body.appendChild(b);
     }
-    b.style.background = isErr ? 'rgba(76,5,25,.97)' : 'rgba(6,78,59,.97)';
-    b.style.border = '1px solid ' + (isErr ? 'rgba(244,63,94,.6)' : 'rgba(16,185,129,.6)');
-    b.style.color = isErr ? '#fecdd3' : '#a7f3d0';
+    b.style.background = isErr ? 'rgba(76,5,25,.97)' : (isWarn ? 'rgba(69,26,3,.97)' : 'rgba(6,78,59,.97)');
+    b.style.border = '1px solid ' + (isErr ? 'rgba(244,63,94,.6)' : (isWarn ? 'rgba(245,158,11,.65)' : 'rgba(16,185,129,.6)'));
+    b.style.color = isErr ? '#fecdd3' : (isWarn ? '#fde68a' : '#a7f3d0');
     b.innerHTML = '<span style="flex:1">' + msg + '</span><button type="button" data-gm-banner-close style="background:transparent;border:0;color:inherit;font-weight:800;cursor:pointer">✕</button>';
     clearTimeout(b._t);
-    b._t = setTimeout(function () { b.remove(); }, isErr ? 16000 : 6000);
+    if (!sticky) b._t = setTimeout(function () { b.remove(); }, isErr ? 16000 : 6000);
+  }
+  /* نسخ التقرير عشان يتبعت زي ما هو */
+  function gmCopyFallback(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(t == null ? '' : t);
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function gmCopyText(t) {
+    var txt = String(t == null ? '' : t);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(txt).then(function () { return true; }, function () { return gmCopyFallback(txt); });
+      }
+    } catch (e) {}
+    return Promise.resolve(gmCopyFallback(txt));
+  }
+  /* القواعد المطلوبة — نفس البلوك اللي اتبعت قبل كده */
+  var GM_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function me() {\n      return request.auth != null && request.auth.token.email != null\n        ? request.auth.token.email.lower() : '';\n    }\n    function isAdmin() {\n      return me() == 'moazelokly568@gmail.com';\n    }\n\n    match /subscriptions/{email} {\n      allow get: if isAdmin() || (me() != '' && me() == email.lower());\n      allow list, create, update, delete: if isAdmin();\n    }\n\n    match /students/{email} {\n      allow get: if isAdmin() || (me() != '' && me() == email.lower());\n      allow list: if isAdmin();\n      allow create, update: if isAdmin() || (me() != '' && me() == email.lower());\n      allow delete: if isAdmin();\n    }\n\n    match /{document=**} {\n      allow read, write: if false;\n    }\n  }\n}";
+  function gmRulesOverlay() {
+    var old = document.getElementById('gmRulesBox'); if (old) old.remove();
+    var o = document.createElement('div');
+    o.id = 'gmRulesBox';
+    o.style.cssText = 'position:fixed;inset:0;z-index:100003;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(2,6,23,.9);direction:rtl;overflow-y:auto';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#0f172a;border:1px solid rgba(244,63,94,.45);border-radius:1rem;max-width:40rem;width:100%;padding:1rem';
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem">' +
+        '<div style="font-weight:900;color:#fecdd3;font-size:.9rem">📜 القواعد (Rules) المطلوبة</div>' +
+        '<button type="button" data-gm-rules-close style="background:transparent;border:0;color:#64748b;font-size:1.1rem;cursor:pointer">✕</button>' +
+      '</div>' +
+      '<div style="font-size:.72rem;color:#cbd5e1;line-height:1.9;margin-bottom:.5rem">افتح Firebase Console ← Firestore Database ← تبويب Rules ← امسح اللي موجود والصق البلوك ده كله ← Publish.</div>' +
+      '<pre dir="ltr" style="unicode-bidi:isolate;text-align:left;background:#020617;border:1px solid #1e293b;border-radius:.6rem;padding:.6rem;font-size:.66rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:46vh;overflow:auto;color:#e2e8f0;margin:0">' + esc(GM_RULES_TEXT) + '</pre>' +
+      '<div style="margin-top:.6rem"><button type="button" data-gm-copy-rules style="background:#065f46;border:1px solid rgba(16,185,129,.5);color:#d1fae5;font-weight:800;font-size:.72rem;padding:.35rem .7rem;border-radius:.5rem;cursor:pointer">📋 انسخ القواعد</button></div>';
+    o.appendChild(card);
+    o.addEventListener('click', function (e) {
+      if (e.target === o || (e.target.closest && e.target.closest('[data-gm-rules-close]'))) o.remove();
+    });
+    document.body.appendChild(o);
   }
   function fmtDate(v) {
     if (!v) return '—';
@@ -1578,6 +1662,22 @@ service cloud.firestore {
         ref.parentNode.appendChild(d);
       }
     }
+    /* علامة على الصفوف اللي فضل فيها مستند على السيرفر بعد حذف جزئي */
+    try {
+      var _orph = window.GM_ORPHAN || {};
+      var _rows = tb.querySelectorAll('tr');
+      for (var j = 0; j < _rows.length; j++) {
+        var _rr = _rows[j], _rf = _rr.querySelector('[data-admin-view-stu]');
+        if (!_rf) continue;
+        var _k = String(_rf.getAttribute('data-admin-view-stu') || '').trim().toLowerCase();
+        if (!_orph[_k] || _rr.querySelector('[data-gm-orphan]')) continue;
+        var _ch = document.createElement('span');
+        _ch.setAttribute('data-gm-orphan', _k);
+        _ch.textContent = '⚠️ ' + _orph[_k];
+        _ch.style.cssText = 'margin-inline-start:.35rem;font-size:.62rem;font-weight:800;color:#fde68a;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);border-radius:.4rem;padding:.15rem .4rem';
+        _rf.parentNode.appendChild(_ch);
+      }
+    } catch (_x) {}
     return n;
   }
 
@@ -1699,43 +1799,50 @@ service cloud.firestore {
       if (!R || typeof R.remove !== 'function') { banner('❌ الحذف مش متاح في النسخة دي من الملف — <b' + LTR + '>' + esc(shown) + '</b>', true); return; }
       banner('⏳ بنحذف <b' + LTR + '>' + esc(shown) + '</b> …', false);
       var r = null;
-      try { r = await R.remove(shown, docId || ''); } catch (x) { r = { ok: false, code: 'exception', err: String((x && x.message) || x) }; }
-      if (!r || !r.ok) {
-        var why = (r && (r.err || r.code)) || 'غير معروف';
-        banner('❌ الحذف فشل — الطالب <b' + LTR + '>' + esc(shown) + '</b> زي ما هو، ومفيش أي حاجة اتغيرت. السبب: <b>' + esc(why) + '</b>', true);
-        return;
-      }
-      await gmDeleteLocalStudent(shown);
-      var mo = document.getElementById('gmSubManage'); if (mo) mo.remove();
-      try {
-        var dbtns = document.querySelectorAll('[data-gm-del-stu]');
-        for (var di = 0; di < dbtns.length; di++) {
-          var bEmail = String(dbtns[di].getAttribute('data-gm-del-stu') || '').trim().toLowerCase();
-          var bDoc = String(dbtns[di].getAttribute('data-gm-del-doc') || '').trim().toLowerCase();
-          if (bEmail === key || (bDoc && bDoc === key)) {
-            var dtr = dbtns[di].closest('tr'); if (dtr) dtr.remove();
+      try { r = await R.remove(shown, docId || ''); } catch (x) { r = { ok: false, verdict: 'none', code: 'exception', err: String((x && x.message) || x) }; }
+      var verdict = (r && r.verdict) || (r && r.ok ? 'full' : 'none');
+      var diag = (r && r.diag) || '';
+      var rep = 'GeoMasaha delete report' +
+        '\nbuild: ' + String(window.GM_BUILD || '?') +
+        '\nrow: ' + shown +
+        '\nverdict: ' + verdict +
+        '\n' + (diag || ('code: ' + ((r && r.code) || '?') + ' / ' + ((r && r.err) || '')));
+      try { window.GM_LAST_DELETE_TEXT = rep; window.GM_LAST_DELETE = { at: new Date().toISOString(), email: shown, verdict: verdict, result: r }; } catch (x) {}
+      var DIAGBOX = '<div dir="ltr" style="unicode-bidi:isolate;margin-top:.5rem;font-size:.66rem;font-family:ui-monospace,monospace;background:rgba(2,6,23,.8);border:1px solid rgba(148,163,184,.35);border-radius:.5rem;padding:.45rem .55rem;word-break:break-word;line-height:1.6;text-align:left">' + esc(diag || ((r && r.code) || '')) + '</div>' +
+        '<div style="margin-top:.5rem;display:flex;gap:.4rem;flex-wrap:wrap">' +
+        '<button type="button" data-gm-copy style="background:#0f172a;border:1px solid rgba(148,163,184,.45);color:#e2e8f0;font-weight:800;font-size:.7rem;padding:.3rem .6rem;border-radius:.5rem;cursor:pointer">📋 انسخ التقرير</button>' +
+        (r && r.denied ? '<button type="button" data-gm-rules style="background:#0f172a;border:1px solid rgba(244,63,94,.5);color:#fecdd3;font-weight:800;font-size:.7rem;padding:.3rem .6rem;border-radius:.5rem;cursor:pointer">📜 القواعد المطلوبة</button>' : '') +
+        '</div>';
+      function dropRow() {
+        try {
+          var dbtns = document.querySelectorAll('[data-gm-del-stu]');
+          for (var di = 0; di < dbtns.length; di++) {
+            var bEmail = String(dbtns[di].getAttribute('data-gm-del-stu') || '').trim().toLowerCase();
+            var bDoc = String(dbtns[di].getAttribute('data-gm-del-doc') || '').trim().toLowerCase();
+            if (bEmail === key || (bDoc && bDoc === key)) {
+              var dtr = dbtns[di].closest('tr'); if (dtr) dtr.remove();
+            }
           }
-        }
-      } catch (x) {}
-      var stillThere = false;
-      try {
-        if (typeof dbGetAllStudents === 'function') {
-          var list = await dbGetAllStudents(), cs = delCands(shown);
-          stillThere = (list || []).some(function (s) {
-            var k = String((s && s.email) || '').trim().toLowerCase();
-            return k === key || cs.indexOf(k) > -1;
-          });
-        }
-      } catch (x) {}
-      if (stillThere) {
-        banner('⚠️ اتحذف من قاعدة البيانات، لكن الصف لسه ظاهر في بيانات المتصفح — <b' + LTR + '>' + esc(shown) + '</b>. اقفل الصفحة وافتحها تاني.', true);
-      } else if (r.deleted === 0) {
-        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من الجهاز — مفيش مستند على السيرفر بالاسم ده.' + AUTHWARN, false);
-      } else {
-        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز، واتأكدنا إن المستندين مش موجودين.' + AUTHWARN, false);
+        } catch (x) {}
       }
-      var bb = document.getElementById('gmSubBanner');
-      if (bb) { clearTimeout(bb._t); bb._t = setTimeout(function () { bb.remove(); }, 20000); }
+      if (verdict === 'full' || verdict === 'local') {
+        await gmDeleteLocalStudent(shown);
+        var mo = document.getElementById('gmSubManage'); if (mo) mo.remove();
+        dropRow();
+        try { if (window.GM_ORPHAN) delete window.GM_ORPHAN[key]; } catch (x) {}
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز، واتأكدنا بقراءة تانية إن المستندين مش موجودين (404).' + AUTHWARN + DIAGBOX, false, true);
+      } else if (verdict === 'partial') {
+        /* حذف جزئي: بنسيب الصف ظاهر عشان تقدر تعيد المحاولة على اللي فاضل */
+        try {
+          window.GM_ORPHAN = window.GM_ORPHAN || {};
+          window.GM_ORPHAN[key] = (r && r.subGone === false) ? 'الاشتراك لسه موجود' : 'سجل الطالب لسه موجود';
+        } catch (x) {}
+        banner('⚠️ <b>حذف جزئي</b> — <b' + LTR + '>' + esc(shown) + '</b>: اتحذف <b>' + esc((r.goneList || []).join(' , ')) + '</b>، لكن <b>' + esc((r.remainList || []).join(' , ')) + '</b> لسه موجود على السيرفر. الصف سايبه ظاهر عشان تعيد المحاولة بعد ما تظبط السبب. السبب: <b>' + esc((r && (r.why || r.err)) || '') + '</b>' + DIAGBOX, 'warn', true);
+      } else {
+        banner('❌ الحذف فشل — مفيش حاجة اتغيرت، والطالب <b' + LTR + '>' + esc(shown) + '</b> زي ما هو. السبب: <b>' + esc((r && (r.why || r.err || r.code)) || 'غير معروف') + '</b>' + DIAGBOX, true, true);
+      }
+      /* في كل الحالات: الكاش يتقرأ من السيرفر تاني، والجدول والأرقام يتعاد رسمهم */
+      try { stuCache.at = 0; stuCache.list = null; stuCache.subs = {}; stuCache.byEmail = {}; stuCache.pending = null; } catch (x) {}
       try { if (typeof renderComprehensiveAdminDashboard === 'function') await renderComprehensiveAdminDashboard(); } catch (x) {}
       try { injectButtons(); } catch (x) {}
     } finally { delete delBusy[key]; }
@@ -1847,6 +1954,29 @@ service cloud.firestore {
     if (!t || !t.closest) return;
     if (t.closest('[data-gm-banner-close]')) {
       var b = document.getElementById('gmSubBanner'); if (b) b.remove();
+      return;
+    }
+    if (t.closest('[data-gm-copy]')) {
+      e.preventDefault(); e.stopPropagation();
+      var cb = t.closest('[data-gm-copy]'), oldTxt = cb.textContent;
+      gmCopyText(window.GM_LAST_DELETE_TEXT || '').then(function (ok) {
+        cb.textContent = ok ? '✅ اتنسخ' : '⚠️ مفيش نسخ — انسخ من الصندوق';
+        setTimeout(function () { try { cb.textContent = oldTxt; } catch (x) {} }, 2600);
+      });
+      return;
+    }
+    if (t.closest('[data-gm-copy-rules]')) {
+      e.preventDefault(); e.stopPropagation();
+      var rb = t.closest('[data-gm-copy-rules]'), oldR = rb.textContent;
+      gmCopyText(GM_RULES_TEXT).then(function (ok) {
+        rb.textContent = ok ? '✅ اتنسخت' : '⚠️ مفيش نسخ — علّم وانسخ من الصندوق';
+        setTimeout(function () { try { rb.textContent = oldR; } catch (x) {} }, 2600);
+      });
+      return;
+    }
+    if (t.closest('[data-gm-rules]')) {
+      e.preventDefault(); e.stopPropagation();
+      gmRulesOverlay();
       return;
     }
     var manage = t.closest('[data-gm-sub-manage]');
