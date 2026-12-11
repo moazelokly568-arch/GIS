@@ -2293,8 +2293,8 @@ service cloud.firestore {
      وبيغيّر meta viewport بس - مفيش أي تغيير تاني في الصفحة.
      ===================================================================== -->
 <style id="gmViewCss">
+:root{--gm-s:1}
 #gmViewBtn{
-  --gm-s:1;
   position:fixed;z-index:400;
   left:calc(12px * var(--gm-s));bottom:calc(76px * var(--gm-s));
   display:inline-flex;align-items:center;gap:calc(8px * var(--gm-s));
@@ -2314,14 +2314,14 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 #gmViewBtn:active{transform:scale(.98)}
 #gmViewBtn svg{width:calc(20px * var(--gm-s));height:calc(20px * var(--gm-s));display:block;flex:0 0 auto}
 #gmViewScrim{
-  --gm-s:1;
-  position:fixed;inset:0;z-index:65;display:none;
+  position:fixed;inset:0;z-index:450;display:none;
   align-items:center;justify-content:center;padding:20px;
   background:rgba(2,6,23,.72);direction:rtl;
 }
 #gmViewScrim.gmViewOpen{display:flex}
 #gmViewCard{
   width:100%;max-width:320px;box-sizing:border-box;
+  transform:scale(var(--gm-s));transform-origin:center center;
   background:#1a2333;border:1px solid #2b3648;border-radius:18px;
   box-shadow:0 18px 50px rgba(0,0,0,.6);padding:18px 18px 10px;
   color:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
@@ -2339,6 +2339,23 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 #gmViewActions button{background:none;border:0;min-height:48px;padding:12px 14px;border-radius:12px;
   font:700 15px/1 inherit;color:#94a3b8;cursor:pointer}
 #gmViewActions #gmViewApply{color:#10b981}
+
+#gmViewWidths{display:none;gap:6px;padding:0 2px 10px;flex-wrap:wrap}
+.gmViewChip{background:#0b1220;color:#cbd5e1;border:1px solid #334155;border-radius:999px;
+  padding:9px 12px;font:700 12px/1 inherit;cursor:pointer;min-height:36px;-webkit-tap-highlight-color:transparent}
+.gmViewChip[aria-pressed="true"]{border-color:#10b981;color:#fff;background:#0f2b22}
+#gmViewToast{
+  position:fixed;z-index:500;left:50%;transform:translateX(-50%) scale(var(--gm-s));
+  transform-origin:bottom center;bottom:24px;
+  max-width:calc(100vw - 32px);box-sizing:border-box;
+  background:#0b1220;color:#fff;border:1.5px solid #10b981;border-radius:14px;
+  padding:12px 16px;text-align:center;direction:rtl;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-weight:700;font-size:13px;line-height:1.6;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+#gmViewToast.gmViewToastOn{opacity:1}
 </style>
 <button id="gmViewBtn" type="button" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span><span>العرض</span></button>
 <div id="gmViewScrim" role="dialog" aria-modal="true" aria-labelledby="gmViewTitle">
@@ -2346,6 +2363,11 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
     <h3 id="gmViewTitle">طريقة العرض</h3>
     <div class="gmViewOpt" role="radio" tabindex="0" data-gmview="mobile" aria-checked="false"><span>وضع موبايل</span><i class="gmViewDot"></i></div>
     <div class="gmViewOpt" role="radio" tabindex="0" data-gmview="desktop" aria-checked="false"><span>وضع كمبيوتر (زي الكمبيوتر)</span><i class="gmViewDot"></i></div>
+    <div id="gmViewWidths" role="group" aria-label="حجم عرض الكمبيوتر">
+      <button type="button" class="gmViewChip" data-w="large" aria-pressed="true">حجم أكبر</button>
+      <button type="button" class="gmViewChip" data-w="medium" aria-pressed="false">متوسط</button>
+      <button type="button" class="gmViewChip" data-w="small" aria-pressed="false">أصغر</button>
+    </div>
     <div id="gmViewActions"><button type="button" id="gmViewCancel">إلغاء</button><button type="button" id="gmViewApply">تطبيق</button></div>
   </div>
 </div>
@@ -2354,7 +2376,11 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
   'use strict';
   var KEY = 'gm_view';
   var M_MOBILE = 'width=device-width,initial-scale=1';
-  var M_DESKTOP = 'width=1280';
+  // Measured on his own page: the desktop layout starts at 768px, but his header needs 854px,
+  // so 768-853 scroll sideways. 860 is the smallest desktop width with no sideways scroll,
+  // which also gives the biggest text. 1000 and 1280 are the smaller-text options.
+  var WIDTH_KEY = 'gm_view_width';
+  var WIDTHS = { large: 860, medium: 1000, small: 1280 };
   var btn = document.getElementById('gmViewBtn');
   var icon = document.getElementById('gmViewIcon');
   var scrim = document.getElementById('gmViewScrim');
@@ -2377,20 +2403,36 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 
   function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
 
+  function storedWidth() {
+    try {
+      var v = localStorage.getItem(WIDTH_KEY);
+      return WIDTHS[v] ? v : 'large';
+    } catch (e) { return 'large'; }
+  }
+
+  function saveWidth(v) { try { localStorage.setItem(WIDTH_KEY, v); } catch (e) {} }
+
+  function widthPx() { return WIDTHS[storedWidth()]; }
+
+  function desktopMeta() { return 'width=' + widthPx(); }
+
   function current() {
     var s = stored();
     if (s) return s;
     var m = meta();
-    return (m && m.getAttribute('content') === M_DESKTOP) ? 'desktop' : 'mobile';
+    var c = m ? (m.getAttribute('content') || '') : '';
+    return (c && c !== M_MOBILE) ? 'desktop' : 'mobile';
   }
 
+  // On a phone the desktop layout is drawn at a fixed CSS width and Chrome shrinks it to fit,
+  // so a 48px button would land at ~23 real px. Everything of ours is sized against the phone's
+  // real width instead, which keeps the pill and the dialog the same size on screen in both modes.
   function fit() {
-    var s = 1;
-    try { if (window.visualViewport && window.visualViewport.scale) s = window.visualViewport.scale; } catch (e) {}
-    var k = Math.min(4, Math.max(1, 1 / s));
-    var val = k.toFixed(3);
-    btn.style.setProperty('--gm-s', val);
-    scrim.style.setProperty('--gm-s', val);
+    var dev = 412;
+    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
+    var lw = document.documentElement.clientWidth || window.innerWidth || dev;
+    var k = Math.min(4, Math.max(1, lw / dev));
+    document.documentElement.style.setProperty('--gm-s', k.toFixed(4));
   }
 
   function paint(v) {
@@ -2408,7 +2450,7 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
       m.setAttribute('name', 'viewport');
       document.head.insertBefore(m, document.head.firstChild);
     }
-    var want = (v === 'desktop') ? M_DESKTOP : M_MOBILE;
+    var want = (v === 'desktop') ? desktopMeta() : M_MOBILE;
     if (m.getAttribute('content') !== want) m.setAttribute('content', want);
     paint(v);
     fit();
@@ -2416,8 +2458,27 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
     setTimeout(fit, 600);
   }
 
+  var pendingWidth = 'large';
+
+  function paintChips() {
+    var chips = document.querySelectorAll('.gmViewChip');
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].setAttribute('aria-pressed',
+        chips[i].getAttribute('data-w') === pendingWidth ? 'true' : 'false');
+    }
+  }
+
+  function showWidths(show) {
+    var w = document.getElementById('gmViewWidths');
+    if (w) w.style.display = show ? 'flex' : 'none';
+  }
+
   function open() {
-    paint(current());
+    pendingWidth = storedWidth();
+    var cur = current();
+    paint(cur);
+    paintChips();
+    showWidths(cur === 'desktop');
     scrim.classList.add('gmViewOpen');
     btn.setAttribute('aria-expanded', 'true');
   }
@@ -2427,7 +2488,11 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
     btn.setAttribute('aria-expanded', 'false');
   }
 
-  function pick(el) { paint(el.getAttribute('data-gmview')); }
+  function pick(el) {
+    var v = el.getAttribute('data-gmview');
+    paint(v);
+    showWidths(v === 'desktop');
+  }
 
   btn.addEventListener('click', open);
   if (cancelBtn) cancelBtn.addEventListener('click', close);
@@ -2440,6 +2505,7 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
         if (opts[i].getAttribute('aria-checked') === 'true') picked = opts[i].getAttribute('data-gmview');
       }
       save(picked);
+      saveWidth(pendingWidth);
       apply(picked);
       close();
     });
@@ -2454,12 +2520,122 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
     })(opts[j]);
   }
 
+  var chips = document.querySelectorAll('.gmViewChip');
+  for (var c = 0; c < chips.length; c++) {
+    (function (chip) {
+      chip.addEventListener('click', function () {
+        pendingWidth = chip.getAttribute('data-w');
+        paintChips();
+      });
+    })(chips[c]);
+  }
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && scrim.classList.contains('gmViewOpen')) close();
   });
 
   window.addEventListener('resize', fit);
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', fit); } catch (e) {}
+
+
+  // ---------------- install button behaviour ----------------
+  var APK_URL = 'https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.0.apk';
+  var INSTALL_IDS = ['gmInstallGateBtn', 'gmInstallHeaderBtn', 'gmInstallBtn'];
+  var INSTALL_TEXTS = ['تحميل المنصة', 'تحميل المنصة على جهازك', 'تثبيت التطبيق', 'تحميل المنصة على جهازك'];
+  var installPrompt = null;
+  var toastTimer = null;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    try { e.preventDefault(); } catch (err) {}
+    installPrompt = e;
+  });
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  }
+
+  function insideApp() {
+    var ua = navigator.userAgent || '';
+    if (/MESurveyingApp\//i.test(ua)) return true;
+    if (/Instagram|FBAN|FBAV|Line\/|Snapchat/i.test(ua)) return false;
+    return /\bwv\b/.test(ua);
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('gmViewToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'gmViewToast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('gmViewToastOn');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('gmViewToastOn'); }, 9000);
+  }
+
+  function startApkDownload() {
+    toast('التطبيق بينزّل دلوقتي — لو ظهر تحذير «مصادر غير معروفة» اسمح بالتثبيت.');
+    try {
+      var a = document.createElement('a');
+      a.href = APK_URL;
+      a.setAttribute('download', 'ME-Surveying-1.0.apk');
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
+    } catch (e) {
+      try { window.open(APK_URL, '_blank', 'noopener'); } catch (e2) {}
+    }
+  }
+
+  function installTap() {
+    if (insideApp()) {
+      toast('انت جوه التطبيق بالفعل، مفيش حاجة محتاجة تثبيت.');
+      return;
+    }
+    if (installPrompt) {
+      var p = installPrompt;
+      installPrompt = null;
+      try {
+        p.prompt();
+        if (p.userChoice && p.userChoice.then) {
+          p.userChoice.then(function (choice) {
+            if (!choice || choice.outcome !== 'accepted') startApkDownload();
+          }).catch(function () { startApkDownload(); });
+        }
+        return;
+      } catch (e) {
+        startApkDownload();
+        return;
+      }
+    }
+    startApkDownload();
+  }
+
+  function isInstallControl(el) {
+    var node = el;
+    while (node && node !== document.body) {
+      if (node.id && INSTALL_IDS.indexOf(node.id) >= 0) return true;
+      if (node.tagName === 'BUTTON' || node.tagName === 'A') {
+        var t = (node.innerText || '').replace(/\s+/g, ' ').trim();
+        if (INSTALL_TEXTS.indexOf(t) >= 0) return true;
+      }
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!isInstallControl(e.target)) return;
+    if (isIOS()) return;            // iPhone: his own "add to home screen" sheet is the right install
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    installTap();
+  }, true);
 
   // on load: honour a saved choice; if there is none, leave the page exactly as it shipped
   var saved = stored();
