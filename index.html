@@ -2286,4 +2286,187 @@ service cloud.firestore {
 })();
 </script>
 
+<!-- =====================================================================
+     ME Surveying · مفتاح طريقة العرض (موبايل / كمبيوتر)
+     زرار «العرض» تحت على الشمال + نافذة اختيار.
+     الاختيار بيتحفظ في localStorage تحت المفتاح gm_view ('mobile' / 'desktop')
+     وبيغيّر meta viewport بس - مفيش أي تغيير تاني في الصفحة.
+     ===================================================================== -->
+<style id="gmViewCss">
+#gmViewBtn{
+  --gm-s:1;
+  position:fixed;z-index:400;
+  left:calc(12px * var(--gm-s));bottom:calc(76px * var(--gm-s));
+  display:inline-flex;align-items:center;gap:calc(8px * var(--gm-s));
+  min-height:calc(48px * var(--gm-s));
+  padding:0 calc(16px * var(--gm-s)) 0 calc(14px * var(--gm-s));
+  border-radius:calc(24px * var(--gm-s));
+  border:calc(1.5px * var(--gm-s)) solid #10b981;
+  background:#0b1220;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-weight:700;font-size:calc(13px * var(--gm-s));line-height:1;
+  box-shadow:0 calc(6px * var(--gm-s)) calc(16px * var(--gm-s)) rgba(0,0,0,.45);
+  cursor:pointer;direction:rtl;-webkit-tap-highlight-color:transparent;
+  transition:background .15s ease,transform .1s ease;
+}
+body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
+#gmViewBtn:hover{background:#111c2e}
+#gmViewBtn:active{transform:scale(.98)}
+#gmViewBtn svg{width:calc(20px * var(--gm-s));height:calc(20px * var(--gm-s));display:block;flex:0 0 auto}
+#gmViewScrim{
+  --gm-s:1;
+  position:fixed;inset:0;z-index:65;display:none;
+  align-items:center;justify-content:center;padding:20px;
+  background:rgba(2,6,23,.72);direction:rtl;
+}
+#gmViewScrim.gmViewOpen{display:flex}
+#gmViewCard{
+  width:100%;max-width:320px;box-sizing:border-box;
+  background:#1a2333;border:1px solid #2b3648;border-radius:18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.6);padding:18px 18px 10px;
+  color:#e5e7eb;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:15px;line-height:1.5;
+}
+#gmViewCard h3{margin:0 0 12px;font-size:18px;font-weight:800;color:#fff}
+.gmViewOpt{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 2px;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
+.gmViewOpt:focus{outline:2px solid #10b981;outline-offset:2px}
+.gmViewOpt span{font-size:15px}
+.gmViewDot{width:22px;height:22px;border-radius:50%;border:2px solid #64748b;flex:0 0 auto;position:relative}
+.gmViewOpt[aria-checked="true"] .gmViewDot{border-color:#10b981}
+.gmViewOpt[aria-checked="true"] .gmViewDot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#10b981}
+#gmViewActions{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}
+#gmViewActions button{background:none;border:0;min-height:48px;padding:12px 14px;border-radius:12px;
+  font:700 15px/1 inherit;color:#94a3b8;cursor:pointer}
+#gmViewActions #gmViewApply{color:#10b981}
+</style>
+<button id="gmViewBtn" type="button" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span><span>العرض</span></button>
+<div id="gmViewScrim" role="dialog" aria-modal="true" aria-labelledby="gmViewTitle">
+  <div id="gmViewCard">
+    <h3 id="gmViewTitle">طريقة العرض</h3>
+    <div class="gmViewOpt" role="radio" tabindex="0" data-gmview="mobile" aria-checked="false"><span>وضع موبايل</span><i class="gmViewDot"></i></div>
+    <div class="gmViewOpt" role="radio" tabindex="0" data-gmview="desktop" aria-checked="false"><span>وضع كمبيوتر (زي الكمبيوتر)</span><i class="gmViewDot"></i></div>
+    <div id="gmViewActions"><button type="button" id="gmViewCancel">إلغاء</button><button type="button" id="gmViewApply">تطبيق</button></div>
+  </div>
+</div>
+<script id="gmViewScript">
+(function () {
+  'use strict';
+  var KEY = 'gm_view';
+  var M_MOBILE = 'width=device-width,initial-scale=1';
+  var M_DESKTOP = 'width=1280';
+  var btn = document.getElementById('gmViewBtn');
+  var icon = document.getElementById('gmViewIcon');
+  var scrim = document.getElementById('gmViewScrim');
+  var applyBtn = document.getElementById('gmViewApply');
+  var cancelBtn = document.getElementById('gmViewCancel');
+  var opts = scrim ? scrim.querySelectorAll('.gmViewOpt') : [];
+  if (!btn || !scrim || !icon) return;
+
+  var SVG_MONITOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20"/><path d="M8 20h8"/></svg>';
+  var SVG_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 19h3"/></svg>';
+
+  function meta() { return document.querySelector('meta[name="viewport"]'); }
+
+  function stored() {
+    try {
+      var v = localStorage.getItem(KEY);
+      return (v === 'mobile' || v === 'desktop') ? v : null;
+    } catch (e) { return null; }
+  }
+
+  function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+  function current() {
+    var s = stored();
+    if (s) return s;
+    var m = meta();
+    return (m && m.getAttribute('content') === M_DESKTOP) ? 'desktop' : 'mobile';
+  }
+
+  function fit() {
+    var s = 1;
+    try { if (window.visualViewport && window.visualViewport.scale) s = window.visualViewport.scale; } catch (e) {}
+    var k = Math.min(4, Math.max(1, 1 / s));
+    var val = k.toFixed(3);
+    btn.style.setProperty('--gm-s', val);
+    scrim.style.setProperty('--gm-s', val);
+  }
+
+  function paint(v) {
+    icon.innerHTML = (v === 'desktop') ? SVG_MONITOR : SVG_PHONE;
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].setAttribute('aria-checked',
+        opts[i].getAttribute('data-gmview') === v ? 'true' : 'false');
+    }
+  }
+
+  function apply(v) {
+    var m = meta();
+    if (!m) {
+      m = document.createElement('meta');
+      m.setAttribute('name', 'viewport');
+      document.head.insertBefore(m, document.head.firstChild);
+    }
+    var want = (v === 'desktop') ? M_DESKTOP : M_MOBILE;
+    if (m.getAttribute('content') !== want) m.setAttribute('content', want);
+    paint(v);
+    fit();
+    setTimeout(fit, 150);
+    setTimeout(fit, 600);
+  }
+
+  function open() {
+    paint(current());
+    scrim.classList.add('gmViewOpen');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+
+  function close() {
+    scrim.classList.remove('gmViewOpen');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function pick(el) { paint(el.getAttribute('data-gmview')); }
+
+  btn.addEventListener('click', open);
+  if (cancelBtn) cancelBtn.addEventListener('click', close);
+  scrim.addEventListener('click', function (e) { if (e.target === scrim) close(); });
+
+  if (applyBtn) {
+    applyBtn.addEventListener('click', function () {
+      var picked = 'mobile';
+      for (var i = 0; i < opts.length; i++) {
+        if (opts[i].getAttribute('aria-checked') === 'true') picked = opts[i].getAttribute('data-gmview');
+      }
+      save(picked);
+      apply(picked);
+      close();
+    });
+  }
+
+  for (var j = 0; j < opts.length; j++) {
+    (function (el) {
+      el.addEventListener('click', function () { pick(el); });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pick(el); }
+      });
+    })(opts[j]);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && scrim.classList.contains('gmViewOpen')) close();
+  });
+
+  window.addEventListener('resize', fit);
+  try { if (window.visualViewport) window.visualViewport.addEventListener('resize', fit); } catch (e) {}
+
+  // on load: honour a saved choice; if there is none, leave the page exactly as it shipped
+  var saved = stored();
+  if (saved) apply(saved);
+  else paint(current());
+  fit();
+})();
+</script>
+
 </body></html>
