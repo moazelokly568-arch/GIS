@@ -2542,13 +2542,7 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
   var APK_URL = 'https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.0.apk';
   var INSTALL_IDS = ['gmInstallGateBtn', 'gmInstallHeaderBtn', 'gmInstallBtn'];
   var INSTALL_TEXTS = ['تحميل المنصة', 'تحميل المنصة على جهازك', 'تثبيت التطبيق', 'تحميل المنصة على جهازك'];
-  var installPrompt = null;
   var toastTimer = null;
-
-  window.addEventListener('beforeinstallprompt', function (e) {
-    try { e.preventDefault(); } catch (err) {}
-    installPrompt = e;
-  });
 
   function isIOS() {
     var ua = navigator.userAgent || '';
@@ -2576,43 +2570,26 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
   }
 
   function startApkDownload() {
-    toast('التطبيق بينزّل دلوقتي — لو ظهر تحذير «مصادر غير معروفة» اسمح بالتثبيت.');
+    toast('التطبيق بينزّل دلوقتي — لو ظهر تحذير «ملف ضار» أو «مصادر غير معروفة» اختار «تنزيل» أو اسمح بالتثبيت.');
     try {
       var a = document.createElement('a');
       a.href = APK_URL;
       a.setAttribute('download', 'ME-Surveying-1.0.apk');
-      a.target = '_blank';
+      a.setAttribute('type', 'application/vnd.android.package-archive');
       a.rel = 'noopener';
       a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 5000);
     } catch (e) {
-      try { window.open(APK_URL, '_blank', 'noopener'); } catch (e2) {}
+      try { window.location.href = APK_URL; } catch (e2) {}
     }
   }
 
+  // The button always downloads the APK file. It used to hand the tap to Chrome's
+  // "install this site as an app" sheet whenever that was offered, and that is what
+  // made a tap end with no file in Downloads.
   function installTap() {
-    if (insideApp()) {
-      toast('انت جوه التطبيق بالفعل، مفيش حاجة محتاجة تثبيت.');
-      return;
-    }
-    if (installPrompt) {
-      var p = installPrompt;
-      installPrompt = null;
-      try {
-        p.prompt();
-        if (p.userChoice && p.userChoice.then) {
-          p.userChoice.then(function (choice) {
-            if (!choice || choice.outcome !== 'accepted') startApkDownload();
-          }).catch(function () { startApkDownload(); });
-        }
-        return;
-      } catch (e) {
-        startApkDownload();
-        return;
-      }
-    }
     startApkDownload();
   }
 
