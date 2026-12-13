@@ -95,6 +95,9 @@ window.GM_FIREBASE_CONFIG = {
 
 
 
+
+
+
 <style id="gmThemeCss">
 html.light,html.light body{background:#f4f6fa !important;color:#0f172a !important}
 html.light .grid-bg{background-image:linear-gradient(90deg,rgba(16,185,129,.12) 1px,transparent 1px),linear-gradient(rgba(16,185,129,.12) 1px,transparent 1px)}
@@ -388,8 +391,8 @@ html.light [style*="color:rgb(255, 255, 255)"]{color:#0f172a !important}
   html.light #gmThemeBtn{background:#ffffff !important;color:#0f172a !important;border-color:#059669 !important;
     box-shadow:0 4px 12px rgba(15,23,42,.14) !important}
   #gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}
-  body.gm-gate-open #gmViewBtn{top:12px !important;bottom:auto !important}
-  body.gm-gate-open #gmThemeBtn{top:48px !important;bottom:auto !important}
+  body.gm-gate-open #gmViewBtn#gmViewBtn{top:12px !important;bottom:auto !important;left:8px !important}
+  body.gm-gate-open #gmThemeBtn#gmThemeBtn{top:48px !important;bottom:auto !important;left:8px !important}
   /* the activation button: not on the exam screen, not in the admin panel, and it fades with the cluster */
   body.gm-exam-view #floatingWhatsappSubscribeBtn{display:none !important}
   body.gm-admin-mode #floatingWhatsappSubscribeBtn{display:none !important}
@@ -3927,6 +3930,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   document.addEventListener('keydown',function(ev){ if(ev.key==='Escape') window.gmClosePlayer(); });
 })();
 </script>
+
 
 
 
