@@ -2409,7 +2409,7 @@ service cloud.firestore {
         var mo = document.getElementById('gmSubManage'); if (mo) mo.remove();
         dropRow();
         try { if (window.GM_ORPHAN) delete window.GM_ORPHAN[key]; } catch (x) {}
-        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز، واتأكدنا بقراءة تانية إن المستندين مش موجودين (404).' + AUTHWARN + DIAGBOX, false, true);
+        banner('✅ اتحذف <b' + LTR + '>' + esc(shown) + '</b> من قاعدة البيانات ومن الجهاز، واتأكدنا إن سجل الطالب اتشال من قاعدة البيانات، والاشتراك اتقفل باسم «حساب محذوف» عشان نفس الإيميل ما يقدرش يبدأ تجربة تانية.' + AUTHWARN + DIAGBOX, false, true);
       } else if (verdict === 'partial') {
         /* حذف جزئي: بنسيب الصف ظاهر عشان تقدر تعيد المحاولة على اللي فاضل */
         try {
