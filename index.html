@@ -104,12 +104,12 @@ window.GM_FIREBASE_CONFIG = {
       document.body.classList.add('gm-boot-ready');
       if (showGate && gate) { gate.classList.remove('hidden'); document.body.classList.add('gm-gate-open'); }
     }
-    reveal();
-    if (!splash) return;
+    if (!splash) { reveal(); return; }
     splash.classList.add('gm-boot-out');
     setTimeout(function () {
       if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-    }, 180);
+      reveal();
+    }, 200);
   };
   /* a session cached on the device means we never show the form first */
   try {
