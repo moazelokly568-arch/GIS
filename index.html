@@ -115,15 +115,36 @@ window.GM_FIREBASE_CONFIG = {
   else go();
   window.addEventListener('load', function(){ setTimeout(go, 300); });
 
-  /* الحساب القديم (المحلي على الجهاز) ليه طريق واحد واضح بس، وجوّه نفس الشاشة */
-  document.addEventListener('click', function(ev){
-    var t = ev.target && ev.target.closest ? ev.target.closest('#gmLegacyAccountLink') : null;
-    if(!t) return;
-    try{ if(typeof hideSignupGate === 'function') hideSignupGate(); }catch(e){}
-    try{ var _g=document.getElementById('gmSignupGate'); if(_g) _g.classList.add('hidden'); document.body.classList.remove('gm-gate-open'); }catch(e){}
-    try{ if(typeof switchAuthModalTab === 'function') switchAuthModalTab('login'); }catch(e){}
-    var m = document.getElementById('authModal'); if(m) m.classList.remove('hidden');
-  }, true);
+  /* الحساب القديم (المحلي على الجهاز): طريق واحد واضح، والشاشة القديمة بتحل مكان البوابة مش فوقها */
+  (function(){
+    var keep = null;
+    function gateEl(){ return document.getElementById('gmSignupGate'); }
+    function modalEl(){ return document.getElementById('authModal'); }
+    function closeLegacy(){
+      if(keep){ try{ keep.disconnect(); }catch(e){} keep = null; }
+      var g = gateEl(); if(g){ g.classList.remove('hidden'); }
+      try{ document.body.classList.add('gm-gate-open'); }catch(e){}
+    }
+    document.addEventListener('click', function(ev){
+      var t = ev.target && ev.target.closest ? ev.target.closest('#gmLegacyAccountLink') : null;
+      if(t){
+        var m = modalEl(), g = gateEl();
+        try{ if(typeof switchAuthModalTab === 'function') switchAuthModalTab('login'); }catch(e){}
+        if(m) m.classList.remove('hidden');
+        if(g){ g.classList.add('hidden'); }
+        try{ document.body.classList.remove('gm-gate-open'); }catch(e){}
+        if(g && !keep){
+          keep = new MutationObserver(function(){
+            if(m && !m.classList.contains('hidden')){ g.classList.add('hidden'); }
+          });
+          try{ keep.observe(g, {attributes:true, attributeFilter:['class']}); }catch(e){}
+        }
+        return;
+      }
+      if(keep && ev.target && ev.target.closest && ev.target.closest('#closeAuthModalBtn')){ closeLegacy(); }
+    }, true);
+    document.addEventListener('keydown', function(e){ if(keep && e.key === 'Escape') closeLegacy(); }, true);
+  })();
 })();
 
 /* ===== GM FIX (audit item 7): بحث حقيقي في كل أقسام المنصة بدل ما يرميك على الكورسات ===== */
