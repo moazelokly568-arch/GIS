@@ -715,7 +715,7 @@
               <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-extrabold">الباقة السنوية • VIP Pro</span>
               <h3 class="text-lg font-extrabold text-white">اشتراك سنوي شامل (سنة كاملة)</h3>
               <div class="flex items-baseline gap-1">
-                <span id="subPriceAnnualText" class="text-3xl font-extrabold text-sky-400 ltr-num">2000</span>
+                <span id="subPriceAnnualText" class="text-3xl font-extrabold text-sky-400 ltr-num">2500</span>
                 <span class="text-xs text-slate-400 font-bold">ج.م / سنوياً</span>
               </div>
               <ul class="space-y-2 text-xs text-slate-300 list-disc pr-4 pt-2 border-t border-slate-800">
@@ -725,7 +725,7 @@
                 <li>شهادات معتمدة لجميع المسارات والاختبارات</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="الباقة السنوية الشاملة (2000 ج.م)" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="الباقة السنوية الشاملة (2500 ج.م)" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في الباقة السنوية عبر واتساب</span>
             </button>
           </div>
@@ -2856,7 +2856,7 @@
               </div>
               <div>
                 <label class="block text-slate-300 font-bold mb-1">سعر السنوي (ج.م)</label>
-                <input id="adminCfgPriceAnnual" type="number" value="2000" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
+                <input id="adminCfgPriceAnnual" type="number" value="2500" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -4394,10 +4394,10 @@
         </label>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="الباقة السنوية الشاملة (2000 ج.م)" class="accent-sky-500">
+            <input type="radio" name="waModalPlanRadio" value="الباقة السنوية الشاملة (2500 ج.م)" class="accent-sky-500">
             <span class="font-bold text-white">الباقة السنوية الشاملة</span>
           </div>
-          <span class="font-extrabold text-sky-400 ltr-num">2000 ج.م</span>
+          <span class="font-extrabold text-sky-400 ltr-num">2500 ج.م</span>
         </label>
 
         <!-- Vodafone Cash & WhatsApp Info -->
@@ -15675,7 +15675,7 @@
       gateEnabled: true,
       priceMonthly: 300,
       priceSemester: 1500,
-      priceAnnual: 2000,
+      priceAnnual: 2500,
       walletNumber: '01065009853',
       whatsappNumber: '201065009853',
       whatsappHandle: '@moaz elokly'
@@ -18314,7 +18314,7 @@
           if (!isCurrentUserAdmin()) return;
           SUBSCRIPTION_CONFIG.priceMonthly = parseInt(document.getElementById('adminCfgPriceMonthly').value, 10) || 300;
           SUBSCRIPTION_CONFIG.priceSemester = parseInt(document.getElementById('adminCfgPriceSemester').value, 10) || 1500;
-          SUBSCRIPTION_CONFIG.priceAnnual = parseInt(document.getElementById('adminCfgPriceAnnual').value, 10) || 2000;
+          SUBSCRIPTION_CONFIG.priceAnnual = parseInt(document.getElementById('adminCfgPriceAnnual').value, 10) || 2500;
           SUBSCRIPTION_CONFIG.walletNumber = document.getElementById('adminCfgWalletNumber').value.trim();
           SUBSCRIPTION_CONFIG.whatsappNumber = document.getElementById('adminCfgWhatsappNumber').value.trim();
           saveSubscriptionStateToStorage();
