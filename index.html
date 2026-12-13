@@ -2938,8 +2938,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
         <button type="button" id="gmPlayerClose" style="color:#fda4af;background:rgba(244,63,94,.15);border:1px solid rgba(244,63,94,.4);border-radius:10px;width:34px;height:34px;font-weight:800;cursor:pointer">✕</button>
       </div>
     </div>
-    <div style="position:relative;width:100%;background:#000;aspect-ratio:16/9">
-      <iframe id="gmPlayerFrame" src="" title="مشغل الكورس" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+    <div id="gmPlayerStage" style="position:relative;width:100%;background:#000;padding-bottom:56.25%;min-height:180px">
+      <iframe id="gmPlayerFrame" src="" title="مشغل الكورس" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block"></iframe>
     </div>
     <div style="padding:8px 14px 12px;color:#94a3b8;font-size:11px">قايمة الكورسات زي ما هي وراك — اقفل المشغل وكمّل من نفس المكان. لو الفيديو مش متاح هنا يبقى صاحبه مانع التضمين، استخدم «فتح على يوتيوب».</div>
   </div>
@@ -2950,9 +2950,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       titleEl=document.getElementById('gmPlayerTitle'), openEl=document.getElementById('gmPlayerOpen');
   function embed(url){
     var v=url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/), l=url.match(/[?&]list=([A-Za-z0-9_-]+)/);
-    if(v&&l) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?list='+l[1]+'&rel=0&autoplay=1';
-    if(v) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?rel=0&autoplay=1';
-    if(l) return 'https://www.youtube-nocookie.com/embed/videoseries?list='+l[1]+'&rel=0&autoplay=1';
+    var q='&rel=0&playsinline=1&autoplay=1&mute=1';
+    if(v&&l) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?list='+l[1]+q;
+    if(v) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?'+q.slice(1);
+    if(l) return 'https://www.youtube-nocookie.com/embed/videoseries?list='+l[1]+'&'+q.slice(1);
     return null;
   }
   window.gmPlayCourse=function(url,label){
