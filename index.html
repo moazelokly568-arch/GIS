@@ -2628,22 +2628,16 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
    تابين جداد: معمل الأجهزة (simulator.html) والمسار التعليمي (track.html).
    المحتوى بيفضل في ملفاته وفي Firestore — بنعرضه في iframe جوه المنصة، فمفيش
    أي تعارض بين تنسيق/سكربت الصفحة الأصلية والصفحتين دول.
-   روابط مباشرة: #m=<موديول> و #lab=<حالة خطأ> يفتحوا المعمل، و#lesson=<l1..l12> يفتح الدرس.
+   روابط مباشرة: #lab يفتح المعمل و#track يفتح المسار.
+   (الروابط لجزء معيّن جوه الإطار — #m= و#lab= و#l= — شغالة في صفحاتها المستقلة
+    simulator.html و track.html، ومش مستخدمة هنا عشان ما تفتحش شاشة غلط.)
    ============================================================================ */
 (function () {
   'use strict';
   var F = { lab: ['gmLabFrame', 'simulator.html'], track: ['gmTrackFrame', 'track.html'] };
   var pending = { lab: '', track: '' };
   var initialHash = location.hash || '';   /* قبل ما تطبيق المنصة يغيّره */
-  /* نحط الجزء المطلوب في الرابط من دلوقتي، عشان أول تحميل للإطار يبقى صح
-     حتى لو التاب اتفتح قبل ما الراوتر يشتغل. */
-  (function () {
-    var h = initialHash.replace(/^#/, '');
-    var m = h.match(/^(m|lab)=([a-z0-9-]+)$/i);
-    if (m) pending.lab = h;
-    var l = h.match(/^lesson=(l[0-9]{1,2})$/i);
-    if (l) pending.track = 'l=' + l[1].toLowerCase();
-  })();
+
 
   function load(kind) {
     var spec = F[kind], el = spec ? document.getElementById(spec[0]) : null;
@@ -2685,10 +2679,6 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 
   function route(h) {
     h = String(h || '').replace(/^#/, '');
-    var m = h.match(/^(m|lab)=([a-z0-9-]+)$/i);
-    if (m) { pending.lab = h; openTab('lab'); return true; }
-    var l = h.match(/^lesson=(l[0-9]{1,2})$/i);
-    if (l) { pending.track = 'l=' + l[1].toLowerCase(); openTab('track'); return true; }
     if (h === 'lab' || h === 'track') { openTab(h); return true; }
     return false;
   }
@@ -2699,7 +2689,7 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
     if (!route(initialHash)) { sync('lab'); sync('track'); return; }
     /* تطبيق المنصة بيكمّل التهيئة بعد التحميل (Firebase) وبيفتح تاب افتراضي
        (لوحة التحكم أو لوحة الإدارة) — فبنعيد التوجيه لحد ما التاب المطلوب يثبت. */
-    var want = /^#lesson=/i.test(initialHash) ? 'track' : 'lab';
+    var want = initialHash.replace(/^#/, '') === 'track' ? 'track' : 'lab';
     var n = 0;
     var t = setInterval(function () {
       n++;
