@@ -670,7 +670,7 @@
               <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-extrabold">الباقة الشهرية • Monthly</span>
               <h3 class="text-lg font-extrabold text-white">اشتراك شهري شامل</h3>
               <div class="flex items-baseline gap-1">
-                <span id="subPriceMonthlyText" class="text-3xl font-extrabold text-emerald-400 ltr-num">150</span>
+                <span id="subPriceMonthlyText" class="text-3xl font-extrabold text-emerald-400 ltr-num">300</span>
                 <span class="text-xs text-slate-400 font-bold">ج.م / شهرياً</span>
               </div>
               <ul class="space-y-2 text-xs text-slate-300 list-disc pr-4 pt-2 border-t border-slate-800">
@@ -680,7 +680,7 @@
                 <li>المشاركة الكاملة في مجتمع المنصة والخرائط</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="الباقة الشهرية (150 ج.م)" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="الباقة الشهرية (300 ج.م)" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في الباقة الشهرية عبر واتساب</span>
             </button>
           </div>
@@ -690,11 +690,11 @@
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <span class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold">🔥 الأكثر طلباً • 6 أشهر</span>
-                <span class="text-[11px] text-amber-300 font-bold">توفير 33%</span>
+                <span id="subSemesterSaveBadge" class="text-[11px] text-amber-300 font-bold"></span>
               </div>
               <h3 class="text-lg font-extrabold text-white">باقة الترم الدراسي (6 أشهر)</h3>
               <div class="flex items-baseline gap-1">
-                <span id="subPriceSemesterText" class="text-3xl font-extrabold text-amber-400 ltr-num">600</span>
+                <span id="subPriceSemesterText" class="text-3xl font-extrabold text-amber-400 ltr-num">1500</span>
                 <span class="text-xs text-slate-400 font-bold">ج.م / 6 أشهر</span>
               </div>
               <ul class="space-y-2 text-xs text-slate-200 list-disc pr-4 pt-2 border-t border-slate-800">
@@ -704,7 +704,7 @@
                 <li>أولوية الرد على الاستفسارات الفنية في المجتمع</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="باقة 6 أشهر (600 ج.م)" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="باقة 6 أشهر (1500 ج.م)" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في باقة 6 أشهر عبر واتساب</span>
             </button>
           </div>
@@ -715,7 +715,7 @@
               <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-extrabold">الباقة السنوية • VIP Pro</span>
               <h3 class="text-lg font-extrabold text-white">اشتراك سنوي شامل (سنة كاملة)</h3>
               <div class="flex items-baseline gap-1">
-                <span id="subPriceAnnualText" class="text-3xl font-extrabold text-sky-400 ltr-num">1000</span>
+                <span id="subPriceAnnualText" class="text-3xl font-extrabold text-sky-400 ltr-num">2000</span>
                 <span class="text-xs text-slate-400 font-bold">ج.م / سنوياً</span>
               </div>
               <ul class="space-y-2 text-xs text-slate-300 list-disc pr-4 pt-2 border-t border-slate-800">
@@ -725,7 +725,7 @@
                 <li>شهادات معتمدة لجميع المسارات والاختبارات</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="الباقة السنوية الشاملة (1000 ج.م)" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="الباقة السنوية الشاملة (2000 ج.م)" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في الباقة السنوية عبر واتساب</span>
             </button>
           </div>
@@ -2848,15 +2848,15 @@
             <div class="grid grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-slate-300 font-bold mb-1">سعر الشهري (ج.م)</label>
-                <input id="adminCfgPriceMonthly" type="number" value="150" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
+                <input id="adminCfgPriceMonthly" type="number" value="300" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
               </div>
               <div>
                 <label class="block text-slate-300 font-bold mb-1">سعر 6 أشهر (ج.م)</label>
-                <input id="adminCfgPriceSemester" type="number" value="600" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
+                <input id="adminCfgPriceSemester" type="number" value="1500" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
               </div>
               <div>
                 <label class="block text-slate-300 font-bold mb-1">سعر السنوي (ج.م)</label>
-                <input id="adminCfgPriceAnnual" type="number" value="1000" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
+                <input id="adminCfgPriceAnnual" type="number" value="2000" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num outline-none">
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -4380,24 +4380,24 @@
         <div class="font-extrabold text-emerald-400 text-xs mb-1">📋 باقات الاشتراك المتاحة:</div>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="الباقة الشهرية (150 ج.م)" class="accent-emerald-500">
+            <input type="radio" name="waModalPlanRadio" value="الباقة الشهرية (300 ج.م)" class="accent-emerald-500">
             <span class="font-bold text-white">الباقة الشهرية</span>
           </div>
-          <span class="font-extrabold text-emerald-400 ltr-num">150 ج.م</span>
+          <span class="font-extrabold text-emerald-400 ltr-num">300 ج.م</span>
         </label>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border-2 border-amber-500/60 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="باقة 6 أشهر (600 ج.م)" checked class="accent-amber-500">
+            <input type="radio" name="waModalPlanRadio" value="باقة 6 أشهر (1500 ج.م)" checked class="accent-amber-500">
             <span class="font-extrabold text-white">باقة الترم (6 أشهر)</span>
           </div>
-          <span class="font-extrabold text-amber-400 ltr-num">600 ج.م</span>
+          <span class="font-extrabold text-amber-400 ltr-num">1500 ج.م</span>
         </label>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="الباقة السنوية الشاملة (1000 ج.م)" class="accent-sky-500">
+            <input type="radio" name="waModalPlanRadio" value="الباقة السنوية الشاملة (2000 ج.م)" class="accent-sky-500">
             <span class="font-bold text-white">الباقة السنوية الشاملة</span>
           </div>
-          <span class="font-extrabold text-sky-400 ltr-num">1000 ج.م</span>
+          <span class="font-extrabold text-sky-400 ltr-num">2000 ج.م</span>
         </label>
 
         <!-- Vodafone Cash & WhatsApp Info -->
@@ -15673,9 +15673,9 @@
 
     let SUBSCRIPTION_CONFIG = {
       gateEnabled: true,
-      priceMonthly: 150,
-      priceSemester: 600,
-      priceAnnual: 1000,
+      priceMonthly: 300,
+      priceSemester: 1500,
+      priceAnnual: 2000,
       walletNumber: '01065009853',
       whatsappNumber: '201065009853',
       whatsappHandle: '@moaz elokly'
@@ -15685,7 +15685,7 @@
       let chosenPlan = selectedPlan;
       if (!chosenPlan) {
         const checkedRadio = document.querySelector('input[name="waModalPlanRadio"]:checked');
-        chosenPlan = checkedRadio ? checkedRadio.value : 'باقة 6 أشهر (600 ج.م)';
+        chosenPlan = checkedRadio ? checkedRadio.value : 'باقة 6 أشهر (1500 ج.م)';
       }
       const msg = `مرحباً م. معاذ العكلي (@moaz elokly)، أرغب في الاشتراك في منصة GeoMasaha Pro (${chosenPlan}).`;
       return `https://wa.me/201065009853?text=${encodeURIComponent(msg)}`;
@@ -18312,9 +18312,9 @@
         subPlansCfgForm.addEventListener('submit', (e) => {
           e.preventDefault();
           if (!isCurrentUserAdmin()) return;
-          SUBSCRIPTION_CONFIG.priceMonthly = parseInt(document.getElementById('adminCfgPriceMonthly').value, 10) || 150;
-          SUBSCRIPTION_CONFIG.priceSemester = parseInt(document.getElementById('adminCfgPriceSemester').value, 10) || 600;
-          SUBSCRIPTION_CONFIG.priceAnnual = parseInt(document.getElementById('adminCfgPriceAnnual').value, 10) || 1000;
+          SUBSCRIPTION_CONFIG.priceMonthly = parseInt(document.getElementById('adminCfgPriceMonthly').value, 10) || 300;
+          SUBSCRIPTION_CONFIG.priceSemester = parseInt(document.getElementById('adminCfgPriceSemester').value, 10) || 1500;
+          SUBSCRIPTION_CONFIG.priceAnnual = parseInt(document.getElementById('adminCfgPriceAnnual').value, 10) || 2000;
           SUBSCRIPTION_CONFIG.walletNumber = document.getElementById('adminCfgWalletNumber').value.trim();
           SUBSCRIPTION_CONFIG.whatsappNumber = document.getElementById('adminCfgWhatsappNumber').value.trim();
           saveSubscriptionStateToStorage();
