@@ -3491,6 +3491,23 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   window.addEventListener('pagehide', savePos);
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') savePos(); });
   setInterval(function(){ if(box&&box.style.display==='block') savePos(); }, 5000);
+  /* حارس المشغل: بيعتمد على حالة الفيديو نفسها مش على أحداث يوتيوب بس،
+     فلو الأحداث ماجاتش (بيحصل على شبكات كتير) العدّاد والقايمة والتشغيل اللي بعده يفضلوا شغالين */
+  var __gmLastC=0, __gmAdvancing=false;
+  setInterval(function(){
+    if(!box||box.style.display!=='block') return;
+    var yt=state.yt; if(!yt||!yt.getPlaylistIndex) return;
+    var ix=-1,c=0,d=0;
+    try{ ix=yt.getPlaylistIndex(); c=yt.getCurrentTime?yt.getCurrentTime():0; d=yt.getDuration?yt.getDuration():0; }catch(e){ return; }
+    if(ix>=0 && ix!==state.index){ state.index=ix; setCounter(ix, state.videos.length||1); renderList(); savePos(); }
+    var advancing=(c>__gmLastC+0.05);
+    __gmLastC=c;
+    if(advancing && d>1 && (d-c)<=0.8 && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
+      __gmAdvancing=true;
+      try{ yt.nextVideo(); }catch(e){}
+      setTimeout(function(){ __gmAdvancing=false; },4000);
+    }
+  }, 1200);
   document.addEventListener('click',function(ev){
     var a=(ev.target&&ev.target.closest)?ev.target.closest('a[href]'):null;
     if(!a||a.hasAttribute('data-no-player')) return;
