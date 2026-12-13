@@ -680,7 +680,7 @@
                 <li>المشاركة الكاملة في مجتمع المنصة والخرائط</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="الباقة الشهرية (300 ج.م)" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="monthly" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في الباقة الشهرية عبر واتساب</span>
             </button>
           </div>
@@ -704,7 +704,7 @@
                 <li>أولوية الرد على الاستفسارات الفنية في المجتمع</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="باقة 6 أشهر (1500 ج.م)" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="semester" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition shadow-lg flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في باقة 6 أشهر عبر واتساب</span>
             </button>
           </div>
@@ -725,7 +725,7 @@
                 <li>شهادات معتمدة لجميع المسارات والاختبارات</li>
               </ul>
             </div>
-            <button type="button" data-select-sub-plan="الباقة السنوية الشاملة (2500 ج.م)" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <button type="button" data-select-sub-plan="annual" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
               <span>💬</span><span>اشترك في الباقة السنوية عبر واتساب</span>
             </button>
           </div>
@@ -4380,21 +4380,21 @@
         <div class="font-extrabold text-emerald-400 text-xs mb-1">📋 باقات الاشتراك المتاحة:</div>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="الباقة الشهرية (300 ج.م)" class="accent-emerald-500">
+            <input type="radio" name="waModalPlanRadio" data-plan-code="monthly" value="الباقة الشهرية (300 ج.م)" class="accent-emerald-500">
             <span class="font-bold text-white">الباقة الشهرية</span>
           </div>
           <span class="font-extrabold text-emerald-400 ltr-num">300 ج.م</span>
         </label>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border-2 border-amber-500/60 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="باقة 6 أشهر (1500 ج.م)" checked class="accent-amber-500">
+            <input type="radio" name="waModalPlanRadio" data-plan-code="semester" value="باقة 6 أشهر (1500 ج.م)" class="accent-amber-500">
             <span class="font-extrabold text-white">باقة الترم (6 أشهر)</span>
           </div>
           <span class="font-extrabold text-amber-400 ltr-num">1500 ج.م</span>
         </label>
         <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 cursor-pointer transition">
           <div class="flex items-center gap-2">
-            <input type="radio" name="waModalPlanRadio" value="الباقة السنوية الشاملة (2500 ج.م)" class="accent-sky-500">
+            <input type="radio" name="waModalPlanRadio" data-plan-code="annual" value="الباقة السنوية الشاملة (2500 ج.م)" class="accent-sky-500">
             <span class="font-bold text-white">الباقة السنوية الشاملة</span>
           </div>
           <span class="font-extrabold text-sky-400 ltr-num">2500 ج.م</span>
@@ -15681,13 +15681,25 @@
       whatsappHandle: '@moaz elokly'
     };
 
+    function gmPlanLabel(code) {
+      const c = SUBSCRIPTION_CONFIG || {};
+      if (code === 'monthly') return `الباقة الشهرية (${Number(c.priceMonthly) || 0} ج.م)`;
+      if (code === 'semester') return `باقة 6 أشهر (${Number(c.priceSemester) || 0} ج.م)`;
+      if (code === 'annual') return `الباقة السنوية الشاملة (${Number(c.priceAnnual) || 0} ج.م)`;
+      return '';
+    }
+
+    function gmSelectedPlanLabel() {
+      const checkedRadio = document.querySelector('input[name="waModalPlanRadio"]:checked');
+      if (!checkedRadio) return '';
+      return gmPlanLabel(checkedRadio.getAttribute('data-plan-code') || '') || checkedRadio.value || '';
+    }
+
     function buildMoazWhatsAppSubscribeUrl(selectedPlan) {
-      let chosenPlan = selectedPlan;
-      if (!chosenPlan) {
-        const checkedRadio = document.querySelector('input[name="waModalPlanRadio"]:checked');
-        chosenPlan = checkedRadio ? checkedRadio.value : 'باقة 6 أشهر (1500 ج.م)';
-      }
-      const msg = `مرحباً م. معاذ العكلي (@moaz elokly)، أرغب في الاشتراك في منصة GeoMasaha Pro (${chosenPlan}).`;
+      const chosenPlan = selectedPlan ? (gmPlanLabel(selectedPlan) || String(selectedPlan)) : gmSelectedPlanLabel();
+      const msg = chosenPlan
+        ? `مرحباً م. معاذ العكلي (@moaz elokly)، أرغب في الاشتراك في منصة GeoMasaha Pro — ${chosenPlan}.`
+        : 'مرحباً م. معاذ العكلي (@moaz elokly)، أرغب في الاشتراك في منصة GeoMasaha Pro. لسه ما اخترتش باقة — يا ريت تبعتلي الباقات والأسعار المتاحة.';
       return `https://wa.me/201065009853?text=${encodeURIComponent(msg)}`;
     }
 
@@ -15704,7 +15716,7 @@
 
       if (preselectedPlan) {
         document.querySelectorAll('input[name="waModalPlanRadio"]').forEach(r => {
-          r.checked = (r.value === preselectedPlan);
+          r.checked = (r.getAttribute('data-plan-code') === preselectedPlan) || (r.value === preselectedPlan);
         });
       }
 
