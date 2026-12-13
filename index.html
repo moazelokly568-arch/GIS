@@ -100,6 +100,8 @@ window.GM_FIREBASE_CONFIG = {
   function refreshProgress(){
     try{ if(typeof loadState === 'function') loadState(); }catch(e){}
     try{ if(typeof updateGlobalProgressUI === 'function') updateGlobalProgressUI(); }catch(e){}
+    /* حالة الاشتراك/المدير بتتحسب بعد ما جلسة الدخول تجهز — إعادة الرسم بعد التحميل وبعد كل تنقل */
+    try{ if(typeof renderSubscriptionUI === 'function') renderSubscriptionUI(); }catch(e){}
   }
   function go(){
     counts(); refreshProgress();
