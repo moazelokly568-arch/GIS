@@ -173,7 +173,16 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
     }
     syncViewBtn();
     document.addEventListener('click', function(){ setTimeout(syncViewBtn, 60); }, true);
-    setInterval(syncViewBtn, 1500);
+    setInterval(syncViewBtn, 700);
+    /* يشتغل فورًا مع أي تنقل داخلي، مش بعد ثانية */
+    try{
+      var _st = window.switchTab;
+      if(typeof _st === 'function' && !_st.__gmWrapped){
+        var _w = function(t){ var r = _st.apply(this, arguments); syncViewBtn(); return r; };
+        _w.__gmWrapped = true;
+        window.switchTab = _w;
+      }
+    }catch(e){}
   })();
   setTimeout(function(){ try{ gmRefreshServerSubscription(); }catch(e){} }, 1800);
   setTimeout(function(){ try{ gmRefreshServerSubscription(); }catch(e){} }, 6000);
@@ -2592,6 +2601,7 @@ service cloud.firestore {
 body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 body.gm-drawer-open #gmViewBtn,body.gm-drawer-open #floatingWhatsappSubscribeBtn{display:none !important}
 body.gm-exam-view #gmViewBtn,body.gm-dash-view #gmViewBtn{display:none !important}
+body.gm-exam-view main,body.gm-dash-view main{padding-bottom:24px !important}
 @media (max-width:768px){#gmViewBtn{left:calc(8px * var(--gm-s)) !important;bottom:calc(58px * var(--gm-s)) !important;min-height:calc(36px * var(--gm-s)) !important;padding:0 calc(8px * var(--gm-s)) !important;opacity:.45 !important}}
 main{padding-bottom:calc(150px * var(--gm-s)) !important}
 #gmViewBtn{opacity:.62;transition:opacity .18s ease,background .18s ease,transform .1s ease}
