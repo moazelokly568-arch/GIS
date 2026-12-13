@@ -3429,6 +3429,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     host.style.display='block'; frame.style.display='none'; frame.setAttribute('src','');
     var opts={playerVars:{rel:0,playsinline:1,autoplay:1,mute:1,origin:location.origin},events:{
       onReady:function(ev){
+        try{ window.__gmPlayerYT=ev.target; }catch(e){}
         try{
           var list=ev.target.getPlaylist?ev.target.getPlaylist():null;
           state.videos=(list&&list.length)?list.slice():[];
