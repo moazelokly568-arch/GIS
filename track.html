@@ -603,6 +603,16 @@ table.ex tr.hi td.num { color: #6ee7b7; }
       plan: [['a1', 'a2', 'a3', 'a4', 'a5'], ['a6', 'a7', 'a8', 'a9', 'a10'],
              ['a11', 'a12', 'a13', 'a14', 'a15'], ['a16', 'a17', 'a18', 'a19', 'a20'],
              ['a21', 'a22', 'a23', 'a24', 'a25']]
+    },
+    {
+      id: 'land',
+      title: 'التنسيق والتشجير: التوقيع والمناسيب والتسليم',
+      short: 'التنسيق والتشجير',
+      desc: 'من رفع الموقع القائم ومناسيب التصميم والتربة، لتوقيع الممرات والأشجار وشبكة الري، لحد الكميات والضمان والتسليم.',
+      stages: ['من المخطط للموقع', 'التوقيع', 'المتابعة أثناء التنفيذ', 'الكميات والقياس', 'الجودة والتسليم'],
+      plan: [['t1', 't2', 't3', 't4', 't5'], ['t6', 't7', 't8', 't9', 't10'],
+             ['t11', 't12', 't13', 't14', 't15'], ['t16', 't17', 't18', 't19', 't20'],
+             ['t21', 't22', 't23', 't24', 't25']]
     }
   ];
   function trackById(id) {
@@ -1111,7 +1121,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var m = location.hash.match(/l=([a-z0-9]+)/);
     if (m) {
       A.lesson = m[1]; A.view = 'lesson';
-      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : ((_p === 'a') ? 'agri' : 'surv-basics'))); }
+      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : ((_p === 'a') ? 'agri' : ((_p === 't') ? 'land' : 'surv-basics')))); }
     }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
