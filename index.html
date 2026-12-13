@@ -3551,34 +3551,15 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 })();
 </script>
 
-<style id="gmFloatFixCss">
-  #gmViewBtn{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;
-    padding:0 !important;border-radius:50% !important;justify-content:center !important;left:10px !important}
-  #gmViewBtn>span:last-child{display:none !important}
-  body.gm-narrow #gmViewBtn{display:none !important}
-  #gmViewHeaderBtn{flex:0 0 auto;width:38px;height:38px;border-radius:12px;background:#0b1220;
-    border:1.5px solid #10b981;color:#fff;font-size:16px;line-height:1;display:inline-flex;
-    align-items:center;justify-content:center}
-</style>
-<script id="gmFloatFixJs">
-(function(){
-  function sync(){
-    var narrow = innerWidth <= 768;
-    document.body.classList.toggle('gm-narrow', narrow);
-    var host = document.getElementById('headerTools');
-    var px = document.getElementById('gmViewHeaderBtn');
-    if (narrow && host && !px) {
-      px = document.createElement('button');
-      px.type = 'button'; px.id = 'gmViewHeaderBtn';
-      px.title = 'طريقة العرض'; px.setAttribute('aria-label','طريقة العرض');
-      px.textContent = '\uD83D\uDDA5';
-      px.addEventListener('click', function(){ var b = document.getElementById('gmViewBtn'); if (b) b.click(); });
-      host.insertBefore(px, host.firstChild);
-    }
-    if (!narrow && px && px.parentNode) px.parentNode.removeChild(px);
+<style id="gmViewMobileCss">
+  body.gm-gate-open #gmViewBtn{display:inline-flex !important}
+  @media (max-width:768px){
+    #gmViewBtn{left:6px !important;bottom:64px !important;width:40px !important;min-width:40px !important;
+      height:40px !important;min-height:40px !important;padding:0 !important;border-radius:12px !important;
+      justify-content:center !important;opacity:.9 !important}
+    #gmViewBtn>span:last-child{display:none !important}
+    main{padding-left:46px !important}
+    #gmSignupGate{padding-top:56px !important}
   }
-  sync(); addEventListener('resize', sync); setTimeout(sync, 1200); setTimeout(sync, 4000);
-})();
-</script>
-
+</style>
 </body></html>
