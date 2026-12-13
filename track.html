@@ -604,6 +604,51 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     clearTimeout(A.tt); A.tt = setTimeout(function () { el.className = 'toast'; }, 2600);
   }
 
+
+  /* ---------- جلسة المنصة (Firebase Auth) ----------
+     الطالب اللي مسجل دخول في ME Surveying بيبقى فيه توكن Firebase محفوظ
+     في localStorage على نفس الدومين، والـ iframe بيشوفه لأنه نفس الأصل.
+     بنستخدمه على طول — من غير ما نطلب منه يسجل دخول تاني. */
+  function platformSession() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('firebase:authUser:') === 0) {
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var t = v && v.stsTokenManager;
+          if (t && t.accessToken) {
+            return { idToken: t.accessToken, email: v.email || '', exp: t.expirationTime || 0 };
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function adoptPlatform() {
+    var p = platformSession();
+    if (!p || !p.exp || p.exp <= Date.now() + 5000) return false;
+    A.session = { idToken: p.idToken, email: p.email, exp: p.exp };
+    A.mode = 'platform';
+    return true;
+  }
+  function watchPlatform() {
+    if (document.hidden) return;
+    var p = platformSession();
+    if (p && p.exp > Date.now() + 5000) {
+      if (A.mode === 'platform' && A.session && A.session.idToken === p.idToken) return;
+      A.session = { idToken: p.idToken, email: p.email, exp: p.exp };
+      A.mode = 'platform';
+      A.cache = {};
+      loadAll().then(function () { render(); head(); });
+      return;
+    }
+    if (A.mode === 'platform') {          /* خرج من المنصة */
+      A.session = null; A.mode = null; A.cache = {}; A.answers = {};
+      A.view = 'home'; A.lesson = null; A.test = null;
+      render(); head();
+    }
+  }
+
   /* ---------- Firebase Auth (REST) ---------- */
   function signIn(email, pass) {
     return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + CFG.apiKey, {
@@ -943,14 +988,20 @@ table.ex tr.hi td.num { color: #6ee7b7; }
 
   window.addEventListener('DOMContentLoaded', function () {
     load();
+    if (!adoptPlatform() && A.session) A.mode = 'manual';
     var m = location.hash.match(/l=([a-z0-9]+)/);
     if (m) { A.lesson = m[1]; A.view = 'lesson'; }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
+    setInterval(watchPlatform, 3000);
+    try {
+      window.addEventListener('storage', function (e) {
+        if (e && e.key && e.key.indexOf('firebase:authUser:') === 0) watchPlatform();
+      });
+    } catch (e) {}
   });
 })();
 
 </script>
-<style>html.gm-embed .hdr{display:none!important}html.gm-embed body{padding-top:0!important}html.gm-embed main,html.gm-embed #view{padding-top:8px}</style><script>if(location.search.indexOf("embed=1")>=0){document.documentElement.classList.add("gm-embed");}</script>
 </body>
 </html>
