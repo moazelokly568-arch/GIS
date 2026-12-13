@@ -92,6 +92,9 @@ window.GM_FIREBASE_CONFIG = {
 
 
 
+
+
+
 <style id="gmThemeCss">
 html.light,html.light body{background:#f4f6fa !important;color:#0f172a !important}
 html.light .grid-bg{background-image:linear-gradient(90deg,rgba(16,185,129,.12) 1px,transparent 1px),linear-gradient(rgba(16,185,129,.12) 1px,transparent 1px)}
@@ -3929,6 +3932,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
 
 
+
 <script id="gmDockJs">
 (function () {
   'use strict';
@@ -3972,6 +3976,12 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     show();
   }, true);
   window.addEventListener('hashchange', show);
+  /* a tab switch starts the new view at the top */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('.tab-btn, #mobileNavDrawer button') : null;
+    if (!t) return;
+    setTimeout(function () { try { window.scrollTo(0, 0); } catch (e) {} }, 40);
+  }, true);
   var mo = new MutationObserver(function () { show(); });
   try { mo.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
   show();
