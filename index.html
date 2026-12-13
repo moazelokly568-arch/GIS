@@ -3476,7 +3476,22 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     document.documentElement.style.overflow='hidden';
     renderList(); setCounter(0,0);
     ensureApi(function(failed){
-      if(failed){ openFallback(); return; }
+      if(failed){
+        /* الشبكة بطّت في تحميل مشغل يوتيوب: بنشغّل الفيديو على طول،
+           وبنجرّب تاني في الخلفية — أول ما المشغل يبقى جاهز بنرقّي للقايمة الكاملة */
+        openFallback();
+        var tries=0;
+        var up=setInterval(function(){
+          tries++;
+          if(window.YT&&window.YT.Player){
+            clearInterval(up);
+            if(box.style.display==='block' && state.url===url){ try{ openApi(); }catch(e){} }
+            return;
+          }
+          if(tries>40) clearInterval(up);
+        },500);
+        return;
+      }
       try{ openApi(); }catch(e){ openFallback(); }
     });
     return true;
