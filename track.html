@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e1c">
+<meta name="description" content="مسار أساسيات المساحة المستوية وحسابات الإحداثيات — دروس وأمثلة محلولة واختبارات. ME Surveying">
+<title>أساسيات المساحة المستوية · ME Surveying</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   ME Surveying · معمل الأجهزة المساحية — التنسيق
+   نفس لغة المنصة: كحلي غامق + أخضر زمردي + خط Cairo
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg: #070e1c;
+  --bg2: #0b172a;
+  --panel: #0b1220;
+  --panel2: #101c30;
+  --line: #1e3a5f;
+  --line2: #24344d;
+  --txt: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --em: #10b981;
+  --em2: #059669;
+  --em-dim: #0f2b22;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --sky: #38bdf8;
+  --lcd: #04170f;
+  --lcd-txt: #6ef2a8;
+  --lcd-dim: #2c7d58;
+  --r: 16px;
+}
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: Cairo, Inter, system-ui, -apple-system, "Segoe UI", Tahoma, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100vh;
+  background-image:
+    linear-gradient(90deg, rgba(16,185,129,.05) 1px, transparent 1px),
+    linear-gradient(rgba(16,185,129,.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  padding-bottom: 40px;
+}
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+button { font-family: inherit; }
+
+/* ---------- الهيدر ---------- */
+.hdr {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(7,14,28,.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.hdr-in {
+  max-width: 640px; margin: 0 auto;
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.brand-logo {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0f2b22, #06121f);
+  border: 1px solid rgba(16,185,129,.45);
+  display: grid; place-items: center;
+  font-size: 17px;
+}
+.brand-t { min-width: 0; }
+.brand-t b .sm { display: none; }
+.brand-t b { display: block; font-size: 14px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-t span { display: block; font-size: 10px; color: var(--muted); line-height: 1.3; }
+.hdr-chips { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.chip {
+  font-size: 10px; font-weight: 800;
+  padding: 5px 8px; border-radius: 999px;
+  background: var(--panel2); border: 1px solid var(--line);
+  color: var(--muted); white-space: nowrap;
+}
+.chip.em { color: #6ee7b7; border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); }
+.chip.am { color: var(--amber); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+.back {
+  font-size: 11px; font-weight: 800; text-decoration: none;
+  color: var(--muted); border: 1px solid var(--line);
+  padding: 6px 9px; border-radius: 10px; white-space: nowrap;
+}
+.back:hover { color: var(--txt); border-color: var(--em); }
+
+/* ---------- التبويبات ---------- */
+.tabs {
+  max-width: 640px; margin: 0 auto; padding: 10px 12px 0;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 0 0 auto; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel);
+  color: var(--muted); font-size: 12px; font-weight: 800;
+  padding: 8px 12px; border-radius: 12px; min-height: 40px;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: .15s;
+}
+.tab:hover { color: var(--txt); border-color: var(--line2); }
+.tab[aria-selected="true"] { background: var(--em); border-color: var(--em); color: #04170f; }
+.tab .lock { font-size: 10px; }
+
+main { max-width: 640px; margin: 0 auto; padding: 12px; }
+
+/* ---------- الكروت ---------- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.card h2 { margin: 0 0 4px; font-size: 15px; }
+.card p.sub { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+/* ---------- أزرار ---------- */
+.btn {
+  cursor: pointer; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--txt);
+  font-size: 13px; font-weight: 800; padding: 10px 14px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  transition: .15s;
+}
+.btn:hover { border-color: var(--em); }
+.btn.primary { background: var(--em); border-color: var(--em); color: #04170f; }
+.btn.primary:hover { background: #34d399; }
+.btn.ghost { background: transparent; }
+.btn.amber { background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.4); color: var(--amber); }
+.btn.rose { background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.4); color: var(--rose); }
+.btn.sm { font-size: 11.5px; padding: 7px 10px; min-height: 36px; border-radius: 10px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- اختيار الجهاز والوضع ---------- */
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pick button {
+  cursor: pointer; text-align: right;
+  background: var(--panel2); border: 1.5px solid var(--line);
+  border-radius: 14px; padding: 10px 12px; color: var(--txt);
+  display: flex; flex-direction: column; gap: 2px; min-height: 66px;
+  transition: .15s;
+}
+.pick button:hover { border-color: var(--line2); }
+.pick button[aria-pressed="true"] { border-color: var(--em); background: var(--em-dim); }
+.pick .n { font-size: 13px; font-weight: 800; }
+.pick .d { font-size: 10px; color: var(--muted); }
+.pick button[aria-pressed="true"] .d { color: #6ee7b7; }
+
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.modes button {
+  cursor: pointer; background: var(--panel2); border: 1px solid var(--line);
+  color: var(--muted); border-radius: 12px; padding: 8px 4px; min-height: 52px;
+  font-size: 11px; font-weight: 800; line-height: 1.25;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.modes button[aria-pressed="true"] { border-color: var(--em); background: var(--em-dim); color: #6ee7b7; }
+.modes button:disabled { opacity: .45; }
+.modes .ic { font-size: 15px; }
+
+/* ---------- شاشة الجهاز ---------- */
+.lcd {
+  background: var(--lcd);
+  border: 1.5px solid rgba(16,185,129,.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 24px rgba(16,185,129,.09);
+  direction: rtl;
+}
+.lcd-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: var(--lcd-dim); font-weight: 800;
+  margin-bottom: 8px; gap: 8px;
+}
+.lcd-top .mode { color: var(--lcd-txt); }
+.lcd-prompt {
+  font-size: 12.5px; line-height: 1.65; color: #a7f3d0;
+  min-height: 42px; margin-bottom: 8px;
+  padding: 7px 9px; border-radius: 8px;
+  background: rgba(16,185,129,.07);
+  border-right: 3px solid rgba(16,185,129,.5);
+}
+.lcd-prompt.ok { background: rgba(16,185,129,.16); border-right-color: var(--em); color: #d1fae5; }
+.lcd-prompt.bad { background: rgba(251,113,133,.13); border-right-color: var(--rose); color: #fecdd3; }
+.lcd-prompt.warn { background: rgba(251,191,36,.1); border-right-color: var(--amber); color: #fde68a; }
+
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ro {
+  display: flex; flex-direction: column; gap: 0;
+  padding: 3px 7px; border-radius: 7px;
+  background: rgba(16,185,129,.055);
+  border: 1px solid rgba(16,185,129,.12);
+  min-width: 0;
+}
+.ro span:first-child { color: var(--lcd-dim); font-weight: 800; font-size: 9.5px; letter-spacing: .4px; }
+.ro span:last-child {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--lcd-txt); font-size: 14px; font-weight: 700;
+  direction: ltr; unicode-bidi: isolate; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ro.hi span:last-child { color: #fff; }
+
+.entry {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 8px; padding: 8px 10px;
+  border-radius: 8px; background: rgba(16,185,129,.1);
+  border: 1px solid rgba(16,185,129,.35);
+}
+.entry .lbl { font-size: 11px; color: #a7f3d0; font-weight: 800; }
+.entry .val {
+  flex: 1; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 19px; font-weight: 800; color: #fff;
+  direction: ltr; unicode-bidi: isolate; letter-spacing: .5px;
+  min-height: 24px;
+}
+.entry .cur { color: var(--em); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- الكيبورد ---------- */
+.kpad { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.k {
+  cursor: pointer; border-radius: 12px;
+  border: 1px solid #2b3f5c;
+  background: linear-gradient(180deg, #16273f, #101d30);
+  color: #e8f0fb;
+  font-size: 19px; font-weight: 800;
+  min-height: 56px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; line-height: 1;
+  transition: transform .06s, background .12s, border-color .12s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.k:active { transform: scale(.96); background: #1d3350; }
+.k small { font-size: 8.5px; font-weight: 700; color: #7f9ec2; letter-spacing: .2px; }
+.k.fn { background: linear-gradient(180deg, #10322a, #0b211b); border-color: #1f6b52; color: #a7f3d0; font-size: 13px; }
+.k.fn small { color: #4f9d81; }
+.k.fn.on { background: var(--em); color: #04170f; border-color: var(--em); }
+.k.fn.on small { color: #04170f; }
+.k.ent { background: linear-gradient(180deg, #14532d, #0c3520); border-color: #22c55e; color: #bbf7d0; font-size: 14px; }
+.k.esc { background: linear-gradient(180deg, #3f1d26, #2a1219); border-color: #7f2c3d; color: #fecdd3; font-size: 14px; }
+.k.wide { grid-column: span 2; }
+.k:disabled { opacity: .4; }
+
+/* ---------- قائمة الموديولات ---------- */
+.mlist { display: flex; flex-direction: column; gap: 6px; }
+.mitem {
+  cursor: pointer; text-align: right; width: 100%;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 9px 11px; color: var(--txt);
+  display: flex; align-items: center; gap: 9px; min-height: 46px;
+}
+.mitem:hover { border-color: var(--line2); }
+.mitem[aria-current="true"] { border-color: var(--em); background: var(--em-dim); }
+.mitem .idx {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 8px;
+  background: #0a1a2c; border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--muted);
+}
+.mitem.done .idx { background: rgba(16,185,129,.2); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+.mitem .tx { flex: 1; min-width: 0; }
+.mitem .tx b { display: block; font-size: 12.5px; font-weight: 800; }
+.mitem .tx span { display: block; font-size: 10px; color: var(--muted); }
+.mitem .xp { font-size: 10px; color: var(--amber); font-weight: 800; }
+.mitem.locked { opacity: .5; }
+
+/* ---------- جدول الفروق ---------- */
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.tbl {
+  width: 100%; border-collapse: collapse; font-size: 11px;
+  min-width: 420px;
+}
+table.tbl th, table.tbl td {
+  padding: 6px 5px; text-align: center; border-bottom: 1px solid rgba(30,58,95,.6);
+  white-space: nowrap;
+}
+table.tbl th { color: var(--muted); font-size: 10px; font-weight: 800; background: #0a1526; }
+table.tbl td.n { font-family: ui-monospace, Menlo, monospace; direction: ltr; font-size: 11.5px; }
+table.tbl td.bad { color: #fda4af; font-weight: 800; }
+table.tbl td.good { color: #6ee7b7; }
+table.tbl tr.total td { border-top: 1.5px solid var(--line); font-weight: 800; background: #0a1526; }
+table.tbl.res { min-width: 0; width: 100%; }
+table.tbl.res th, table.tbl.res td { padding: 6px 2px; font-size: 10.5px; }
+table.tbl.res td.n { font-size: 11px; }
+table.tbl.raw { font-size: 10px; }
+table.tbl.raw td.n { font-size: 10.5px; }
+
+/* ---------- قراءات الرصد ---------- */
+.shot {
+  display: grid; grid-template-columns: 32px 1fr 1fr; gap: 2px 8px;
+  align-items: center;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 9px;
+}
+.shot-id {
+  grid-row: span 3; align-self: center;
+  font-size: 11px; font-weight: 800; color: #6ee7b7;
+  background: rgba(16,185,129,.12); border-radius: 7px;
+  text-align: center; padding: 5px 0;
+}
+.sv { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; }
+.sv b { color: #64748b; font-size: 9px; font-weight: 800; }
+.sv .num { color: #e2e8f0; font-size: 10.5px; white-space: nowrap; }
+
+/* ---------- التشخيص ---------- */
+.verdict { border-radius: 14px; padding: 12px; margin-top: 10px; border: 1.5px solid; }
+.verdict.good { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.5); }
+.verdict.bad { background: rgba(251,113,133,.09); border-color: rgba(251,113,133,.45); }
+.verdict.warn { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.4); }
+.verdict h3 { margin: 0 0 6px; font-size: 14px; }
+.verdict ul { margin: 6px 0 0; padding: 0 16px 0 0; }
+.verdict li { font-size: 11.5px; line-height: 1.75; color: #cbd5e1; margin-bottom: 3px; }
+
+.opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.opt {
+  cursor: pointer; text-align: right; width: 100%;
+  background: var(--panel2); border: 1.5px solid var(--line);
+  border-radius: 12px; padding: 11px 12px; color: var(--txt);
+  font-size: 12.5px; font-weight: 700; min-height: 46px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.opt:hover { border-color: var(--line2); }
+.opt.right { border-color: var(--em); background: var(--em-dim); color: #d1fae5; }
+.opt.wrong { border-color: var(--rose); background: rgba(251,113,133,.12); color: #fecdd3; }
+.opt:disabled { cursor: default; }
+.opt .tick { font-size: 14px; }
+
+/* ---------- شريط التقدم ---------- */
+.bar { height: 8px; border-radius: 999px; background: #0a1a2c; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--em2), #34d399); border-radius: 999px; transition: width .35s; }
+.stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stat div { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 6px; }
+.stat b { display: block; font-size: 17px; color: var(--em); }
+.stat span { font-size: 10px; color: var(--muted); }
+
+/* ---------- المسطرة (شعيرة الميزان) ---------- */
+.staff-wrap {
+  display: flex; gap: 6px; justify-content: center;
+  padding: 10px 10px 12px; background: #0a1526; border-radius: 12px;
+  border: 1px solid var(--line); margin-top: 10px;
+}
+.staff-gutter { position: relative; width: 34px; flex: 0 0 auto; }
+.staff-gutter .lbl {
+  position: absolute; right: 0; font-size: 11px; font-weight: 800; color: #cbd5e1;
+  font-family: ui-monospace, monospace; direction: ltr; line-height: 1;
+}
+.staff-gutter .gl { position: absolute; left: 0; right: 0; height: 2px; background: #ef4444; }
+.staff { position: relative; width: 104px; height: 260px; flex: 0 0 auto; background: #e8edf3; border-radius: 3px; overflow: hidden; }
+.staff .seg { position: absolute; right: 0; left: 0; }
+.staff .lbl {
+  position: absolute; left: 2px; font-size: 11px; font-weight: 800; color: #0b1220;
+  font-family: ui-monospace, monospace; direction: ltr;
+  background: rgba(255,255,255,.9); padding: 0 3px; border-radius: 2px; line-height: 1.25;
+}
+.staff .cross { position: absolute; left: -6px; right: -6px; height: 2px; background: #ef4444; z-index: 3; }
+.staff .cross::after {
+  content: ""; position: absolute; left: 50%; top: -3px; width: 8px; height: 8px;
+  border-radius: 50%; background: #ef4444; transform: translateX(-50%);
+}
+
+/* ---------- إشعار ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+  background: #0f2b22; border: 1px solid rgba(16,185,129,.6); color: #d1fae5;
+  padding: 10px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 800;
+  opacity: 0; pointer-events: none; transition: .25s; z-index: 90;
+  max-width: calc(100vw - 32px); text-align: center;
+}
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.bad { background: #2a1219; border-color: rgba(251,113,133,.6); color: #fecdd3; }
+
+.hide { display: none !important; }
+.muted { color: var(--muted); }
+.tiny { font-size: 10.5px; line-height: 1.7; color: var(--muted); }
+.hr { height: 1px; background: var(--line); margin: 12px 0; border: 0; }
+
+@media (max-width: 400px) {
+  .brand-t b .lg { display: none; }
+  .brand-t b .sm { display: inline; }
+}
+@media (max-width: 470px) {
+  .hdr-chips .chip:last-child { display: none; }
+  .brand-t b { font-size: 12.5px; }
+  .brand-t span { font-size: 9px; }
+  .brand-logo { width: 32px; height: 32px; font-size: 15px; }
+  .back { padding: 6px 7px; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .k { font-size: 17px; min-height: 52px; }
+  .k.fn { font-size: 11.5px; }
+  .modes button { font-size: 10px; }
+  main { padding: 10px 8px; }
+  .card { padding: 12px 10px; }
+}
+@media (min-width: 700px) {
+  .kpad { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* =====================================================================
+   المسار — تنسيقات إضافية فوق تنسيقات المعمل
+   ===================================================================== */
+.kicker {
+  font-size: 10px; font-weight: 800; letter-spacing: .4px;
+  color: #6ee7b7; text-transform: uppercase; margin-bottom: 5px;
+}
+main h1 { margin: 0 0 6px; font-size: 21px; line-height: 1.45; }
+main h2 { margin: 0 0 4px; font-size: 15px; }
+main h3 { margin: 16px 0 6px; font-size: 14px; color: #d1fae5; }
+main p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.95; color: #dbe3ee; }
+main ul { margin: 0 0 10px; padding: 0 18px 0 0; }
+main li { font-size: 13px; line-height: 1.9; color: #cbd5e1; margin-bottom: 5px; }
+
+.outcome {
+  margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(16,185,129,.09); border: 1px solid rgba(16,185,129,.35);
+  font-size: 12.5px; line-height: 1.8; color: #d1fae5;
+}
+.outcome b { color: #6ee7b7; }
+
+.note {
+  padding: 10px 12px; border-radius: 12px; margin: 4px 0 10px;
+  background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.32);
+  border-right: 3px solid #fbbf24;
+  font-size: 12.5px; line-height: 1.85; color: #fde68a;
+}
+
+figure { margin: 12px 0; }
+figure svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+figcaption { font-size: 10.5px; color: #94a3b8; margin-top: 6px; line-height: 1.6; text-align: center; }
+
+/* جدول المثال */
+table.ex { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.ex td { padding: 7px 6px; border-bottom: 1px solid rgba(30,58,95,.7); vertical-align: top; line-height: 1.7; }
+table.ex td:first-child { color: #94a3b8; width: 46%; }
+table.ex td.num {
+  direction: ltr; text-align: left; color: #e2e8f0; font-weight: 700;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px;
+}
+table.ex tr.hi td { background: rgba(16,185,129,.1); }
+table.ex tr.hi td.num { color: #6ee7b7; }
+
+/* رابط المعمل */
+.lablink {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none; color: #6ee7b7;
+  background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.4);
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  font-size: 12.5px; font-weight: 800; line-height: 1.6;
+}
+
+/* قائمة الدروس */
+.llist { display: flex; flex-direction: column; gap: 6px; }
+.lrow {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  text-align: right; cursor: pointer; min-height: 56px;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 9px 11px; color: var(--txt);
+}
+.lrow:hover { border-color: var(--line2); }
+.lrow.done { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.07); }
+.lrow.soon { opacity: .45; cursor: default; }
+.ln {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 8px;
+  background: #0a1a2c; border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--muted);
+}
+.lrow.done .ln { background: rgba(16,185,129,.2); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+.lt { flex: 1; min-width: 0; }
+.lt b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.5; }
+.lt span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+.lk { font-size: 15px; color: #64748b; font-weight: 800; }
+.lrow.done .lk { color: #10b981; }
+
+.backline {
+  background: none; border: 0; color: var(--muted); font-size: 12px; font-weight: 800;
+  padding: 4px 0 10px; cursor: pointer;
+}
+.backline:hover { color: var(--txt); }
+
+/* الأسئلة */
+.q { padding: 12px 0; border-bottom: 1px solid rgba(30,58,95,.6); }
+.q:last-child { border-bottom: 0; }
+.qt { font-size: 13px; font-weight: 800; line-height: 1.8; margin-bottom: 8px; }
+.q .opt {
+  margin-bottom: 6px; font-weight: 700; font-size: 12.5px;
+  justify-content: flex-start; min-height: 44px;
+}
+.q .opt.picked { border-color: #38bdf8; background: rgba(56,189,248,.12); color: #bae6fd; }
+.why {
+  margin-top: 8px; padding: 9px 11px; border-radius: 10px;
+  background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.28);
+  font-size: 11.5px; line-height: 1.8; color: #bae6fd;
+}
+
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="brand">
+      <div class="brand-logo">📐</div>
+      <div class="brand-t">
+        <b><span class="lg">أساسيات المساحة المستوية</span><span class="sm">أساسيات المساحة</span></b>
+        <span>ME Surveying · مسار تعليمي</span>
+      </div>
+    </div>
+    <div class="hdr-chips" id="chips"></div>
+    <a class="back" href="simulator.html" title="معمل الأجهزة">🎛️</a>
+    <a class="back" href="index.html" title="رجوع للمنصة">↩</a>
+  </div>
+</header>
+
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   مسار: أساسيات المساحة المستوية وحسابات الإحداثيات — محتوى الدروس
+   كل الأرقام محسوبة ومتحقق منها في test_lessons.js
+   ===================================================================== */
+(function (root) {
+  'use strict';
+
+  var S1 = 'الإحداثيات والاتجاهات';
+  var S2 = 'الترافرس والإغلاق';
+  var S3 = 'المساحات والتوقيع';
+
+  /* ---------- رسومات ---------- */
+  var FIG = {
+    axes: '<svg viewBox="0 0 300 220" role="img" aria-label="محاور الإحداثيات">' +
+      '<rect width="300" height="220" fill="#0a1526" rx="10"/>' +
+      '<line x1="150" y1="190" x2="150" y2="30" stroke="#475569" stroke-width="1.5"/>' +
+      '<line x1="60" y1="150" x2="270" y2="150" stroke="#475569" stroke-width="1.5"/>' +
+      '<polygon points="150,24 145,36 155,36" fill="#94a3b8"/>' +
+      '<polygon points="276,150 264,145 264,155" fill="#94a3b8"/>' +
+      '<text x="158" y="36" fill="#e2e8f0" font-size="13" font-weight="700">N</text>' +
+      '<text x="258" y="140" fill="#e2e8f0" font-size="13" font-weight="700">E</text>' +
+      '<circle cx="210" cy="80" r="5" fill="#10b981"/>' +
+      '<line x1="150" y1="150" x2="210" y2="80" stroke="#10b981" stroke-width="2"/>' +
+      '<line x1="150" y1="150" x2="210" y2="150" stroke="#334155" stroke-dasharray="4 3"/>' +
+      '<line x1="210" y1="150" x2="210" y2="80" stroke="#334155" stroke-dasharray="4 3"/>' +
+      '<text x="218" y="70" fill="#6ee7b7" font-size="11">P</text>' +
+      '<text x="172" y="168" fill="#94a3b8" font-size="11">ΔE</text>' +
+      '<text x="216" y="120" fill="#94a3b8" font-size="11">ΔN</text>' +
+      '<text x="20" y="160" fill="#64748b" font-size="11">A</text>' +
+      '<circle cx="150" cy="150" r="4" fill="#38bdf8"/></svg>',
+
+    bearing: '<svg viewBox="0 0 300 230" role="img" aria-label="الانحراف الدائري والمختصر">' +
+      '<rect width="300" height="230" fill="#0a1526" rx="10"/>' +
+      '<circle cx="150" cy="120" r="82" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>' +
+      '<line x1="150" y1="205" x2="150" y2="30" stroke="#475569" stroke-width="1.2"/>' +
+      '<line x1="60" y1="120" x2="240" y2="120" stroke="#475569" stroke-width="1.2"/>' +
+      '<text x="156" y="36" fill="#e2e8f0" font-size="12" font-weight="700">N</text>' +
+      '<text x="222" y="112" fill="#e2e8f0" font-size="12" font-weight="700">E</text>' +
+      '<line x1="150" y1="120" x2="206" y2="188" stroke="#10b981" stroke-width="2.5"/>' +
+      '<path d="M150 88 A32 32 0 0 1 172 152" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+      '<text x="176" y="106" fill="#fbbf24" font-size="11">az</text>' +
+      '<text x="196" y="204" fill="#6ee7b7" font-size="11">الخط</text>' +
+      '<text x="18" y="222" fill="#64748b" font-size="10">الدائري من الشمال مع عقارب الساعة · المختصر من الشمال أو الجنوب</text></svg>',
+
+    triangle: '<svg viewBox="0 0 300 210" role="img" aria-label="مثلث الإحداثيات">' +
+      '<rect width="300" height="210" fill="#0a1526" rx="10"/>' +
+      '<polygon points="60,170 240,170 240,60" fill="none" stroke="#334155" stroke-width="1.5"/>' +
+      '<line x1="60" y1="170" x2="240" y2="60" stroke="#10b981" stroke-width="2.5"/>' +
+      '<path d="M84 170 A24 24 0 0 0 78 156" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+      '<text x="92" y="162" fill="#fbbf24" font-size="12" font-weight="700">α</text>' +
+      '<text x="132" y="102" fill="#6ee7b7" font-size="12">HD</text>' +
+      '<text x="146" y="186" fill="#94a3b8" font-size="11">ΔE = HD · sin α</text>' +
+      '<text x="246" y="118" fill="#94a3b8" font-size="11" transform="rotate(-90 246 118)">ΔN = HD · cos α</text></svg>',
+
+    traverse: '<svg viewBox="0 0 300 240" role="img" aria-label="ترافرس مغلق">' +
+      '<rect width="300" height="240" fill="#0a1526" rx="10"/>' +
+      '<polygon points="70,190 190,190 250,110 140,70" fill="rgba(16,185,129,.08)" stroke="#10b981" stroke-width="2"/>' +
+      '<circle cx="70" cy="190" r="4" fill="#38bdf8"/><circle cx="190" cy="190" r="4" fill="#38bdf8"/>' +
+      '<circle cx="250" cy="110" r="4" fill="#38bdf8"/><circle cx="140" cy="70" r="4" fill="#38bdf8"/>' +
+      '<text x="56" y="206" fill="#e2e8f0" font-size="12" font-weight="700">A</text>' +
+      '<text x="194" y="206" fill="#e2e8f0" font-size="12" font-weight="700">B</text>' +
+      '<text x="256" y="106" fill="#e2e8f0" font-size="12" font-weight="700">C</text>' +
+      '<text x="130" y="60" fill="#e2e8f0" font-size="12" font-weight="700">D</text>' +
+      '<path d="M120 190 A30 30 0 0 0 112 168" fill="none" stroke="#fbbf24" stroke-width="2"/>' +
+      '<text x="118" y="176" fill="#fbbf24" font-size="11">β</text>' +
+      '<text x="150" y="228" fill="#64748b" font-size="10">ترافرس مغلق: نقطة البداية هي نفسها نقطة النهاية</text></svg>',
+
+    quadrant: '<svg viewBox="0 0 300 200" role="img" aria-label="أربع أرباع">' +
+      '<rect width="300" height="200" fill="#0a1526" rx="10"/>' +
+      '<line x1="150" y1="180" x2="150" y2="20" stroke="#475569"/>' +
+      '<line x1="40" y1="100" x2="260" y2="100" stroke="#475569"/>' +
+      '<text x="150" y="16" fill="#64748b" font-size="10" text-anchor="middle">N</text>' +
+      '<text x="150" y="196" fill="#64748b" font-size="10" text-anchor="middle">S</text>' +
+      '<text x="268" y="104" fill="#64748b" font-size="10">E</text>' +
+      '<text x="26" y="104" fill="#64748b" font-size="10">W</text>' +
+      '<text x="200" y="56" fill="#6ee7b7" font-size="11" font-weight="700">NE</text>' +
+      '<text x="86" y="56" fill="#6ee7b7" font-size="11" font-weight="700">NW</text>' +
+      '<text x="200" y="146" fill="#6ee7b7" font-size="11" font-weight="700">SE</text>' +
+      '<text x="86" y="146" fill="#6ee7b7" font-size="11" font-weight="700">SW</text></svg>',
+
+    area: '<svg viewBox="0 0 300 220" role="img" aria-label="مساحة بالإحداثيات">' +
+      '<rect width="300" height="220" fill="#0a1526" rx="10"/>' +
+      '<polygon points="70,170 210,180 240,70 110,50" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="2"/>' +
+      '<circle cx="70" cy="170" r="4" fill="#38bdf8"/><circle cx="210" cy="180" r="4" fill="#38bdf8"/>' +
+      '<circle cx="240" cy="70" r="4" fill="#38bdf8"/><circle cx="110" cy="50" r="4" fill="#38bdf8"/>' +
+      '<text x="56" y="186" fill="#e2e8f0" font-size="11">1</text>' +
+      '<text x="214" y="196" fill="#e2e8f0" font-size="11">2</text>' +
+      '<text x="246" y="66" fill="#e2e8f0" font-size="11">3</text>' +
+      '<text x="100" y="44" fill="#e2e8f0" font-size="11">4</text>' +
+      '<text x="120" y="130" fill="#7dd3fc" font-size="12" font-weight="700">A</text>' +
+      '<text x="30" y="214" fill="#64748b" font-size="10">رتب النقاط حوالين الشكل — الترتيب هو نصف الحساب</text></svg>'
+  };
+
+  /* ---------- الدروس ---------- */
+  var L = [];
+
+  /* ================= المرحلة 1 ================= */
+  L.push({
+    id: 'l1', stage: 0, n: 1, title: 'الإحداثيات والاتجاهات: اللغة اللي الجهاز بيتكلمها',
+    mins: 9, outcome: 'تقرا أي إحداثي E/N/Z وتعرف معناه على الأرض، وتفرّق بين الشمال الحقيقي والمغناطيسي والشبكي.',
+    body: [
+      { t: 'p', x: 'كل شغل المساحة بيتحول في الآخر لرقمين: الشرقية E والشمالية N. الجهاز بيقيس زوايا ومسافات، إحنا اللي بنحوّلها لإحداثيات، وكل الحسابات اللي بعدها مبنية على الرقمين دول.' },
+      { t: 'fig', svg: FIG.axes, cap: 'النقطة P موقعها = (E, N). المسافة الرأسية اسمها ΔE والأفقية ΔN.' },
+      { t: 'h', x: 'الترتيب مش اعتباطي' },
+      { t: 'p', x: 'في المساحة بنكتب E الأول وبعدين N (يعني Easting قبل Northing)، عكس الرياضيات اللي بتكتب x قبل y. الترتيب ده مش تفصيلة: لو كتبت E مكان N، النقطة بتتنقل لمكان تاني خالص، والفرق بيبقى مئات الأمتار مش سنتيمترات.' },
+      { t: 'ul', items: ['E (Easting): المسافة شرقًا من خط البداية. بتزيد لما تروح شرق وبتقل لما تروح غرب.', 'N (Northing): المسافة شمالًا. بتزيد شمال وبتقل جنوب.', 'Z: المنسوب. رقم لوحده، مش بيتأثر بالزوايا الأفقية.'] },
+      { t: 'h', x: 'Z محتاجة HI و HT' },
+      { t: 'p', x: 'لو الجهاز بيقيس Z، فهو بيقيسها من مركز التلسكوب مش من الأرض. عشان كده Z النقطة = Z المحطة + ارتفاع الجهاز HI + الفرق الرأسي VD − ارتفاع العاكس HT. أي غلط في أي واحد من التلاتة بيدخل في منسوب كل النقط بنفس المقدار.' },
+      { t: 'h', x: 'أنهي شمال؟' },
+      { t: 'p', x: 'الشمال الحقيقي (True North) هو محور الأرض، والشمال المغناطيسي (Magnetic North) اللي البوصلة بتشاور عليه، والفرق بينهم اسمه الانحراف المغناطيسي وبيتغير بالمكان والزمان. الشمال الشبكي (Grid North) هو شمال شبكة الإحداثيات اللي بتشتغل بيها. في الشغل الهندسي بنشتغل بالشبكي، ولازم يكون واضح في ورقة الرصد أي واحد بتستخدمه.' },
+      { t: 'note', x: 'قاعدة عملية: قبل ما تبدأ أي يوم شغل، اكتب على الورقة: نظام الإحداثيات، والشمال المستخدم، ووحدة القياس. أغلب أخطاء التسليم بتبدأ من سطر ناقص زي ده.' }
+    ],
+    example: {
+      title: 'من قراءة الجهاز لإحداثي',
+      given: 'محطة عند E = 500.000 و N = 1000.000، والجهاز مضبوط على الشمال الشبكي.',
+      steps: [
+        { a: 'الزاوية الأفقية المقروءة', b: 'HA = 68°20′00″' },
+        { a: 'المسافة المائلة والزاوية الرأسية', b: 'SD = 46.000 · ZA = 82°15′00″' },
+        { a: 'المسافة الأفقية', b: 'HD = 46.000 × sin(82°15′) = 45.580' },
+        { a: 'ΔE = HD × sin(HA)', b: '45.580 × sin(68°20′) = 42.360' },
+        { a: 'ΔN = HD × cos(HA)', b: '45.580 × cos(68°20′) = 16.828' },
+        { a: 'إحداثي النقطة', b: 'E = 542.360 · N = 1016.828', hi: true }
+      ],
+      note: 'لاحظ إن sin و cos بيتقاسوا من الشمال، مش من الشرق. لو عكستهم هتطلع نقطة في مكان تاني تمامًا.'
+    },
+    lab: { href: 'simulator.html#m=ts-coord', text: 'جرّبها على الجهاز: موديول «إحداثيات النقطة E / N / Z»' },
+    quiz: [
+      { q: 'نقطة عند E = 500 و N = 1000 اتحرك منها 30 متر شمال بالظبط. إحداثيها الجديد إيه؟', opts: ['E = 530 · N = 1000', 'E = 500 · N = 1030', 'E = 500 · N = 970'], a: 1, why: 'الشمال بيزيد N بس، والشرقية بتفضل زي ما هي.' },
+      { q: 'HD = 50، والزاوية من الشمال 90°. ΔE كام؟', opts: ['50', '0', '−50'], a: 0, why: 'sin(90) = 1، يعني الخط كله شرق: ΔE = 50 و ΔN = 0.' },
+      { q: 'ارتفاع العاكس HT اتكتب 1.500 وهو الحقيقي 1.450. منسوب النقطة هيطلع إيه؟', opts: ['أعلى بـ 5 سم', 'أوطى بـ 5 سم', 'مش هيتأثر'], a: 0, why: 'Z = Z0 + HI + VD − HT. لو HT أصغر من الحقيقي، الطرح بيقل فالناتج بيزيد 5 سم.' }
+    ]
+  });
+
+  L.push({
+    id: 'l2', stage: 0, n: 2, title: 'الانحراف الدائري والمختصر والتحويل بينهم',
+    mins: 10, outcome: 'تحوّل بين azimuth و bearing في الاتجاهين، من غير ما تغلط في الربع.',
+    body: [
+      { t: 'p', x: 'الانحراف الدائري (Azimuth) زاوية من 0° لـ 360° بتتقاس من الشمال مع عقارب الساعة. الانحراف المختصر (Bearing) زاوية من 0° لـ 90° بتتقاس من الشمال أو الجنوب ناحية الشرق أو الغرب، وبيتكتب زي كده: N 45° E.' },
+      { t: 'fig', svg: FIG.bearing, cap: 'نفس الخط، طريقتين للتعبير. المختصر محتاج يقولك بدايته واتجاهه.' },
+      { t: 'fig', svg: FIG.quadrant, cap: 'الأرباع: كل ربع ليه معادلة تحويل مختلفة.' },
+      { t: 'h', x: 'التحويل من دائري لمختصر' },
+      { t: 'ul', items: [
+        '0° → 90° (NE): المختصر = N + الزاوية + E',
+        '90° → 180° (SE): المختصر = S + (180° − الزاوية) + E',
+        '180° → 270° (SW): المختصر = S + (الزاوية − 180°) + W',
+        '270° → 360° (NW): المختصر = N + (360° − الزاوية) + W'
+      ] },
+      { t: 'p', x: 'وفي الاتجاه العكسي، من المختصر للدائري: NE بيفضل زي ما هو، SE = 180° − الزاوية، SW = 180° + الزاوية، NW = 360° − الزاوية.' },
+      { t: 'note', x: 'الحاجة الوحيدة اللي بتوقع الناس: الزاوية 180° بالظبط. ساعتها المختصر S 0° أو N 180°، ومفيش شرق ولا غرب. لو لقيت نفسك بتقسم على صفر في حساب، اتأكد الأول إن الخط مش على محور بالظبط.' }
+    ],
+    example: {
+      title: 'تحويلين في الاتجاهين',
+      given: 'خط انحرافه الدائري 132°45′30″، وخط تاني مختصره N 54°50′00″ W.',
+      steps: [
+        { a: '132°45′30″ واقعة بين 90 و 180', b: 'الربع SE' },
+        { a: 'المختصر = S + (180 − 132°45′30″) + E', b: 'S 47°14′30″ E', hi: true },
+        { a: 'N 54°50′00″ W يعني الربع NW', b: 'الدائري = 360 − 54°50′00″' },
+        { a: 'الناتج', b: '305°10′00″', hi: true }
+      ],
+      note: 'اختبر نفسك بالعكس: حوّل 305°10′00″ لمختصر، لازم ترجع N 54°50′00″ W.'
+    },
+    lab: { href: 'simulator.html#m=ts-bs', text: 'السمت ده اللي بتضبط بيه الرصد الخلفي في المعمل' },
+    quiz: [
+      { q: 'الدائري 250°. المختصر إيه؟', opts: ['S 70° W', 'S 110° W', 'N 70° W'], a: 0, why: 'بين 180 و 270 يعني SW: 250 − 180 = 70، يبقى S 70° W.' },
+      { q: 'المختصر S 30° E. الدائري كام؟', opts: ['150°', '210°', '330°'], a: 0, why: 'SE: 180 − 30 = 150°.' },
+      { q: 'خط اتجاهه N 0° E. الدائري كام؟', opts: ['0°', '90°', '180°'], a: 0, why: 'شمال بالظبط، يعني 0°.' }
+    ]
+  });
+
+  L.push({
+    id: 'l3', stage: 0, n: 3, title: 'من القياس للإحداثي: sin و cos مش عشوائية',
+    mins: 9, outcome: 'تحسب ΔE و ΔN من مسافة أفقية وزاوية، وتفهم ليه sin بتروح للشرق و cos للشمال.',
+    body: [
+      { t: 'p', x: 'لو الزاوية بتتقاس من الشمال، الخط اللي جنبك على الشمال بالظبط مسافته كلها في اتجاه N ومفيش فيها E خالص. عشان كده ΔN = HD × cos(α) و ΔE = HD × sin(α): عند α = 0، cos = 1 و sin = 0.' },
+      { t: 'fig', svg: FIG.triangle, cap: 'المسافة HD هي الوتر، والضلعين هما ΔE و ΔN.' },
+      { t: 'h', x: 'الإشارات بتيجي من نفسها' },
+      { t: 'p', x: 'مش محتاج تفكر في الأرباع: sin و cos بيتعاملوا مع الإشارة لوحدهم. عند 135° (جنوب شرق) هتلاقي sin موجب و cos سالب، يعني E بيزيد و N بيقل — وده الصح.' },
+      { t: 'p', x: 'لو حسبت بإيدك على الآلة الحاسبة، اتأكد إنها في وضع الدرجات (DEG) مش الراديان. زاوية زي 68°20′ لازم تتكتب 68.3333 مش 68.20 — الدقايق والثواني بتتحول لقيمة عشرية الأول.' },
+      { t: 'note', x: 'حوّل الزوايا مرة واحدة في أول الحساب: 68°20′ = 68 + 20/60 = 68.3333°. لو استخدمت 68.20 هتغلط بحوالي 20 متر في كل كيلومتر.' }
+    ],
+    example: {
+      title: 'نقطتين من نفس المحطة',
+      given: 'محطة عند E = 500.000 و N = 1000.000.',
+      steps: [
+        { a: 'P1: α = 68°20′00″ · HD = 45.630', b: 'ΔE = 42.406 · ΔN = 16.847' },
+        { a: 'إحداثي P1', b: 'E = 542.406 · N = 1016.847', hi: true },
+        { a: 'P2: α = 155°12′30″ · HD = 31.275', b: 'ΔE = 13.114 · ΔN = −28.393' },
+        { a: 'إحداثي P2', b: 'E = 513.114 · N = 971.607', hi: true }
+      ],
+      note: 'P2 جنوب شرق المحطة، فـ N قلّت. مفيش سالب اتكتب في المعادلة، الإشارة طلعت من cos.'
+    },
+    lab: { href: 'simulator.html#m=ts-coord', text: 'المعمل بيحسبها بنفس المعادلات — قارن نتيجتك' },
+    quiz: [
+      { q: 'HD = 100 و α = 45°. ΔE و ΔN كام؟', opts: ['70.711 و 70.711', '100 و 0', '50 و 50'], a: 0, why: 'sin 45 = cos 45 = 0.7071، فالاتنين 70.711.' },
+      { q: 'α = 180°. ΔN إيه؟', opts: ['+HD', '−HD', '0'], a: 1, why: 'cos(180) = −1، يعني الخط كله جنوب: ΔN = −HD.' },
+      { q: 'لو حسبت بزاوية 68.20 بدل 68.3333، الخطأ في اتجاه نقطة على 1 كم هيكون في حدود:', opts: ['ملليمترات', 'متر ونص', 'مئات الأمتار'], a: 1, why: 'الفرق 0.133° × 1000 م ≈ 2.3 م في القوس. أي حاجة أكبر من سنتيمتر مش مقبولة.' }
+    ]
+  });
+
+  L.push({
+    id: 'l4', stage: 0, n: 4, title: 'المسافة والاتجاه بين نقطتين (الحساب العكسي)',
+    mins: 8, outcome: 'تجيب المسافة والانحراف من إحداثيين موجودين، وتفهم إشارات atan2.',
+    body: [
+      { t: 'p', x: 'الحساب العكسي (Inverse) هو أهم عملية في المساحة العملية: عندك إحداثيات نقطتين وعايز المسافة والاتجاه بينهم، سواء عشان توقّع نقطة أو تتحقق من رصد.' },
+      { t: 'ul', items: [
+        'ΔE = E₂ − E₁ و ΔN = N₂ − N₁',
+        'HD = جذر(ΔE² + ΔN²)',
+        'الانحراف = atan2(ΔE, ΔN) — لاحظ الترتيب: E الأول وبعدين N'
+      ] },
+      { t: 'p', x: 'لو استخدمت atan(ΔN/ΔE) هتطلع زاوية من الشرق، وهتخسر الربع، وهتلاقي نفسك بتضيف 180 كل شوية. atan2 بتاخد الإشارتين لوحدهم وبترجع الزاوية الصح من الشمال على طول.' },
+      { t: 'note', x: 'في إكسل: ATAN2(x_num; y_num) بترجع من محور x مش من الشمال. عشان كده الصيغة الجاهزة للمساحة هي MOD(DEGREES(ATAN2(ΔE; ΔN)); 360).' }
+    ],
+    example: {
+      title: 'من إحداثيين لمسافة واتجاه',
+      given: 'A عند (500.000 ، 1000.000) و B عند (542.421 ، 1016.856).',
+      steps: [
+        { a: 'ΔE = 542.421 − 500.000', b: '42.421' },
+        { a: 'ΔN = 1016.856 − 1000.000', b: '16.856' },
+        { a: 'HD = جذر(42.421² + 16.856²)', b: '45.647' },
+        { a: 'الاتجاه = atan2(42.421 ، 16.856)', b: '68°19′46″', hi: true }
+      ],
+      note: 'الزاوية دي هي اللي بتدخلها في الجهاز كسمت رصد خلفي. أي غلط فيها بيلف كل النقط حوالين المحطة.'
+    },
+    lab: { href: 'simulator.html#lab=backsight', text: 'شوف أثر غلط السمت على كل النقط في مختبر الأخطاء' },
+    quiz: [
+      { q: 'ΔE = 0 و ΔN = −25. الاتجاه كام؟', opts: ['0°', '180°', '270°'], a: 1, why: 'جنوب بالظبط: 180°.' },
+      { q: 'ΔE = −10 و ΔN = 0. الاتجاه كام؟', opts: ['90°', '180°', '270°'], a: 2, why: 'غرب بالظبط: 270°.' },
+      { q: 'المسافة بين (500,1000) و (500,1040) كام؟', opts: ['40', '0', '140'], a: 0, why: 'ΔE = 0، فالمسافة = |ΔN| = 40.' }
+    ]
+  });
+
+  root.TRACK_LESSONS = L;
+  root.TRACK_FIG = FIG;
+  root.TRACK_STAGES = [S1, S2, S3];
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* =====================================================================
+   المرحلة 2: الترافرس والإغلاق — أرقامها متحقق منها في test_lessons.js
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  var L = root.TRACK_LESSONS || [];
+
+  L.push({
+    id: 'l5', stage: 1, n: 5, title: 'الترافرس: مفتوح ولا مغلق، وإمتى تحتاج إيه',
+    mins: 8, outcome: 'تفرّق بين الترافرس المفتوح والمغلق، وتفهم ليه المغلق هو اللي بيتحقق منه.',
+    body: [
+      { t: 'p', x: 'الترافرس (Traverse) هو الطريقة اللي بتمشي بيها بجهازك من نقطة لنقطة، بترصد المسافة والزاوية في كل خط، وتجمّع منهم إحداثيات النقط اللي في السكة.' },
+      { t: 'fig', svg: root.TRACK_FIG.traverse, cap: 'ترافرس مغلق: بترجع لنقطة البداية أو لنقطة معروفة، فتتحقق من شغلك.' },
+      { t: 'h', x: 'مفتوح' },
+      { t: 'p', x: 'بيبدأ من نقطة معلومة وينتهي عند نقطة مش معروفة. مفيد في مشاريع خطية زي مسار طريق أو خط مياه، لكن مفيش إغلاق يحكم على شغلك — الغلط بيفضل مستخبي لحد ما تكتشفه بطريقة تانية.' },
+      { t: 'h', x: 'مغلق' },
+      { t: 'p', x: 'بيبدأ وينتهي عند نفس النقطة المعروفة. لما ترجع وتلاقي فرق بين إحداثي البداية واللي وصلت له، الفرق ده هو الإغلاق، وهو الحكم الوحيد على دقة شغلك.' },
+      { t: 'h', x: 'الزوايا: يمين ولا شمال' },
+      { t: 'p', x: 'في الرصد بتقيس الزاوية بين الخط اللي جاي والخط اللي رايح. لو الجهاز بيقيس مع عقارب الساعة من الخط الخلفي للخط الأمامي، دي زاوية يمين (Angle Right). لو بتقيس عكسه، دي زاوية شمال. الاتنين صح، بس لازم تعرف بتشتغل بأنهي واحدة، لأن معادلة السمت بتتغير.' },
+      { t: 'note', x: 'معادلة السمت للزوايا اليمين: سمت الخط الجديد = سمت الخط القديم + الزاوية اليمين − 180°. لو الناتج سالب زوّد 360، ولو أكبر من 360 اطرح 360.' }
+    ],
+    example: {
+      title: 'سمت الخط اللي بعده',
+      given: 'سمت AB = 45°00′00″، والزاوية اليمين عند B بين BA و BC = 267°19′40″.',
+      steps: [
+        { a: 'سمت BC = سمت AB + الزاوية − 180', b: '45°00′00″ + 267°19′40″ − 180°' },
+        { a: 'الناتج', b: '132°19′40″', hi: true },
+        { a: 'تحقق: الفرق بين السمتين', b: '132°19′40″ − 45°00′00″ = 87°19′40″ = الزاوية − 180 ✓' }
+      ],
+      note: 'لو الزاوية كانت شمال (مقيسة عكس عقارب الساعة)، المعادلة بتبقى: السمت الجديد = السمت القديم − الزاوية + 180.'
+    },
+    lab: { href: 'simulator.html#m=ts-bs', text: 'ضبط السمت الأول في المعمل قبل أي ترافرس' },
+    quiz: [
+      { q: 'ترافرس مغلق بيبدأ وينتهي عند:', opts: ['نقطتين معروفتين مختلفتين', 'نفس النقطة المعروفة', 'أي نقطة'], a: 1, why: 'الإغلاق على نفس النقطة هو اللي بيعطيك فرق قابل للحكم.' },
+      { q: 'سمت الخط السابق 200°، والزاوية اليمين 150°. السمت الجديد كام؟', opts: ['170°', '350°', '10°'], a: 0, why: '200 + 150 − 180 = 170°.' },
+      { q: 'سمت الخط السابق 30°، والزاوية اليمين 300°. السمت الجديد؟', opts: ['150°', '330°', '210°'], a: 0, why: '30 + 300 − 180 = 150°.' }
+    ]
+  });
+
+  L.push({
+    id: 'l6', stage: 1, n: 6, title: 'تصحيح الزوايا: أول بوابة قبل أي إحداثي',
+    mins: 9, outcome: 'تحسب خطأ إغلاق الزوايا وتوزعه صح قبل ما تحسب أي إحداثي.',
+    body: [
+      { t: 'p', x: 'قبل ما تحسب أي إحداثي، لازم تتأكد إن مجموع زوايا الترافرس يساوي المفروض. لو مش متساوي، الفرق ده هو خطأ إغلاق الزوايا (Angular Misclosure).' },
+      { t: 'ul', items: [
+        'ترافرس مغلق بعدد n ضلع: مجموع الزوايا الداخلية = (n − 2) × 180°',
+        'ترافرس مغلق من برّه (الزوايا الخارجية): مجموع = (n + 2) × 180°',
+        'الحد المسموح عادة: 60″ × جذر(n) للشغل العادي، وبيتنص في مواصفات المشروع'
+      ] },
+      { t: 'p', x: 'التوزيع: بتقسم الخطأ على عدد الزوايا بالتساوي بإشارة عكسية. ترافرس 4 أضلاع بخطأ +20″ معناه −5″ على كل زاوية. لو الزوايا مش متساوية في الظروف (مسافات قصيرة جدًا في ضلع)، بعض المواصفات بتوزع بالنسبة للمسافات، لكن في الشغل العادي التوزيع بالتساوي هو القاعدة.' },
+      { t: 'note', x: 'مهم: صحّح الزوايا الأول، وبعدها احسب السمت، وبعدها الإحداثيات. لو حسبت الإحداثيات بالزوايا الخام، كل الأرقام اللي بعدها هتطلع غلط ومش هتعرف منين.' }
+    ],
+    example: {
+      title: 'ترافرس رباعي: من الزوايا الخام للمصححة',
+      given: 'زوايا داخلية مقيسة: 99°40′40″ · 85°15′40″ · 91°45′40″ · 83°18′20″.',
+      steps: [
+        { a: 'المجموع المفروض (4 − 2) × 180', b: '360°00′00″' },
+        { a: 'المجموع المقيس', b: '360°00′20″' },
+        { a: 'خطأ الإغلاق', b: '+20″ (أكبر من المفروض)' },
+        { a: 'التوزيع = −20″ ÷ 4', b: '−5″ لكل زاوية' },
+        { a: 'الزوايا المصححة', b: '99°40′35″ · 85°15′35″ · 91°45′35″ · 83°18′15″', hi: true },
+        { a: 'تحقق', b: 'المجموع = 360°00′00″ ✓' }
+      ],
+      note: '20″ في ترافرس 4 أضلاع جوّه الحد (60″ × جذر 4 = 120″)، يعني الرصد مقبول.'
+    },
+    lab: { href: 'simulator.html#m=ts-closure', text: 'موديول «تحمّل الإغلاق» في المعمل' },
+    quiz: [
+      { q: 'ترافرس خماسي مغلق، مجموع الزوايا الداخلية المفروض كام؟', opts: ['540°', '360°', '720°'], a: 0, why: '(5 − 2) × 180 = 540°.' },
+      { q: 'مجموع الزوايا طلع 359°59′40″ في ترافرس رباعي. خطأ الإغلاق كام؟', opts: ['−20″', '+20″', '−40″'], a: 0, why: '360 − 359°59′40″ = 20″ ناقصة، يعني −20″.' },
+      { q: 'خطأ الإغلاق −24″ في ترافرس 4 أضلاع. التصحيح لكل زاوية؟', opts: ['−6″', '+6″', '−24″'], a: 1, why: 'بتوزع بإشارة عكسية: +24 ÷ 4 = +6″ لكل زاوية.' }
+    ]
+  });
+
+  L.push({
+    id: 'l7', stage: 1, n: 7, title: 'فروق الإحداثيات والإغلاق الخطي',
+    mins: 10, outcome: 'تحسب ΔE و ΔN لكل ضلع وتجمعهم، وتطلع الإغلاق الخطي ونسبة الدقة.',
+    body: [
+      { t: 'p', x: 'بعد ما الزوايا اتصححت، بتحسب لكل ضلع فرق الإحداثيات من المسافة والسمت، وتجمعهم. في ترافرس مغلق المفروض المجموع يطلع صفر. اللي بيطلع مش صفر هو الإغلاق الخطي (Linear Misclosure).' },
+      { t: 'ul', items: [
+        'ΔE = المسافة × sin(السمت)',
+        'ΔN = المسافة × cos(السمت)',
+        'الإغلاق = جذر((ΣΔE)² + (ΣΔN)²)',
+        'نسبة الدقة = محيط الترافرس ÷ الإغلاق — بتتكتب 1 : س'
+      ] },
+      { t: 'p', x: 'نسبة الدقة هي اللي بتحكم: 1:5000 مقبولة في شغل عادي، 1:10000 كويسة، وفوق 1:20000 شغل دقيق. لو النسبة وحشة جدًا (زي 1:500)، دي مش خطأ قياس — دي غلط في الرصد أو في الحساب، وبتتعاد.' },
+      { t: 'note', x: 'الإغلاق الخطي ليه اتجاه كمان، مش رقم بس. لو اتجه ناحية نقطة معينة في الترافرس، ده غالبًا بيدل على الضلع اللي فيه المشكلة.' }
+    ],
+    example: {
+      title: 'جمع فروق الإحداثيات',
+      given: 'ترافرس ABCD مغلق، مسافات وسمتات مصححة: AB 115.672 عند 44°49′29″ · BC 93.230 عند 139°33′54″ · CD 122.900 عند 227°48′19″ · DA 87.765 عند 324°30′04″.',
+      steps: [
+        { a: 'AB', b: 'ΔE = +81.542 · ΔN = +82.042' },
+        { a: 'BC', b: 'ΔE = +60.468 · ΔN = −70.961' },
+        { a: 'CD', b: 'ΔE = −91.052 · ΔN = −82.546' },
+        { a: 'DA', b: 'ΔE = −50.964 · ΔN = +71.452' },
+        { a: 'المجموع', b: 'ΣΔE = −0.007 · ΣΔN = −0.013' },
+        { a: 'الإغلاق = جذر(0.007² + 0.014²)', b: '0.015 م' },
+        { a: 'المحيط = 419.567 · نسبة الدقة', b: '1 : 27,960', hi: true }
+      ],
+      note: '15 ملليمتر على 420 متر شغل مقبول جدًا. لاحظ إن الإغلاق موزع على المحورين، مش على محور واحد.'
+    },
+    lab: { href: 'simulator.html#m=ts-closure', text: 'احسب الإغلاق بنفسك في المعمل' },
+    quiz: [
+      { q: 'ΣΔE = +0.030 و ΣΔN = −0.040. الإغلاق كام؟', opts: ['0.050 م', '0.070 م', '0.010 م'], a: 0, why: 'جذر(0.03² + 0.04²) = 0.05 م.' },
+      { q: 'محيط 500 م وإغلاق 0.025 م. نسبة الدقة؟', opts: ['1:20000', '1:2000', '1:500'], a: 0, why: '500 ÷ 0.025 = 20000، يعني 1:20000.' },
+      { q: 'في ترافرس مغلق سليم، ΣΔE المفروض تكون:', opts: ['صفر', 'مساوية للمحيط', 'موجبة دايمًا'], a: 0, why: 'بترجع لنفس النقطة، فالمحصلة صفر.' }
+    ]
+  });
+
+  L.push({
+    id: 'l8', stage: 1, n: 8, title: 'تصحيح بويدتش: توزيع الإغلاق على الأضلاع',
+    mins: 10, outcome: 'توزع الإغلاق الخطي على الأضلاع بنسبة المسافات وتوصل لإحداثيات نهائية مقفولة.',
+    body: [
+      { t: 'p', x: 'الإغلاق مش بيتشال من نقطة واحدة، بيتوزع على الأضلاع. الطريقة الشائعة اسمها قاعدة بويدتش (Bowditch) أو قاعدة البوصلة: التصحيح في كل ضلع بيتناسب مع طوله بالنسبة للمحيط.' },
+      { t: 'ul', items: [
+        'تصحيح ΔE للضلع = −(ΣΔE) × (طول الضلع ÷ المحيط)',
+        'تصحيح ΔN للضلع = −(ΣΔN) × (طول الضلع ÷ المحيط)',
+        'الإشارة عكسية دايمًا عشان تلغي الإغلاق'
+      ] },
+      { t: 'p', x: 'ليه بنسبة المسافات؟ لأن الخطأ في المسافة بيكبر مع طولها، فالأضلاع الطويلة بتاخد تصحيح أكبر. في ترافرسات الزوايا الدقيقة، بعض المواصفات بتستخدم قاعدة الترانسيت (توزيع بالتساوي على الأضلاع) بدل بويدتش، والفرق بينهم في حدود المليمترات في الترافرسات الصغيرة.' },
+      { t: 'note', x: 'بعد التصحيح، لازم مجموع فروق الإحداثيات المصححة يطلع صفر بالظبط، وإحداثي النقطة الأخيرة يساوي إحداثي البداية. لو مش كده، في رقم غلط في الجمع.' }
+    ],
+    example: {
+      title: 'من الإغلاق لإحداثيات نهائية',
+      given: 'نفس الترافرس: المحيط 419.567 م، ΣΔE = −0.007، ΣΔN = −0.013، ونقطة البداية A = (500.000 ، 1000.000).',
+      steps: [
+        { a: 'تصحيح AB (115.672 م)', b: 'ΔE +0.0019 · ΔN +0.0036' },
+        { a: 'تصحيح BC (93.230 م)', b: 'ΔE +0.0016 · ΔN +0.0029' },
+        { a: 'تصحيح CD (122.900 م)', b: 'ΔE +0.0021 · ΔN +0.0039' },
+        { a: 'تصحيح DA (87.765 م)', b: 'ΔE +0.0015 · ΔN +0.0028' },
+        { a: 'مجموع التصحيحات', b: '+0.0071 · +0.0132 = يلغي الإغلاق ✓' },
+        { a: 'B', b: '581.544 · 1082.046' },
+        { a: 'C', b: '642.013 · 1011.088' },
+        { a: 'D', b: '550.963 · 928.545' },
+        { a: 'الرجوع لـ A', b: '500.000 · 1000.000', hi: true }
+      ],
+      note: 'التصحيحات بالمليمتر، لكنها هي اللي بتخلي الترافرس يقفل. من غيرها كل نقطة بعد كده هتكون مزحزحة.'
+    },
+    lab: { href: 'simulator.html#lab=station', text: 'شوف إزاحة ثابتة في كل النقط شكلها إيه في مختبر الأخطاء' },
+    quiz: [
+      { q: 'الإغلاق ΣΔE = +0.020 والمحيط 400 م. تصحيح ضلع طوله 100 م؟', opts: ['−0.005', '+0.005', '−0.020'], a: 0, why: '−(0.020 × 100 ÷ 400) = −0.005.' },
+      { q: 'تصحيحات بويدتش بتتوزع حسب:', opts: ['عدد الأضلاع بالتساوي', 'طول كل ضلع', 'عدد النقط'], a: 1, why: 'نسبة المسافة للمحيط.' },
+      { q: 'بعد التصحيح، مجموع فروق الإحداثيات لازم يكون:', opts: ['صفر', 'مساوي للإغلاق', 'أكبر من المحيط'], a: 0, why: 'ده الهدف من التصحيح كله.' }
+    ]
+  });
+
+  root.TRACK_LESSONS = L;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* =====================================================================
+   المسار — العرض والتنقل والتقدم والاختبارات
+   ===================================================================== */
+(function () {
+  'use strict';
+  var KEY = 'me-survey-track-v1';
+  var T = window.TRACK_LESSONS || [];
+  var STAGES = window.TRACK_STAGES || [];
+  var PLAN = [
+    { stage: 0, items: ['l1', 'l2', 'l3', 'l4'] },
+    { stage: 1, items: ['l5', 'l6', 'l7', 'l8'] },
+    { stage: 2, items: ['l9', 'l10', 'l11', 'l12'] }
+  ];
+  var SOON = {
+    l9: 'المساحة بالإحداثيات: صيغة الحذاء',
+    l10: 'مساحة القطع غير المنتظمة',
+    l11: 'الحفر والردم من شبكة المناسيب',
+    l12: 'توقيع نقطة على الأرض من إحداثياتها'
+  };
+
+  var A = window.A = { p: null, view: 'home', lesson: null, stage: 0, answers: {}, test: null };
+
+  function load() {
+    var p = { xp: 0, done: {}, tests: {}, v: 1 };
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) p = o; }
+    } catch (e) {}
+    if (!p.done) p.done = {};
+    if (!p.tests) p.tests = {};
+    A.p = p;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(A.p)); } catch (e) {} }
+  function lesson(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return T[i]; return null; }
+  function doneCount() { return Object.keys(A.p.done).length; }
+
+  function toast(msg, bad) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast on' + (bad ? ' bad' : '');
+    clearTimeout(A.tt); A.tt = setTimeout(function () { el.className = 'toast'; }, 2400);
+  }
+
+  /* ---------- الهيدر ---------- */
+  function head() {
+    document.getElementById('chips').innerHTML =
+      '<span class="chip am">' + (A.p.xp || 0) + ' XP</span>' +
+      '<span class="chip em">' + doneCount() + '/' + T.length + ' درس</span>';
+  }
+
+  /* ---------- الصفحة الرئيسية ---------- */
+  function home() {
+    var h = '';
+    h += '<div class="card">';
+    h += '<div class="kicker">مسار تعليمي</div>';
+    h += '<h1>أساسيات المساحة المستوية وحسابات الإحداثيات</h1>';
+    h += '<p class="sub">من الزاوية اللي على شاشة الجهاز لحد إحداثي نهائي مقفول. ده المسار اللي بيشرح الحسابات اللي معمل الأجهزة بيعتمد عليها — كل درس فيه مثال محلول بأرقام حقيقية واختبار قصير، وآخر كل مرحلة اختبار لازم تعديه بنسبة ٧٠٪.</p>';
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round(doneCount() / T.length * 100) + '%"></i></div>';
+    h += '<div class="tiny" style="margin-top:6px">' + doneCount() + ' من ' + T.length + ' درس مكتمل</div>';
+    h += '</div>';
+
+    PLAN.forEach(function (pl, si) {
+      var open = si === 0 || !!A.p.tests[si - 1];
+      h += '<div class="card">';
+      h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">';
+      h += '<h2 style="margin:0">المرحلة ' + (si + 1) + ' · ' + STAGES[si] + '</h2>';
+      h += '<span class="chip' + (A.p.tests[si] ? ' em' : '') + '">' + (A.p.tests[si] ? '✓ اتعمل' : 'اختبار') + '</span>';
+      h += '</div>';
+      h += '<div class="llist" style="margin-top:10px">';
+      pl.items.forEach(function (id) {
+        var ls = lesson(id);
+        if (ls) {
+          var dn = !!A.p.done[id];
+          h += '<button class="lrow' + (dn ? ' done' : '') + '" data-act="lesson" data-v="' + id + '">' +
+            '<span class="ln">' + ls.n + '</span>' +
+            '<span class="lt"><b>' + ls.title + '</b><span>' + ls.mins + ' دقيقة · ' + ls.quiz.length + ' أسئلة</span></span>' +
+            '<span class="lk">' + (dn ? '✓' : '›') + '</span></button>';
+        } else {
+          h += '<div class="lrow soon"><span class="ln">' + (id.slice(1)) + '</span>' +
+            '<span class="lt"><b>' + SOON[id] + '</b><span>لسه مش مكتوب</span></span>' +
+            '<span class="lk">·</span></div>';
+        }
+      });
+      h += '</div>';
+      var stageLessons = pl.items.filter(function (id) { return !!lesson(id); });
+      var stageDone = stageLessons.every(function (id) { return A.p.done[id]; });
+      h += '<button class="btn ' + (stageDone ? 'primary' : '') + '" style="width:100%;margin-top:10px" data-act="test" data-v="' + si + '"' +
+        (stageDone ? '' : ' disabled') + '>' +
+        (A.p.tests[si] ? 'إعادة اختبار المرحلة' : 'اختبار المرحلة ' + (si + 1)) + '</button>';
+      if (!stageDone) h += '<div class="tiny" style="margin-top:6px;text-align:center">افتح دروس المرحلة الأول</div>';
+      h += '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- الدرس ---------- */
+  function lessonView() {
+    var L = lesson(A.lesson);
+    if (!L) return home();
+    var h = '';
+    h += '<button class="backline" data-act="home">← كل الدروس</button>';
+    h += '<div class="card">';
+    h += '<div class="kicker">المرحلة ' + (L.stage + 1) + ' · درس ' + L.n + ' من ' + T.length + '</div>';
+    h += '<h1 style="font-size:19px">' + L.title + '</h1>';
+    h += '<div class="outcome"><b>بعد الدرس ده هتعرف:</b> ' + L.outcome + '</div>';
+    h += '</div>';
+
+    h += '<div class="card lesson">';
+    L.body.forEach(function (b) {
+      if (b.t === 'p') h += '<p>' + b.x + '</p>';
+      else if (b.t === 'h') h += '<h3>' + b.x + '</h3>';
+      else if (b.t === 'ul') h += '<ul>' + b.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>';
+      else if (b.t === 'note') h += '<div class="note">' + b.x + '</div>';
+      else if (b.t === 'fig') h += '<figure>' + b.svg + '<figcaption>' + b.cap + '</figcaption></figure>';
+    });
+    h += '</div>';
+
+    h += '<div class="card"><h2>مثال محلول</h2><div class="tiny" style="margin-bottom:8px">' + L.example.given + '</div>';
+    h += '<table class="ex"><tbody>';
+    L.example.steps.forEach(function (s) {
+      h += '<tr' + (s.hi ? ' class="hi"' : '') + '><td>' + s.a + '</td><td class="num">' + s.b + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    if (L.example.note) h += '<div class="note" style="margin-top:9px">' + L.example.note + '</div>';
+    h += '</div>';
+
+    if (L.lab) h += '<a class="lablink" href="' + L.lab.href + '">🎛️ ' + L.lab.text + '</a>';
+
+    h += '<div class="card"><h2>اختبر نفسك</h2>';
+    L.quiz.forEach(function (q, qi) {
+      var ans = A.answers[L.id + ':' + qi];
+      h += '<div class="q"><div class="qt">' + (qi + 1) + '. ' + q.q + '</div>';
+      q.opts.forEach(function (o, oi) {
+        var cls = '';
+        if (ans != null) {
+          if (oi === q.a) cls = ' right';
+          else if (oi === ans) cls = ' wrong';
+        }
+        h += '<button class="opt' + cls + '" data-act="ans" data-v="' + qi + ':' + oi + '"' + (ans != null ? ' disabled' : '') + '>' + o + '</button>';
+      });
+      if (ans != null) h += '<div class="why">' + q.why + '</div>';
+      h += '</div>';
+    });
+    h += '</div>';
+
+    var nextId = nextLessonId(L.id);
+    h += '<div class="row" style="margin-bottom:20px">';
+    if (nextId) h += '<button class="btn primary grow" data-act="lesson" data-v="' + nextId + '">الدرس اللي بعده →</button>';
+    else h += '<button class="btn primary grow" data-act="home">خلصت المسار — ارجع للقائمة</button>';
+    h += '</div>';
+    return h;
+  }
+
+  function nextLessonId(id) {
+    for (var i = 0; i < PLAN.length; i++) {
+      var idx = PLAN[i].items.indexOf(id);
+      if (idx >= 0) {
+        for (var j = idx + 1; j < PLAN[i].items.length; j++) if (lesson(PLAN[i].items[j])) return PLAN[i].items[j];
+        for (var s = i + 1; s < PLAN.length; s++) {
+          for (var k = 0; k < PLAN[s].items.length; k++) if (lesson(PLAN[s].items[k])) return PLAN[s].items[k];
+        }
+      }
+    }
+    return null;
+  }
+
+  /* ---------- اختبار المرحلة ---------- */
+  function buildTest(si) {
+    var pool = [];
+    PLAN[si].items.forEach(function (id) {
+      var L = lesson(id);
+      if (!L) return;
+      L.quiz.forEach(function (q) { pool.push({ q: q.q, opts: q.opts, a: q.a, why: q.why, from: L.title }); });
+    });
+    /* خلط ثابت لكل محاولة */
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, Math.min(8, pool.length));
+  }
+
+  function testView() {
+    var t = A.test;
+    if (!t) return home();
+    var h = '<button class="backline" data-act="home">← كل الدروس</button>';
+    h += '<div class="card"><div class="kicker">اختبار المرحلة ' + (A.stage + 1) + '</div>' +
+      '<h1 style="font-size:18px">' + STAGES[A.stage] + '</h1>' +
+      '<p class="sub">' + t.qs.length + ' أسئلة · النجاح ٧٠٪ · تقدر تعيده في أي وقت.</p></div>';
+    h += '<div class="card">';
+    t.qs.forEach(function (q, qi) {
+      var ans = t.ans[qi];
+      h += '<div class="q"><div class="qt">' + (qi + 1) + '. ' + q.q + '</div>';
+      q.opts.forEach(function (o, oi) {
+        var cls = '';
+        if (t.submitted) { if (oi === q.a) cls = ' right'; else if (oi === ans) cls = ' wrong'; }
+        else if (oi === ans) cls = ' picked';
+        h += '<button class="opt' + cls + '" data-act="tans" data-v="' + qi + ':' + oi + '"' + (t.submitted ? ' disabled' : '') + '>' + o + '</button>';
+      });
+      if (t.submitted) h += '<div class="why">' + q.why + '</div>';
+      h += '</div>';
+    });
+    if (!t.submitted) {
+      h += '<button class="btn primary" style="width:100%;margin-top:10px" data-act="submit">سلّم الاختبار</button>';
+    } else {
+      var score = t.score, pct = Math.round(score / t.qs.length * 100);
+      var pass = pct >= 70;
+      h += '<div class="verdict ' + (pass ? 'good' : 'bad') + '" style="margin-top:10px">' +
+        '<h3><span style="color:' + (pass ? '#10b981' : '#fb7185') + '">' + (pass ? '✓ ناجح' : '✗ مش ناجح') + '</span> — ' + score + ' / ' + t.qs.length + ' (' + pct + '%)</h3>' +
+        '<div class="tiny">' + (pass ? 'المرحلة دي اتقفلت. المرحلة اللي بعدها اتفتحت.' : 'المطلوب ٧٠٪. راجع الدروس اللي فيها الأسئلة الغلط وبعدين أعد الاختبار.') + '</div></div>';
+      h += '<div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="home">رجوع للمسار</button>' +
+        '<button class="btn ghost" data-act="test" data-v="' + A.stage + '">إعادة</button></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- الأحداث ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+    if (act === 'home') { A.view = 'home'; render(); window.scrollTo(0, 0); return; }
+    if (act === 'lesson') { A.lesson = v; A.view = 'lesson'; render(); window.scrollTo(0, 0); return; }
+    if (act === 'ans') {
+      var L = lesson(A.lesson), parts = v.split(':');
+      var qi = +parts[0], oi = +parts[1];
+      var key = L.id + ':' + qi;
+      if (A.answers[key] != null) return;
+      A.answers[key] = oi;
+      if (oi === L.quiz[qi].a) A.p.xp = (A.p.xp || 0) + 10;
+      var all = L.quiz.every(function (_, i2) { return A.answers[L.id + ':' + i2] != null; });
+      if (all && !A.p.done[L.id]) { A.p.done[L.id] = Date.now(); A.p.xp += 25; toast('خلصت الدرس: +25 XP'); }
+      save(); render(); head(); return;
+    }
+    if (act === 'test') {
+      A.stage = +v; A.view = 'test';
+      A.test = { qs: buildTest(A.stage), ans: {}, submitted: false, score: 0 };
+      render(); window.scrollTo(0, 0); return;
+    }
+    if (act === 'tans') {
+      var p2 = v.split(':');
+      if (A.test.submitted) return;
+      A.test.ans[+p2[0]] = +p2[1];
+      render(); return;
+    }
+    if (act === 'submit') {
+      var t = A.test;
+      var unanswered = t.qs.filter(function (_, i3) { return t.ans[i3] == null; }).length;
+      if (unanswered) { toast('فيه ' + unanswered + ' سؤال من غير إجابة', true); return; }
+      t.score = t.qs.reduce(function (s, q, i4) { return s + (t.ans[i4] === q.a ? 1 : 0); }, 0);
+      t.submitted = true;
+      var pct = Math.round(t.score / t.qs.length * 100);
+      if (pct >= 70) {
+        if (!A.p.tests[A.stage]) A.p.xp += 80;
+        A.p.tests[A.stage] = pct;
+        toast('نجحت — المرحلة اتقفلت (+80 XP)');
+      }
+      save(); render(); window.scrollTo(0, 0); return;
+    }
+  });
+
+  function render() {
+    head();
+    var v = document.getElementById('view');
+    if (A.view === 'lesson') v.innerHTML = lessonView();
+    else if (A.view === 'test') v.innerHTML = testView();
+    else v.innerHTML = home();
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    load();
+    /* دخول مباشر على درس من لينك */
+    var m = location.hash.match(/l=([a-z0-9]+)/);
+    if (m && lesson(m[1])) { A.lesson = m[1]; A.view = 'lesson'; }
+    render();
+  });
+})();
+
+</script>
+</body>
+</html>

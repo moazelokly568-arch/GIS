@@ -1131,6 +1131,19 @@ table.tbl.raw td.n { font-size: 10.5px; }
     APP.load();
     APP.initTS();
     APP.initLV();
+    /* روابط مباشرة من المسار: #m=<موديول> أو #lab=<نوع الخطأ> */
+    try {
+      var h = location.hash || '';
+      var lb = h.match(/lab=([a-z]+)/);
+      var m = h.match(/m=([a-z0-9-]+)/);
+      if (lb) {
+        APP.s.tab = 'mistakes';
+        APP.newScenario(lb[1]);
+        APP.lab.phase = 'work';
+      } else if (m) {
+        APP.startModule(m[1]);
+      }
+    } catch (e) {}
     APP.render();
   };
 
