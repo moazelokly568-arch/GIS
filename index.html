@@ -199,10 +199,11 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
         until:{stringValue:until},
         plan:{stringValue:'🎁 فترة تجريبية مجانية (3 أيام)'},
         trial:{booleanValue:true},
+        trialEndsAt:{timestampValue:new Date(Date.now()+3*86400000).toISOString()},
         source:{stringValue:'self-signup'},
         createdAt:{stringValue:new Date().toISOString()}
       }};
-      return fetch(url(s.email)+'?updateMask.fieldPaths=email&updateMask.fieldPaths=status&updateMask.fieldPaths=until&updateMask.fieldPaths=plan&updateMask.fieldPaths=trial&updateMask.fieldPaths=source&updateMask.fieldPaths=createdAt',
+      return fetch(url(s.email)+'?updateMask.fieldPaths=email&updateMask.fieldPaths=status&updateMask.fieldPaths=until&updateMask.fieldPaths=plan&updateMask.fieldPaths=trial&updateMask.fieldPaths=trialEndsAt&updateMask.fieldPaths=source&updateMask.fieldPaths=createdAt',
         {method:'PATCH',headers:{Authorization:'Bearer '+s.tok,'Content-Type':'application/json'},body:JSON.stringify(body)})
         .then(function(r2){
           if(r2.ok){ try{ localStorage.setItem(marker,until); }catch(e){} try{ window.gmServerSubscription(); }catch(e){} return {granted:true, until:until}; }
