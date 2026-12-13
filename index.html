@@ -85,7 +85,19 @@ window.GM_FIREBASE_CONFIG = {
     border:3px solid rgba(16,185,129,.25);border-top-color:#10b981;animation:gmBootSpin .8s linear infinite}
   @keyframes gmBootSpin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){#gmBootSplash .gm-boot-ring{animation-duration:2s}}
-</style></head><body class="min-h-screen flex flex-col grid-bg selection:bg-emerald-500 selection:text-slate-950"><div id="gmBootSplash" role="status" aria-live="polite">
+</style><style id="gmViewBandCss">
+  /* phones: the pill lives in a reserved strip at the bottom so no card, field or button sits under it */
+  @media (max-width:768px){
+    body{padding-bottom:108px !important}
+    #gmViewBand{position:fixed;left:0;right:0;bottom:0;height:108px;z-index:390;pointer-events:none;
+      background:#020617;border-top:1px solid rgba(30,41,59,.85)}
+    html.light #gmViewBand{background:#f4f6fa;border-top-color:#dfe6ef}
+    #gmViewBtn{left:8px !important;bottom:64px !important;top:auto !important;right:auto !important}
+    body.gm-gate-open #gmViewBtn{top:12px !important;bottom:auto !important}
+    #gmSignupGate{padding-top:64px !important}
+  }
+</style>
+</head><body class="min-h-screen flex flex-col grid-bg selection:bg-emerald-500 selection:text-slate-950"><div id="gmViewBand" aria-hidden="true"></div><div id="gmBootSplash" role="status" aria-live="polite">
   <div class="gm-boot-mark">ME Surveying</div>
   <div class="gm-boot-ring" aria-hidden="true"></div>
   <div class="gm-boot-sub">بنجهز المنصة…</div>
@@ -3617,79 +3629,6 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 })();
 </script>
 
-<style id="gmViewDragCss">
-  #gmViewBtn#gmViewBtn{display:inline-flex !important;touch-action:none;user-select:none;cursor:grab;
-    height:auto !important;min-height:36px !important;
-    top:var(--gm-btn-top,auto) !important;left:var(--gm-btn-left,12px) !important;bottom:auto !important;right:auto !important}
-  #gmViewBtn.gmDragging{cursor:grabbing;transition:none !important}
-</style>
-<script id="gmViewDragJs">
-(function(){
-  'use strict';
-  var KEY = 'gm_view_pos';
-  var btn = document.getElementById('gmViewBtn');
-  if (!btn) return;
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-  function place(x, y) {
-    var w = btn.offsetWidth || 88, h = btn.offsetHeight || 36;
-    x = clamp(x, 4, Math.max(4, innerWidth - w - 4));
-    y = clamp(y, 4, Math.max(4, innerHeight - h - 4));
-    btn.style.setProperty('--gm-btn-left', x + 'px');
-    btn.style.setProperty('--gm-btn-top', y + 'px');
-    return { x: x, y: y };
-  }
-  function defaultSpot() {
-    var w = btn.offsetWidth || 88, h = btn.offsetHeight || 36;
-    var x = innerWidth <= 768 ? 8 : 12;
-    var gap = innerWidth <= 768 ? 58 : 76;
-    return place(x, innerHeight - h - gap);
-  }
-  function restore() {
-    var raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (e) {}
-    if (!raw) { defaultSpot(); return; }
-    try {
-      var p = JSON.parse(raw);
-      if (p && typeof p.x === 'number' && typeof p.y === 'number') { place(p.x, p.y); return; }
-    } catch (e) {}
-    defaultSpot();
-  }
-  var dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
-  btn.addEventListener('pointerdown', function (ev) {
-    if (ev.button !== undefined && ev.button !== 0) return;
-    var r = btn.getBoundingClientRect();
-    dragging = true; moved = false; sx = ev.clientX; sy = ev.clientY; ox = r.left; oy = r.top;
-    try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
-  });
-  btn.addEventListener('pointermove', function (ev) {
-    if (!dragging) return;
-    var dx = ev.clientX - sx, dy = ev.clientY - sy;
-    if (!moved && (Math.abs(dx) + Math.abs(dy)) < 8) return;
-    moved = true; btn.classList.add('gmDragging');
-    place(ox + dx, oy + dy);
-    ev.preventDefault();
-  });
-  function finish(ev) {
-    if (!dragging) return;
-    dragging = false; btn.classList.remove('gmDragging');
-    try { btn.releasePointerCapture(ev.pointerId); } catch (e) {}
-    if (moved) {
-      var r = btn.getBoundingClientRect();
-      try { localStorage.setItem(KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
-      btn.setAttribute('data-gm-dragged', '1');
-      setTimeout(function () { btn.removeAttribute('data-gm-dragged'); }, 450);
-    }
-  }
-  btn.addEventListener('pointerup', finish);
-  btn.addEventListener('pointercancel', finish);
-  btn.addEventListener('click', function (ev) {
-    if (btn.getAttribute('data-gm-dragged')) { ev.preventDefault(); ev.stopImmediatePropagation(); }
-  }, true);
-  addEventListener('resize', function () {
-    var r = btn.getBoundingClientRect(); place(r.left, r.top);
-  });
-  restore();
-  setTimeout(restore, 800);
-})();
-</script>
+
+
 </body></html>
