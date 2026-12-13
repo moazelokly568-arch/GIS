@@ -95,6 +95,9 @@ window.GM_FIREBASE_CONFIG = {
     #gmViewBtn{left:8px !important;bottom:64px !important;top:auto !important;right:auto !important}
     body.gm-gate-open #gmViewBtn{top:12px !important;bottom:auto !important}
     #gmSignupGate{padding-top:64px !important}
+    /* the strip only exists while the pill is in it */
+    body.gm-gate-open #gmViewBand{display:none !important}
+    body.gm-gate-open{padding-bottom:0 !important}
   }
 </style>
 </head><body class="min-h-screen flex flex-col grid-bg selection:bg-emerald-500 selection:text-slate-950"><div id="gmViewBand" aria-hidden="true"></div><div id="gmBootSplash" role="status" aria-live="polite">
