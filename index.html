@@ -3298,7 +3298,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #1e293b;background:#0b1220">
       <div style="min-width:0">
         <div id="gmPlayerTitle" style="color:#fff;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">تشغيل الكورس</div>
-        <div style="color:#34d399;font-size:11px;font-weight:700">▶️ بيتشغّل جوه ME Surveying</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          <span style="color:#34d399;font-size:11px;font-weight:700">▶️ بيتشغّل جوه ME Surveying</span>
+          <span id="gmPlayerCount" style="color:#93c5fd;font-size:11px;font-weight:800"></span>
+        </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
         <a id="gmPlayerOpen" href="#" target="_blank" rel="noopener noreferrer" data-no-player="1" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;font-weight:700;text-decoration:none">فتح على يوتيوب ↗</a>
@@ -3306,36 +3309,187 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       </div>
     </div>
     <div id="gmPlayerStage" style="position:relative;width:100%;background:#000;padding-bottom:56.25%;min-height:180px">
-      <iframe id="gmPlayerFrame" src="" title="مشغل الكورس" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block"></iframe>
+      <div id="gmPlayerHost" style="position:absolute;top:0;left:0;width:100%;height:100%"></div>
+      <iframe id="gmPlayerFrame" src="" title="مشغل الكورس" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen; web-share" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:none"></iframe>
     </div>
-    <div style="padding:8px 14px 12px;color:#94a3b8;font-size:11px">قايمة الكورسات زي ما هي وراك — اقفل المشغل وكمّل من نفس المكان. لو الفيديو مش راضي يشتغل هنا، جرّب «فتح على يوتيوب» — ساعات يوتيوب بيطلب تسجيل دخول للتأكد إنك مش روبوت، وده بيحصل أكتر على الشبكات المشتركة أو الـVPN.</div>
+    <div id="gmPlayerListWrap" style="border-top:1px solid #1e293b;background:#0b1220">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 4px;color:#94a3b8;font-size:11px;font-weight:800">
+        <span>فيديوهات الكورس بالترتيب — دوس على أي واحد</span>
+        <span id="gmPlayerCount2" style="color:#93c5fd"></span>
+      </div>
+      <div id="gmPlayerList" style="max-height:32vh;overflow:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div style="padding:8px 14px 12px;color:#94a3b8;font-size:11px">الفيديو اللي بعده بيبدأ لوحده، ومكان وقوفك بيتحفظ ويرجع لك لما تفتح الكورس تاني. لو الفيديو مش راضي يشتغل هنا، جرّب «فتح على يوتيوب» — ساعات يوتيوب بيطلب تسجيل دخول للتأكد إنك مش روبوت، وده بيحصل أكتر على الشبكات المشتركة أو الـVPN.</div>
   </div>
 </div>
 <script>
 (function(){
   var box=document.getElementById('gmPlayer'), frame=document.getElementById('gmPlayerFrame'),
-      titleEl=document.getElementById('gmPlayerTitle'), openEl=document.getElementById('gmPlayerOpen');
-  function embed(url){
-    var v=url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/), l=url.match(/[?&]list=([A-Za-z0-9_-]+)/);
+      host=document.getElementById('gmPlayerHost'), titleEl=document.getElementById('gmPlayerTitle'),
+      openEl=document.getElementById('gmPlayerOpen'), listEl=document.getElementById('gmPlayerList'),
+      countEl=document.getElementById('gmPlayerCount'), countEl2=document.getElementById('gmPlayerCount2');
+  var POS_PREFIX='gm_play_pos_v1:';
+  var state={key:'',url:'',listId:'',videoId:'',videos:[],index:0,label:'',yt:null,apiTried:false,resume:null};
+
+  function arNum(n){ return String(n).replace(/[0-9]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function parse(url){
+    var v=String(url||'').match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    var l=String(url||'').match(/[?&]list=([A-Za-z0-9_-]+)/);
+    return {video:v?v[1]:'', list:l?l[1]:''};
+  }
+  function fallbackSrc(url){
+    var m=parse(url);
     var q='&rel=0&playsinline=1&autoplay=1&mute=1';
-    if(v&&l) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?list='+l[1]+q;
-    if(v) return 'https://www.youtube-nocookie.com/embed/'+v[1]+'?'+q.slice(1);
-    if(l) return 'https://www.youtube-nocookie.com/embed/videoseries?list='+l[1]+'&'+q.slice(1);
+    if(m.video&&m.list) return 'https://www.youtube-nocookie.com/embed/'+m.video+'?list='+m.list+q;
+    if(m.video) return 'https://www.youtube-nocookie.com/embed/'+m.video+'?'+q.slice(1);
+    if(m.list) return 'https://www.youtube-nocookie.com/embed/videoseries?list='+m.list+'&'+q.slice(1);
     return null;
   }
-  window.gmPlayCourse=function(url,label){
-    var src=embed(url||''); if(!src) return false;
-    titleEl.textContent=label||'تشغيل الكورس';
-    openEl.setAttribute('href',url);
+  function loadPos(key){
+    try{ var raw=localStorage.getItem(POS_PREFIX+key); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+  }
+  function savePos(){
+    if(!state.key) return;
+    var idx=state.index, t=0;
+    try{ if(state.yt&&state.yt.getCurrentTime) t=Math.max(0,Math.floor(state.yt.getCurrentTime()||0)); }catch(e){}
+    try{ localStorage.setItem(POS_PREFIX+state.key, JSON.stringify({i:idx,t:t,at:Date.now()})); }catch(e){}
+  }
+  function setCounter(i,n){
+    var txt=(n>0)?(arNum(i+1)+' من '+arNum(n)):'';
+    if(countEl) countEl.textContent=txt;
+    if(countEl2) countEl2.textContent=txt;
+  }
+  function renderList(){
+    if(!listEl) return;
+    listEl.innerHTML='';
+    var vids=state.videos||[];
+    if(!vids.length){
+      var e=document.createElement('div');
+      e.style.cssText='color:#94a3b8;font-size:11px;padding:6px 4px';
+      e.textContent='قايمة الفيديوهات مش متاحة دلوقتي — المشغل شغال على يوتيوب مباشرة.';
+      listEl.appendChild(e);
+      return;
+    }
+    vids.forEach(function(id,i){
+      var b=document.createElement('button');
+      b.type='button';
+      b.setAttribute('data-gm-vid', String(i));
+      var active=(i===state.index);
+      b.style.cssText='display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+(active?'#10b981':'#1e293b')+';background:'+(active?'rgba(16,185,129,.14)':'#0f172a')+';color:'+(active?'#a7f3d0':'#cbd5e1');
+      var n=document.createElement('span');
+      n.textContent=arNum(i+1);
+      n.style.cssText='flex:0 0 auto;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:'+(active?'#10b981':'#1e293b')+';color:'+(active?'#06251b':'#94a3b8');
+      var t=document.createElement('span');
+      t.textContent=(vids.length===1 && state.label)?state.label:('فيديو '+arNum(i+1));
+      t.style.cssText='flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      var s=document.createElement('span');
+      s.textContent=active?'▶ بيتشغّل':'';
+      s.style.cssText='flex:0 0 auto;font-size:10px;color:#34d399';
+      b.appendChild(n); b.appendChild(t); b.appendChild(s);
+      b.addEventListener('click', function(){ playAt(i); });
+      listEl.appendChild(b);
+    });
+  }
+  function playAt(i){
+    state.index=i; savePos();
+    setCounter(i, state.videos.length||1); renderList();
+    try{ if(state.yt&&state.yt.playVideoAt) state.yt.playVideoAt(i); }catch(e){}
+  }
+  function ensureApi(cb){
+    if(window.YT&&window.YT.Player) return cb(false);
+    if(!document.getElementById('gmYtApi')){
+      var sc=document.createElement('script'); sc.id='gmYtApi'; sc.src='https://www.youtube.com/iframe_api';
+      document.head.appendChild(sc);
+    }
+    var done=false, t=setInterval(function(){
+      if(window.YT&&window.YT.Player){ if(done)return; done=true; clearInterval(t); cb(false); }
+    },150);
+    setTimeout(function(){ if(done)return; done=true; clearInterval(t); cb(true); },7000);
+  }
+  function openFallback(){
+    var src=fallbackSrc(state.url);
+    if(!src) return false;
+    try{ if(state.yt&&state.yt.destroy) state.yt.destroy(); }catch(e){}
+    state.yt=null;
+    if(host&&host.parentNode) host.parentNode.removeChild(host);
+    frame.style.display='block';
     frame.setAttribute('src',src);
+    state.videos=[]; state.index=0; renderList(); setCounter(0,0);
+    return true;
+  }
+  function openApi(){
+    var stage=document.getElementById('gmPlayerStage');
+    var prev=document.getElementById('gmPlayerHost');
+    if(prev&&prev.parentNode) prev.parentNode.removeChild(prev);
+    var fresh=document.createElement('div');
+    fresh.id='gmPlayerHost';
+    fresh.style.cssText='position:absolute;top:0;left:0;width:100%;height:100%';
+    if(stage) stage.appendChild(fresh);
+    host=fresh;
+    host.style.display='block'; frame.style.display='none'; frame.setAttribute('src','');
+    var opts={playerVars:{rel:0,playsinline:1,autoplay:1,mute:1,origin:location.origin},events:{
+      onReady:function(ev){
+        try{
+          var list=ev.target.getPlaylist?ev.target.getPlaylist():null;
+          state.videos=(list&&list.length)?list.slice():[];
+        }catch(e){ state.videos=[]; }
+        if(!state.videos.length && state.videoId) state.videos=[state.videoId];
+        if(state.resume && state.videos.length && typeof state.resume.i==='number'){
+          state.index=Math.min(Math.max(0,state.resume.i), state.videos.length-1);
+          try{ ev.target.playVideoAt(state.index); }catch(e){}
+          if(state.resume.t){ setTimeout(function(){ try{ ev.target.seekTo(state.resume.t,true); }catch(e){} },1200); }
+        } else { state.index=0; }
+        setCounter(state.index, state.videos.length||1); renderList();
+      },
+      onStateChange:function(ev){
+        try{
+          if(ev.data===window.YT.PlayerState.PLAYING){
+            state.index=(ev.target.getPlaylistIndex&&ev.target.getPlaylistIndex()>=0)?ev.target.getPlaylistIndex():state.index;
+            setCounter(state.index, state.videos.length||1); renderList(); savePos();
+          } else if(ev.data===window.YT.PlayerState.PAUSED){
+            savePos();
+          } else if(ev.data===window.YT.PlayerState.ENDED){
+            savePos();
+            var n=state.videos.length;
+            var cur=(ev.target.getPlaylistIndex&&ev.target.getPlaylistIndex()>=0)?ev.target.getPlaylistIndex():state.index;
+            if(n>1 && cur<n-1){ try{ ev.target.nextVideo(); }catch(e){} }
+          }
+        }catch(e){}
+      }
+    }};
+    if(state.listId){ opts.playerVars.listType='playlist'; opts.playerVars.list=state.listId; if(state.videoId) opts.videoId=state.videoId; }
+    else { opts.videoId=state.videoId; }
+    try{ if(state.yt&&state.yt.destroy){ state.yt.destroy(); } }catch(e){}
+    state.yt=new window.YT.Player(fresh, opts);
+  }
+  window.gmPlayCourse=function(url,label){
+    var m=parse(url);
+    if(!m.video && !m.list) return false;
+    state.url=url; state.listId=m.list; state.videoId=m.video; state.label=label||'تشغيل الكورس';
+    state.key=(m.list?('list:'+m.list):('v:'+m.video));
+    state.resume=loadPos(state.key);
+    state.videos=[]; state.index=0; state.yt=null;
+    titleEl.textContent=state.label;
+    openEl.setAttribute('href',url);
     box.style.display='block';
     document.documentElement.style.overflow='hidden';
+    renderList(); setCounter(0,0);
+    ensureApi(function(failed){
+      if(failed){ openFallback(); return; }
+      try{ openApi(); }catch(e){ openFallback(); }
+    });
     return true;
   };
   window.gmClosePlayer=function(){
-    box.style.display='none'; frame.setAttribute('src','');
+    savePos();
+    box.style.display='none';
+    try{ if(state.yt&&state.yt.stopVideo) state.yt.stopVideo(); }catch(e){}
+    frame.setAttribute('src','');
     document.documentElement.style.overflow='';
   };
+  window.addEventListener('pagehide', savePos);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') savePos(); });
+  setInterval(function(){ if(box&&box.style.display==='block') savePos(); }, 5000);
   document.addEventListener('click',function(ev){
     var a=(ev.target&&ev.target.closest)?ev.target.closest('a[href]'):null;
     if(!a||a.hasAttribute('data-no-player')) return;
