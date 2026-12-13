@@ -554,22 +554,54 @@ table.ex tr.hi td.num { color: #6ee7b7; }
   var KEY = 'me-survey-track-v1';
   var TOKEN_KEY = 'me-survey-track-token';
 
-  /* المسار كامل بالترتيب — 12 درس، كلهم في قاعدة البيانات */
-  var PLAN = [
-    { stage: 0, items: ['l1', 'l2', 'l3', 'l4'] },
-    { stage: 1, items: ['l5', 'l6', 'l7', 'l8'] },
-    { stage: 2, items: ['l9', 'l10', 'l11', 'l12'] }
+  /* المسارات — كل مسار له مراحله ودروسه، والدروس نفسها في Firestore */
+  var TRACKS = [
+    {
+      id: 'surv-basics',
+      title: 'أساسيات المساحة المستوية وحسابات الإحداثيات',
+      short: 'أساسيات المساحة',
+      desc: 'من الزاوية اللي على شاشة الجهاز لحد إحداثي نهائي مقفول: الإحداثيات، الترافرس، المساحات، والتوقيع.',
+      stages: ['الإحداثيات والاتجاهات', 'الترافرس والإغلاق', 'المساحات والتوقيع'],
+      plan: [['l1', 'l2', 'l3', 'l4'], ['l5', 'l6', 'l7', 'l8'], ['l9', 'l10', 'l11', 'l12']]
+    },
+    {
+      id: 'roads',
+      title: 'هندسة الطرق: التصميم والتنفيذ والجودة',
+      short: 'هندسة الطرق',
+      desc: 'من السرعة التصميمية والمنحنيات لحد الدمك والتسليم — بالحساب اللي بيتنفذ على الأرض.',
+      stages: ['أساسيات التصميم', 'المنحنيات الأفقية', 'المنحنيات الرأسية والكميات', 'التنفيذ والتحكم', 'الجودة والتسليم'],
+      plan: [['r1', 'r2', 'r3', 'r4', 'r5'], ['r6', 'r7', 'r8', 'r9', 'r10'],
+             ['r11', 'r12', 'r13', 'r14', 'r15'], ['r16', 'r17', 'r18', 'r19', 'r20'],
+             ['r21', 'r22', 'r23', 'r24', 'r25']]
+    }
   ];
-  var STAGES = ['الإحداثيات والاتجاهات', 'الترافرس والإغلاق', 'المساحات والتوقيع'];
+  function trackById(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i];
+    return null;
+  }
+  function idsOf(T) {
+    var out = [];
+    T.plan.forEach(function (g) { g.forEach(function (id) { out.push(id); }); });
+    return out;
+  }
+  function totalOf(T) { return idsOf(T).length; }
   var SOON = {
     l1: 'الإحداثيات والاتجاهات', l2: 'الانحراف الدائري والمختصر', l3: 'إحداثي نقطة من قراءة الجهاز',
     l4: 'الاتجاه والمسافة من إحداثيين', l5: 'الترافرس: مفتوح ولا مغلق', l6: 'تصحيح الزوايا',
     l7: 'الإغلاق والتصحيح', l8: 'إحداثيات الترافرس', l9: 'المساحة بالإحداثيات',
-    l10: 'مساحة القطع غير المنتظمة', l11: 'الحفر والردم من شبكة المناسيب', l12: 'توقيع نقطة من إحداثياتها'
+    l10: 'مساحة القطع غير المنتظمة', l11: 'الحفر والردم من شبكة المناسيب', l12: 'توقيع نقطة من إحداثياتها',
+    r1: 'تصنيف الطرق والسرعة التصميمية', r2: 'أصغر نصف قطر أفقي', r3: 'مسافة الرؤية للوقوف',
+    r4: 'مسافة الرؤية للتجاوز', r5: 'القطاع العرضي', r6: 'الميول الطولية',
+    r7: 'عناصر المنحنى الدائري', r8: 'المنحنى الانتقالي', r9: 'الرؤية على المنحنى الأفقي',
+    r10: 'الميل العرضي', r11: 'المنحنى الرأسي', r12: 'أعلى نقطة على المنحنى',
+    r13: 'الرؤية على المنحنى الرأسي', r14: 'مساحة القطاع العرضي', r15: 'حجوم متوسط المساحات',
+    r16: 'توقيع المنحنى', r17: 'التحكم في المناسيب', r18: 'الدمك', r19: 'التسامحات',
+    r20: 'الصرف السطحي', r21: 'قاعدة المنشور', r22: 'اختبارات القبول', r23: 'التشققات',
+    r24: 'التحويل المروري', r25: 'التسليم'
   };
-  var TOTAL = PLAN.reduce(function (n, p) { return n + p.items.length; }, 0);
+
   var A = window.A = {
-    p: null, view: 'home', lesson: null, stage: 0, answers: {},
+    p: null, view: 'tracks', track: null, lesson: null, stage: 0, answers: {},
     test: null, cache: {}, session: null, busy: false, err: ''
   };
 
@@ -589,6 +621,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     } catch (e) {}
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(A.p)); } catch (e) {} }
+  function saveTrack() { try { localStorage.setItem(KEY + '-track', A.track || ''); } catch (e) {} }
   function saveSession(s) {
     A.session = s;
     try {
@@ -695,8 +728,8 @@ table.ex tr.hi td.num { color: #6ee7b7; }
   }
 
   function loadAll() {
-    var ids = [];
-    PLAN.forEach(function (p) { p.items.forEach(function (id) { ids.push(id); }); });
+    var T = trackById(A.track);
+    var ids = T ? idsOf(T) : [];
     A.busy = true;
     return Promise.all(ids.map(function (id) {
       return fetchLesson(id).then(function (res) { A.cache[id] = res; });
@@ -708,10 +741,14 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var who = A.session ? A.session.email : '';
     document.getElementById('chips').innerHTML =
       '<span class="chip am">' + (A.p.xp || 0) + ' XP</span>' +
-      '<span class="chip em">' + doneCount() + '/' + TOTAL + ' درس</span>' +
+      (A.track ? '<span class="chip em">' + doneCount() + '/' + totalOf(trackById(A.track)) + ' درس</span>' : '') +
       (who ? '<span class="chip">' + who.split('@')[0] + '</span>' : '<span class="chip">مش داخل</span>');
   }
-  function doneCount() { return Object.keys(A.p.done).length; }
+  function doneCount() {
+    var T = trackById(A.track);
+    if (!T) return 0;
+    return idsOf(T).filter(function (id) { return !!A.p.done[id]; }).length;
+  }
   function lesson(id) {
     var c = A.cache[id];
     return c && c.status === 'ok' ? c.lesson : null;
@@ -733,28 +770,51 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     return h;
   }
 
-  /* ---------- الصفحة الرئيسية ---------- */
-  function home() {
-    if (!A.session) return signInCard();
+  /* ---------- قايمة المسارات ---------- */
+  function tracksList() {
+    var h = '<div class="card"><div class="kicker">مسارات تعليمية</div>';
+    h += '<h1>مسارات ME Surveying</h1>';
+    h += '<p class="sub">كل مسار مراحله ودروسه، والمحتوى محمي على السيرفر: الدرس بيتفتح لو اشتراكك فعّال، وأول درس في كل مرحلة مفتوح كعيّنة.</p>';
+    h += '<div class="tiny" style="margin-top:6px">' + (A.session.email || '') + '</div>';
+    h += '<button class="backline" style="margin-top:8px;padding:0" data-act="logout">تسجيل الخروج</button></div>';
+    TRACKS.forEach(function (T) {
+      var done = idsOf(T).filter(function (id) { return !!A.p.done[id]; }).length;
+      var tot = totalOf(T);
+      var pct = tot ? Math.round(done / tot * 100) : 0;
+      h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">';
+      h += '<h2 style="margin:0;font-size:17px">' + T.title + '</h2>';
+      h += '<span class="chip">' + done + '/' + tot + '</span></div>';
+      h += '<p class="sub" style="margin:6px 0 10px">' + T.desc + '</p>';
+      h += '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+      h += '<div class="tiny" style="margin-top:6px">' + T.stages.length + ' مراحل · ' + tot + ' درس · ' + pct + '%</div>';
+      h += '<button class="btn primary" style="width:100%;margin-top:10px" data-act="open-track" data-v="' + T.id + '">افتح المسار</button>';
+      h += '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- صفحة المسار ---------- */
+  function trackHome(T) {
     var h = '';
+    h += '<button class="backline" data-act="tracks">← كل المسارات</button>';
     h += '<div class="card">';
     h += '<div class="kicker">مسار تعليمي</div>';
-    h += '<h1>أساسيات المساحة المستوية وحسابات الإحداثيات</h1>';
-    h += '<p class="sub">من الزاوية اللي على شاشة الجهاز لحد إحداثي نهائي مقفول. المحتوى محمي على السيرفر: الدرس بيتفتح لو اشتراكك فعّال، وأول درس في كل مرحلة مفتوح كعيّنة.</p>';
-    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round(doneCount() / TOTAL * 100) + '%"></i></div>';
-    h += '<div class="tiny" style="margin-top:6px">' + doneCount() + ' من ' + TOTAL + ' دروس مكتملة · ' + (A.session.email || '') + '</div>';
+    h += '<h1>' + T.title + '</h1>';
+    h += '<p class="sub">المحتوى محمي على السيرفر: الدرس بيتفتح لو اشتراكك فعّال، وأول درس في كل مرحلة مفتوح كعيّنة.</p>';
+    h += '<div class="bar" style="margin-top:12px"><i style="width:' + Math.round(doneCount() / totalOf(T) * 100) + '%"></i></div>';
+    h += '<div class="tiny" style="margin-top:6px">' + doneCount() + ' من ' + totalOf(T) + ' دروس مكتملة · ' + (A.session.email || '') + '</div>';
     h += '<button class="backline" style="margin-top:8px;padding:0" data-act="logout">تسجيل الخروج</button>';
     h += '</div>';
 
     if (A.busy) h += '<div class="card"><div class="tiny">بجيب الدروس من السيرفر…</div></div>';
 
-    PLAN.forEach(function (pl, si) {
+    T.plan.forEach(function (items, si) {
       h += '<div class="card">';
       h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">';
-      h += '<h2 style="margin:0">المرحلة ' + (si + 1) + ' · ' + STAGES[si] + '</h2>';
-      h += '<span class="chip' + (A.p.tests[si] ? ' em' : '') + '">' + (A.p.tests[si] ? '✓ اتعمل' : 'اختبار') + '</span>';
+      h += '<h2 style="margin:0">المرحلة ' + (si + 1) + ' · ' + T.stages[si] + '</h2>';
+      h += '<span class="chip' + (A.p.tests[T.id + ':' + si] ? ' em' : '') + '">' + (A.p.tests[T.id + ':' + si] ? '✓ اتعمل' : 'اختبار') + '</span>';
       h += '</div><div class="llist" style="margin-top:10px">';
-      pl.items.forEach(function (id) {
+      items.forEach(function (id) {
         var c = A.cache[id], ls = lesson(id);
         if (ls) {
           var dn = !!A.p.done[id];
@@ -777,14 +837,20 @@ table.ex tr.hi td.num { color: #6ee7b7; }
         }
       });
       h += '</div>';
-      var stageIds = pl.items.filter(function (id) { return lesson(id); });
+      var stageIds = items.filter(function (id) { return lesson(id); });
       var stageDone = stageIds.length > 0 && stageIds.every(function (id) { return A.p.done[id]; });
       h += '<button class="btn ' + (stageDone ? 'primary' : '') + '" style="width:100%;margin-top:10px" data-act="test" data-v="' + si + '"' +
-        (stageDone ? '' : ' disabled') + '>' + (A.p.tests[si] ? 'إعادة اختبار المرحلة' : 'اختبار المرحلة ' + (si + 1)) + '</button>';
+        (stageDone ? '' : ' disabled') + '>' + (A.p.tests[T.id + ':' + si] ? 'إعادة اختبار المرحلة' : 'اختبار المرحلة ' + (si + 1)) + '</button>';
       if (!stageDone) h += '<div class="tiny" style="margin-top:6px;text-align:center">' + (stageIds.length ? 'افتح دروس المرحلة الأول' : 'المرحلة دي مش متاحة دلوقتي') + '</div>';
       h += '</div>';
     });
     return h;
+  }
+
+  function home() {
+    if (!A.session) return signInCard();
+    var T = trackById(A.track);
+    return T ? trackHome(T) : tracksList();
   }
 
   /* ---------- الدرس ---------- */
@@ -853,12 +919,13 @@ table.ex tr.hi td.num { color: #6ee7b7; }
   }
 
   function nextLessonId(id) {
-    for (var i = 0; i < PLAN.length; i++) {
-      var idx = PLAN[i].items.indexOf(id);
+    var T = trackById(A.track); if (!T) return null;
+    for (var i = 0; i < T.plan.length; i++) {
+      var idx = T.plan[i].indexOf(id);
       if (idx >= 0) {
-        for (var j = idx + 1; j < PLAN[i].items.length; j++) if (lesson(PLAN[i].items[j])) return PLAN[i].items[j];
-        for (var s = i + 1; s < PLAN.length; s++)
-          for (var k = 0; k < PLAN[s].items.length; k++) if (lesson(PLAN[s].items[k])) return PLAN[s].items[k];
+        for (var j = idx + 1; j < T.plan[i].length; j++) if (lesson(T.plan[i][j])) return T.plan[i][j];
+        for (var s = i + 1; s < T.plan.length; s++)
+          for (var k = 0; k < T.plan[s].length; k++) if (lesson(T.plan[s][k])) return T.plan[s][k];
       }
     }
     return null;
@@ -866,8 +933,9 @@ table.ex tr.hi td.num { color: #6ee7b7; }
 
   /* ---------- اختبار المرحلة ---------- */
   function buildTest(si) {
+    var T = trackById(A.track); if (!T) return [];
     var pool = [];
-    PLAN[si].items.forEach(function (id) {
+    T.plan[si].forEach(function (id) {
       var L = lesson(id);
       if (!L || !L.quiz) return;
       L.quiz.forEach(function (q) { pool.push({ q: q.q, opts: q.opts, a: q.a, why: q.why }); });
@@ -882,7 +950,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var t = A.test;
     if (!t) return home();
     var h = '<button class="backline" data-act="home">← كل الدروس</button>';
-    h += '<div class="card"><div class="kicker">اختبار المرحلة ' + (A.stage + 1) + '</div><h1 style="font-size:18px">' + STAGES[A.stage] + '</h1>' +
+    h += '<div class="card"><div class="kicker">اختبار المرحلة ' + (A.stage + 1) + '</div><h1 style="font-size:18px">' + ((trackById(A.track) || { stages: [] }).stages[A.stage] || '') + '</h1>' +
       '<p class="sub">' + t.qs.length + ' أسئلة · النجاح ٧٠٪ · تقدر تعيده في أي وقت.</p></div><div class="card">';
     t.qs.forEach(function (q, qi) {
       var ans = t.ans[qi];
@@ -935,6 +1003,13 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     if (!el) return;
     var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
     if (act === 'home') { A.view = 'home'; render(); window.scrollTo(0, 0); return; }
+    if (act === 'tracks') { A.track = null; A.cache = {}; A.view = 'home'; A.lesson = null; saveTrack(); render(); head(); window.scrollTo(0, 0); return; }
+    if (act === 'open-track') {
+      A.track = v; A.cache = {}; A.view = 'home'; A.lesson = null; A.answers = {}; saveTrack();
+      A.busy = true; render(); head();
+      loadAll().then(function () { A.busy = false; render(); head(); window.scrollTo(0, 0); });
+      return;
+    }
     if (act === 'logout') { saveSession(null); A.cache = {}; A.view = 'home'; render(); head(); return; }
     if (act === 'lesson') {
       A.lesson = v;
@@ -972,7 +1047,8 @@ table.ex tr.hi td.num { color: #6ee7b7; }
       t.score = t.qs.reduce(function (s, q, i4) { return s + (t.ans[i4] === q.a ? 1 : 0); }, 0);
       t.submitted = true;
       var pct = Math.round(t.score / t.qs.length * 100);
-      if (pct >= 70) { if (!A.p.tests[A.stage]) A.p.xp += 80; A.p.tests[A.stage] = pct; toast('نجحت (+80 XP)'); }
+      var tk = A.track + ':' + A.stage;
+      if (pct >= 70) { if (!A.p.tests[tk]) A.p.xp += 80; A.p.tests[tk] = pct; toast('نجحت (+80 XP)'); }
       save(); render(); window.scrollTo(0, 0); return;
     }
   });
@@ -1000,9 +1076,13 @@ table.ex tr.hi td.num { color: #6ee7b7; }
 
   window.addEventListener('DOMContentLoaded', function () {
     load();
+    try { var lt = localStorage.getItem(KEY + '-track'); if (lt && trackById(lt)) A.track = lt; } catch (e) {}
     if (!adoptPlatform() && A.session) A.mode = 'manual';
     var m = location.hash.match(/l=([a-z0-9]+)/);
-    if (m) { A.lesson = m[1]; A.view = 'lesson'; }
+    if (m) {
+      A.lesson = m[1]; A.view = 'lesson';
+      if (!A.track) A.track = (m[1].charAt(0) === 'r') ? 'roads' : 'surv-basics';
+    }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
     setInterval(watchPlatform, 3000);
