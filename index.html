@@ -248,13 +248,16 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
   window.gmAdminSetSubscription = function(email, active, until){
     var t=token();
     if(!t) return Promise.resolve({ok:false, reason:'no-admin-session'});
-    var url=docUrl(email)+'?updateMask.fieldPaths=status&updateMask.fieldPaths=until&updateMask.fieldPaths=plan&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email&updateMask.fieldPaths=expiresAt';
+    var url=docUrl(email)+'?updateMask.fieldPaths=status&updateMask.fieldPaths=until&updateMask.fieldPaths=plan&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email&updateMask.fieldPaths=expiresAt&updateMask.fieldPaths=trial&updateMask.fieldPaths=trialEndsAt';
     var body={fields:{
       email:{stringValue:String(email).toLowerCase()},
       status:{stringValue:active?'active':'inactive'},
       until:{stringValue:until||''},
       plan:{stringValue:active?('تفعيل يدوي من الإدارة حتى '+(until||'—')):'موقوف من الإدارة'},
       expiresAt: active && until ? {timestampValue:new Date(until+'T23:59:59').toISOString()} : {nullValue:null},
+      /* تفعيل الإدارة بيحوّل المستند لاشتراك مدفوع عادي: بنشيل علامات التجربة عشان القاعدة ماتحسبهاش تجربة منتهية */
+      trial:{booleanValue:false},
+      trialEndsAt:{nullValue:null},
       updatedAt:{stringValue:new Date().toISOString()}
     }};
     return fetch(url,{method:'PATCH',headers:{Authorization:'Bearer '+t.tok,'Content-Type':'application/json'},body:JSON.stringify(body)})
