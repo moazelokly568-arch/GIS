@@ -166,6 +166,63 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
   else go();
   window.addEventListener('load', function(){ setTimeout(go, 300); });
 
+/* ===== تجربة مجانية 3 أيام لكل حساب جديد — بتتكتب على السيرفر مرة واحدة بس ===== */
+(function(){
+  var PROJECT='geomasaha-4de56';
+  var pending=null, tries=0;
+  function norm(v){ return String(v||'').trim().toLowerCase(); }
+  function sess(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(k&&k.indexOf('firebase:authUser:')===0){
+          var v=JSON.parse(localStorage.getItem(k)||'null');
+          if(v&&v.stsTokenManager&&v.stsTokenManager.accessToken) return {tok:v.stsTokenManager.accessToken, email:norm(v.email)};
+        }
+      }
+    }catch(e){}
+    return null;
+  }
+  function url(email){ return 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/subscriptions/'+encodeURIComponent(email); }
+  function isoIn(days){ var d=new Date(Date.now()+days*86400000); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  window.gmGrantTrialIfNew = function(){
+    var s=sess(); if(!s||!pending||s.email!==pending) return Promise.resolve({skipped:true});
+    var marker='gm_trial_granted_'+s.email;
+    try{ if(localStorage.getItem(marker)) return Promise.resolve({skipped:'already'}); }catch(e){}
+    return fetch(url(s.email),{headers:{Authorization:'Bearer '+s.tok}}).then(function(r){
+      if(r.ok) { try{ localStorage.setItem(marker,'existing'); }catch(e){} return {skipped:'existing-subscription'}; }
+      if(r.status!==404) return {refused:'read-'+r.status};
+      var until=isoIn(3);
+      var body={fields:{
+        email:{stringValue:s.email},
+        status:{stringValue:'active'},
+        until:{stringValue:until},
+        plan:{stringValue:'🎁 فترة تجريبية مجانية (3 أيام)'},
+        trial:{booleanValue:true},
+        source:{stringValue:'self-signup'},
+        createdAt:{stringValue:new Date().toISOString()}
+      }};
+      return fetch(url(s.email)+'?updateMask.fieldPaths=email&updateMask.fieldPaths=status&updateMask.fieldPaths=until&updateMask.fieldPaths=plan&updateMask.fieldPaths=trial&updateMask.fieldPaths=source&updateMask.fieldPaths=createdAt',
+        {method:'PATCH',headers:{Authorization:'Bearer '+s.tok,'Content-Type':'application/json'},body:JSON.stringify(body)})
+        .then(function(r2){
+          if(r2.ok){ try{ localStorage.setItem(marker,until); }catch(e){} try{ window.gmServerSubscription(); }catch(e){} return {granted:true, until:until}; }
+          return r2.text().then(function(t){ return {refused:'write-'+r2.status, detail:String(t).slice(0,140)}; });
+        });
+    }).catch(function(e){ return {refused:'network', detail:String(e&&e.message||e).slice(0,100)}; });
+  };
+  document.addEventListener('submit', function(ev){
+    try{ if(ev.target && ev.target.id==='gmRegisterForm'){ pending=norm((document.getElementById('gmRegIdent')||{}).value); tries=0; } }catch(e){}
+  }, true);
+  setInterval(function(){
+    if(!pending||tries>15) return;
+    var s=sess(); if(!s||s.email!==pending) return;
+    tries++;
+    window.gmGrantTrialIfNew().then(function(r){
+      if(r && (r.granted||r.skipped||r.refused)) pending=null;
+    });
+  }, 2000);
+})();
+
 /* ===== لوحة الإدارة: تفعيل/إيقاف اشتراك الطالب من صفّه، والكتابة على السيرفر ===== */
 (function(){
   var PROJECT='geomasaha-4de56';
