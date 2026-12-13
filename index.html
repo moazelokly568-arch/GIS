@@ -89,6 +89,9 @@ window.GM_FIREBASE_CONFIG = {
 
 
 
+
+
+
 <style id="gmThemeCss">
 html.light,html.light body{background:#f4f6fa !important;color:#0f172a !important}
 html.light .grid-bg{background-image:linear-gradient(90deg,rgba(16,185,129,.12) 1px,transparent 1px),linear-gradient(rgba(16,185,129,.12) 1px,transparent 1px)}
@@ -384,6 +387,11 @@ html.light [style*="color:rgb(255, 255, 255)"]{color:#0f172a !important}
   #gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}
   body.gm-gate-open #gmViewBtn{top:12px !important;bottom:auto !important}
   body.gm-gate-open #gmThemeBtn{top:48px !important;bottom:auto !important}
+  /* the activation button: not on the exam screen, not in the admin panel, and it fades with the cluster */
+  body.gm-exam-view #floatingWhatsappSubscribeBtn{display:none !important}
+  body.gm-admin-mode #floatingWhatsappSubscribeBtn{display:none !important}
+  #floatingWhatsappSubscribeBtn{transition:opacity .28s ease !important}
+  #floatingWhatsappSubscribeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}
 </style>
 <script id="gmThemeEarly">(function(){try{if(localStorage.getItem('gm_theme')==='light'){document.documentElement.classList.add('light');}}catch(e){}})();</script></head><body class="min-h-screen flex flex-col grid-bg selection:bg-emerald-500 selection:text-slate-950"><div id="gmBootSplash" role="status" aria-live="polite">
   <div class="gm-boot-mark">ME Surveying</div>
@@ -3916,6 +3924,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   document.addEventListener('keydown',function(ev){ if(ev.key==='Escape') window.gmClosePlayer(); });
 })();
 </script>
+
 
 
 
