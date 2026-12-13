@@ -593,6 +593,16 @@ table.ex tr.hi td.num { color: #6ee7b7; }
       plan: [['i1', 'i2', 'i3', 'i4', 'i5'], ['i6', 'i7', 'i8', 'i9', 'i10'],
              ['i11', 'i12', 'i13', 'i14', 'i15'], ['i16', 'i17', 'i18', 'i19', 'i20'],
              ['i21', 'i22', 'i23', 'i24', 'i25']]
+    },
+    {
+      id: 'agri',
+      title: 'مساحة الصرف الزراعي: التوقيع والميول والتشغيل',
+      short: 'الصرف الزراعي',
+      desc: 'من منسوب الماء الأرضي والتباعد بين المصارف، لتوقيع الشبكة والفرش والكميات، لحد التشغيل وخطة الصيانة.',
+      stages: ['أساسيات الصرف', 'توقيع الشبكة', 'المتابعة أثناء التنفيذ', 'الكميات والقياس', 'الجودة والتسليم'],
+      plan: [['a1', 'a2', 'a3', 'a4', 'a5'], ['a6', 'a7', 'a8', 'a9', 'a10'],
+             ['a11', 'a12', 'a13', 'a14', 'a15'], ['a16', 'a17', 'a18', 'a19', 'a20'],
+             ['a21', 'a22', 'a23', 'a24', 'a25']]
     }
   ];
   function trackById(id) {
@@ -1101,7 +1111,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var m = location.hash.match(/l=([a-z0-9]+)/);
     if (m) {
       A.lesson = m[1]; A.view = 'lesson';
-      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : 'surv-basics')); }
+      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : ((_p === 'a') ? 'agri' : 'surv-basics'))); }
     }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
