@@ -121,7 +121,14 @@ window.gmServerSubscription = function () {
           var st = (f.status && f.status.stringValue) || '';
           var plan = (f.plan && f.plan.stringValue) || '';
           var until = (f.until && f.until.stringValue) || '';
-          if (until) { var d = new Date(until); if (!isNaN(d.getTime()) && d.getTime() < Date.now()) st = 'expired'; }
+          /* الأوقات الحقيقية (expiresAt / trialEndsAt) هي الحَكَم لو موجودة، ونص until احتياطي بس */
+          var expTs = (f.expiresAt && f.expiresAt.timestampValue) || (f.trialEndsAt && f.trialEndsAt.timestampValue) || '';
+          var expMs = expTs ? new Date(expTs).getTime() : NaN;
+          if (!isNaN(expMs)) { if (expMs < Date.now()) st = 'expired'; }
+          else if (until) {
+            var d = new Date(until.length <= 10 ? until + 'T23:59:59' : until);
+            if (!isNaN(d.getTime()) && d.getTime() < Date.now()) st = 'expired';
+          }
           done({ state: st === 'active' ? 'active' : (st || 'inactive'), plan: plan, until: until });
         });
       })
@@ -253,8 +260,8 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
       email:{stringValue:String(email).toLowerCase()},
       status:{stringValue:active?'active':'inactive'},
       until:{stringValue:until||''},
-      plan:{stringValue:active?('تفعيل يدوي من الإدارة حتى '+(until||'—')):'موقوف من الإدارة'},
-      expiresAt: active && until ? {timestampValue:new Date(until+'T23:59:59').toISOString()} : {nullValue:null},
+      plan:{stringValue:active?('تفعيل يدوي من الإدارة حتى '+gmHumanUntil(until)):'موقوف من الإدارة'},
+      expiresAt: active && until ? {timestampValue:new Date(until.length<=10?until+'T23:59:59':until).toISOString()} : {nullValue:null},
       /* تفعيل الإدارة بيحوّل المستند لاشتراك مدفوع عادي: بنشيل علامات التجربة عشان القاعدة ماتحسبهاش تجربة منتهية */
       trial:{booleanValue:false},
       trialEndsAt:{nullValue:null},
@@ -272,9 +279,12 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
     if(isNaN(ms)) return {txt:'—', col:'#94a3b8'};
     var diff=ms-Date.now();
     if(diff<=0) return {txt:'⏰ انتهت المدة المحددة', col:'#fda4af'};
-    var days=Math.floor(diff/86400000), hours=Math.floor((diff%86400000)/3600000);
-    var left = days>0 ? ('متبقي '+days+' يوم و '+hours+' س') : ('متبقي '+hours+' س');
-    return {txt:left+' · ينتهي '+fmtDateAr(ms), col:'#6ee7b7'};
+    var days=Math.floor(diff/86400000), hours=Math.floor((diff%86400000)/3600000), mins=Math.ceil((diff%3600000)/60000);
+    var left = days>0 ? ('متبقي '+days+' يوم و '+hours+' س') : (hours>0 ? ('متبقي '+hours+' س') : ('متبقي '+mins+' د'));
+    /* لو المدة أقل من يوم، الوقت نفسه جزء من الحقيقة — نعرض الساعة كمان */
+    var endTxt = fmtDateAr(ms);
+    if (diff < 86400000) { var ed=new Date(ms), pp=function(n){ return ('0'+n).slice(-2); }; endTxt += ' '+pp(ed.getHours())+':'+pp(ed.getMinutes()); }
+    return {txt:left+' · ينتهي '+endTxt, col:'#6ee7b7'};
   }
   var DUR = [
     ['','⏱️ اختر مدة التشغيل...'],
@@ -295,6 +305,20 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
     return m[code]||null;
   }
   function isoFromMs(ms){ if(ms===null) return ''; var d=new Date(Date.now()+ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  /* وقت محلي كامل بالساعة والدقيقة — عشان مدة 30 دقيقة تنتهي بعد 30 دقيقة فعلًا مش آخر اليوم */
+  function gmIsoLocal(ms){
+    if(ms==null) return '';
+    var d=new Date(ms), p=function(n){ return ('0'+n).slice(-2); };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+  function gmHumanUntil(u){
+    if(!u) return '—';
+    var d=new Date(u.length<=10?u+'T23:59:59':u);
+    if(isNaN(d.getTime())) return String(u);
+    var p=function(n){ return ('0'+n).slice(-2); };
+    var day=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
+    return u.length<=10 ? day : (day+' · '+p(d.getHours())+':'+p(d.getMinutes()));
+  }
   var __subCache={};
   function decorate(){
     var body=document.getElementById('adminStudentsTableBody'); if(!body) return;
@@ -354,7 +378,7 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
       return;
     }
     var active=!isOn;
-    var until=active?(code==='unlimited'?'':isoFromMs(durToMs(code))):'';
+    var until=active?(function(){ var m=durToMs(code); return m===null?'':gmIsoLocal(Date.now()+m); })():'';
     if(active && !code) return;
     window.gmAdminSetSubscription(email, active, until).then(function(res){
       if(res.ok){
@@ -380,7 +404,7 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
     var code=sel.value;
     if(!code) return;
     var active = code!=='paused';
-    var until = active ? isoFromMs(durToMs(code)) : '';
+    var until = active ? (function(){ var m=durToMs(code); return m===null ? '' : gmIsoLocal(Date.now()+m); })() : '';
     try{ showToast(active?'بنفعّل اشتراك '+email+'…':'بنوقف اشتراك '+email+'…','info'); }catch(e){}
     window.gmAdminSetSubscription(email, active, until).then(function(res){
       if(res.ok){
