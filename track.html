@@ -1106,6 +1106,21 @@ table.ex tr.hi td.num { color: #6ee7b7; }
   function render() {
     A.render = render;
     head();
+    /* عنوان الصفحة يتبع المسار/الدرس المفتوح بدل ما يفضل ثابت */
+    try {
+      var _T = A.track ? trackById(A.track) : null;
+      if (A.view === 'lesson' && A.lesson) {
+        var _l = lesson(A.lesson);
+        var _name = (_l && _l.title) || SOON[A.lesson] || ('درس ' + A.lesson);
+        document.title = (_T ? _T.short + ' · ' : '') + _name + ' · ME Surveying';
+      } else if (A.view === 'test') {
+        document.title = (_T ? _T.short + ' · ' : '') + 'اختبار المسار · ME Surveying';
+      } else if (_T) {
+        document.title = _T.title + ' · ME Surveying';
+      } else {
+        document.title = 'المسارات التعليمية · ME Surveying';
+      }
+    } catch (e) {}
     var v = document.getElementById('view');
     if (A.view === 'lesson') v.innerHTML = lessonView();
     else if (A.view === 'test') v.innerHTML = testView();
