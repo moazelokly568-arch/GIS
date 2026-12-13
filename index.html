@@ -387,7 +387,7 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
           var rowEl=btn.closest('tr'), sl=rowEl?rowEl.querySelector('.gm-sub-line'):null;
           if(sl){ if(active){ var r=formatRemainingAr(until); sl.textContent=r.txt; sl.style.color=r.col; } else { sl.textContent='🔒 مش مشترك'; sl.style.color='#94a3b8'; } }
         }catch(e){}
-        try{ showToast(active?('✅ تم تفعيل اشتراك '+email+(until?(' حتى '+until):' — مفتوح دائماً')):('⏸️ تم إيقاف اشتراك '+email+' فوراً'),'info'); }catch(e){}
+        try{ showToast(active?('✅ تم تفعيل اشتراك '+email+(until?(' حتى '+gmHumanUntil(until)):' — مفتوح دائماً')):('⏸️ تم إيقاف اشتراك '+email+' فوراً'),'info'); }catch(e){}
         try{ if(typeof toggleStudentSubscriptionLocal==='function') toggleStudentSubscriptionLocal(email); }catch(e){}
       }else{
         try{ showToast('⚠️ السيرفر رفض الكتابة ('+(res.reason||'')+'). التفعيل اتحفظ محليًا — القواعد محتاجة تعديل من Firebase.','warn'); }catch(e){}
@@ -413,7 +413,7 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
           var rowEl=sel.closest('tr'), sl=rowEl?rowEl.querySelector('.gm-sub-line'):null;
           if(sl){ if(active){ var r=formatRemainingAr(until); sl.textContent=r.txt; sl.style.color=r.col; } else { sl.textContent='🔒 مش مشترك'; sl.style.color='#94a3b8'; } }
         }catch(e){}
-        try{ showToast(active?('✅ تم تفعيل اشتراك '+email+(until?(' حتى '+until):' — مفتوح دائماً')):('⏸️ تم إيقاف اشتراك '+email+' فوراً'),'info'); }catch(e){}
+        try{ showToast(active?('✅ تم تفعيل اشتراك '+email+(until?(' حتى '+gmHumanUntil(until)):' — مفتوح دائماً')):('⏸️ تم إيقاف اشتراك '+email+' فوراً'),'info'); }catch(e){}
         try{ if(typeof toggleStudentSubscriptionLocal==='function') toggleStudentSubscriptionLocal(email); }catch(e){}
       }else{
         try{ showToast('⚠️ السيرفر رفض الكتابة ('+(res.reason||'')+'). التفعيل اتحفظ محليًا — القواعد محتاجة تعديل من Firebase.','warn'); }catch(e){}
