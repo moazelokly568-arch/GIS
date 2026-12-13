@@ -2686,7 +2686,18 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
   window.gmOpenLab = function (frag) { pending.lab = frag || ''; openTab('lab'); };
   window.gmOpenTrack = function (lesson) { pending.track = lesson ? ('l=' + lesson) : ''; openTab('track'); };
 
-  function boot() { if (!route(initialHash)) { sync('lab'); sync('track'); } }
+  function boot() {
+    if (!route(initialHash)) { sync('lab'); sync('track'); return; }
+    /* تطبيق المنصة بيكمل التهيئة بعد التحميل (Firebase) ويمكن يفتح تاب تاني،
+       فبنعيد التوجيه شوية لحد ما التاب المطلوب يثبت. */
+    var want = /^#lesson=/i.test(initialHash) ? 'track' : 'lab';
+    var n = 0;
+    var t = setInterval(function () {
+      if (visible(want)) { clearInterval(t); return; }
+      route(initialHash);
+      if (++n > 14) clearInterval(t);
+    }, 250);
+  }
   window.addEventListener('hashchange', function () { route(location.hash); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 120); });
   else setTimeout(boot, 120);
