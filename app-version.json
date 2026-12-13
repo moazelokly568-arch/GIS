@@ -1,5 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "apkUrl": "https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.0.apk"
+  "versionCode": 7,
+  "versionName": "1.6",
+  "apkUrl": "https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.0.apk",
+  "size": 867322,
+  "sha256": "901bb3e00c684c6bfe25b611151cda9868c2bf9eb843a24e1f0d51d047b663c8",
+  "notes": "تحديث محرك التحديث: بيفحص النسخة أول ما التطبيق يفتح وكل ما ترجع له، بينزّل التحديث ويتأكد من بصمته (SHA-256) قبل التثبيت، والصفحة بتيجي جديدة كل مرة من غير ما تثبّت التطبيق من تاني."
 }
