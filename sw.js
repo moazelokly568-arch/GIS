@@ -5,14 +5,19 @@
    الأيقونات مش ملفات منفصلة - جوه manifest.json نفسها، فمفيش أي ملف ناقص.
 
    مهم: كل مرة ترفع نسخة جديدة من index.html، غيّر رقم SW_VERSION تحت
-   (v1 -> v2 -> v3 ...) عشان المتصفح ينزّل النسخة الجديدة ويحذف الكاش القديم.
+   (v2 -> v3 -> v4 ...) عشان المتصفح ينزّل النسخة الجديدة ويحذف الكاش القديم.
+
+   نسخة v2: بتحفظ كل صفحة بمفتاحها (كانت بتحفظ أي صفحة تحت اسم index.html،
+   فلو فتحت simulator.html وانت أونلاين، الأوفلاين كان ممكن يفتح المعمل بدل
+   المنصة)، وبتحفظ simulator.html مع التثبيت.
    ============================================================================ */
-const SW_VERSION = 'v1';
+const SW_VERSION = 'v2';
 const CACHE_NAME = 'me-surveying-' + SW_VERSION;
 
 /* الملفين اللي بيتحفظوا مع التثبيت - مش أكتر، ومفيش ملفات أيقونات */
 const PRECACHE = [
   './index.html',
+  './simulator.html',
   './manifest.json'
 ];
 
@@ -68,12 +73,15 @@ self.addEventListener('fetch', function (event) {
         if (fresh && fresh.ok) {
           try {
             const cache = await caches.open(CACHE_NAME);
-            cache.put('./index.html', fresh.clone());
+            /* بنحفظ كل صفحة بمفتاحها هي — مش بمفتاح index.html */
+            cache.put(request, fresh.clone());
           } catch (e) {}
         }
         return fresh;
       } catch (e) {
-        const cached = (await caches.match('./index.html')) || (await caches.match('./'));
+        const cached = (await caches.match(request)) ||
+                       (await caches.match('./index.html')) ||
+                       (await caches.match('./'));
         if (cached) return cached;
         return new Response(
           '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +

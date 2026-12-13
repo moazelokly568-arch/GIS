@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e1c">
+<meta name="description" content="معمل الأجهزة المساحية — توتال ستيشن وميزان أوتوماتيك بمختبر أخطاء وتقييم. ME Surveying">
+<title>معمل الأجهزة المساحية · ME Surveying</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   ME Surveying · معمل الأجهزة المساحية — التنسيق
+   نفس لغة المنصة: كحلي غامق + أخضر زمردي + خط Cairo
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg: #070e1c;
+  --bg2: #0b172a;
+  --panel: #0b1220;
+  --panel2: #101c30;
+  --line: #1e3a5f;
+  --line2: #24344d;
+  --txt: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --em: #10b981;
+  --em2: #059669;
+  --em-dim: #0f2b22;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --sky: #38bdf8;
+  --lcd: #04170f;
+  --lcd-txt: #6ef2a8;
+  --lcd-dim: #2c7d58;
+  --r: 16px;
+}
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: Cairo, Inter, system-ui, -apple-system, "Segoe UI", Tahoma, Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100vh;
+  background-image:
+    linear-gradient(90deg, rgba(16,185,129,.05) 1px, transparent 1px),
+    linear-gradient(rgba(16,185,129,.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  padding-bottom: 40px;
+}
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+button { font-family: inherit; }
+
+/* ---------- الهيدر ---------- */
+.hdr {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(7,14,28,.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.hdr-in {
+  max-width: 640px; margin: 0 auto;
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.brand-logo {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0f2b22, #06121f);
+  border: 1px solid rgba(16,185,129,.45);
+  display: grid; place-items: center;
+  font-size: 17px;
+}
+.brand-t { min-width: 0; }
+.brand-t b .sm { display: none; }
+.brand-t b { display: block; font-size: 14px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-t span { display: block; font-size: 10px; color: var(--muted); line-height: 1.3; }
+.hdr-chips { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.chip {
+  font-size: 10px; font-weight: 800;
+  padding: 5px 8px; border-radius: 999px;
+  background: var(--panel2); border: 1px solid var(--line);
+  color: var(--muted); white-space: nowrap;
+}
+.chip.em { color: #6ee7b7; border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); }
+.chip.am { color: var(--amber); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+.back {
+  font-size: 11px; font-weight: 800; text-decoration: none;
+  color: var(--muted); border: 1px solid var(--line);
+  padding: 6px 9px; border-radius: 10px; white-space: nowrap;
+}
+.back:hover { color: var(--txt); border-color: var(--em); }
+
+/* ---------- التبويبات ---------- */
+.tabs {
+  max-width: 640px; margin: 0 auto; padding: 10px 12px 0;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 0 0 auto; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel);
+  color: var(--muted); font-size: 12px; font-weight: 800;
+  padding: 8px 12px; border-radius: 12px; min-height: 40px;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: .15s;
+}
+.tab:hover { color: var(--txt); border-color: var(--line2); }
+.tab[aria-selected="true"] { background: var(--em); border-color: var(--em); color: #04170f; }
+.tab .lock { font-size: 10px; }
+
+main { max-width: 640px; margin: 0 auto; padding: 12px; }
+
+/* ---------- الكروت ---------- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.card h2 { margin: 0 0 4px; font-size: 15px; }
+.card p.sub { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+/* ---------- أزرار ---------- */
+.btn {
+  cursor: pointer; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--txt);
+  font-size: 13px; font-weight: 800; padding: 10px 14px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  transition: .15s;
+}
+.btn:hover { border-color: var(--em); }
+.btn.primary { background: var(--em); border-color: var(--em); color: #04170f; }
+.btn.primary:hover { background: #34d399; }
+.btn.ghost { background: transparent; }
+.btn.amber { background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.4); color: var(--amber); }
+.btn.rose { background: rgba(251,113,133,.12); border-color: rgba(251,113,133,.4); color: var(--rose); }
+.btn.sm { font-size: 11.5px; padding: 7px 10px; min-height: 36px; border-radius: 10px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- اختيار الجهاز والوضع ---------- */
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pick button {
+  cursor: pointer; text-align: right;
+  background: var(--panel2); border: 1.5px solid var(--line);
+  border-radius: 14px; padding: 10px 12px; color: var(--txt);
+  display: flex; flex-direction: column; gap: 2px; min-height: 66px;
+  transition: .15s;
+}
+.pick button:hover { border-color: var(--line2); }
+.pick button[aria-pressed="true"] { border-color: var(--em); background: var(--em-dim); }
+.pick .n { font-size: 13px; font-weight: 800; }
+.pick .d { font-size: 10px; color: var(--muted); }
+.pick button[aria-pressed="true"] .d { color: #6ee7b7; }
+
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.modes button {
+  cursor: pointer; background: var(--panel2); border: 1px solid var(--line);
+  color: var(--muted); border-radius: 12px; padding: 8px 4px; min-height: 52px;
+  font-size: 11px; font-weight: 800; line-height: 1.25;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.modes button[aria-pressed="true"] { border-color: var(--em); background: var(--em-dim); color: #6ee7b7; }
+.modes button:disabled { opacity: .45; }
+.modes .ic { font-size: 15px; }
+
+/* ---------- شاشة الجهاز ---------- */
+.lcd {
+  background: var(--lcd);
+  border: 1.5px solid rgba(16,185,129,.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 24px rgba(16,185,129,.09);
+  direction: rtl;
+}
+.lcd-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: var(--lcd-dim); font-weight: 800;
+  margin-bottom: 8px; gap: 8px;
+}
+.lcd-top .mode { color: var(--lcd-txt); }
+.lcd-prompt {
+  font-size: 12.5px; line-height: 1.65; color: #a7f3d0;
+  min-height: 42px; margin-bottom: 8px;
+  padding: 7px 9px; border-radius: 8px;
+  background: rgba(16,185,129,.07);
+  border-right: 3px solid rgba(16,185,129,.5);
+}
+.lcd-prompt.ok { background: rgba(16,185,129,.16); border-right-color: var(--em); color: #d1fae5; }
+.lcd-prompt.bad { background: rgba(251,113,133,.13); border-right-color: var(--rose); color: #fecdd3; }
+.lcd-prompt.warn { background: rgba(251,191,36,.1); border-right-color: var(--amber); color: #fde68a; }
+
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ro {
+  display: flex; flex-direction: column; gap: 0;
+  padding: 3px 7px; border-radius: 7px;
+  background: rgba(16,185,129,.055);
+  border: 1px solid rgba(16,185,129,.12);
+  min-width: 0;
+}
+.ro span:first-child { color: var(--lcd-dim); font-weight: 800; font-size: 9.5px; letter-spacing: .4px; }
+.ro span:last-child {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--lcd-txt); font-size: 14px; font-weight: 700;
+  direction: ltr; unicode-bidi: isolate; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ro.hi span:last-child { color: #fff; }
+
+.entry {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 8px; padding: 8px 10px;
+  border-radius: 8px; background: rgba(16,185,129,.1);
+  border: 1px solid rgba(16,185,129,.35);
+}
+.entry .lbl { font-size: 11px; color: #a7f3d0; font-weight: 800; }
+.entry .val {
+  flex: 1; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 19px; font-weight: 800; color: #fff;
+  direction: ltr; unicode-bidi: isolate; letter-spacing: .5px;
+  min-height: 24px;
+}
+.entry .cur { color: var(--em); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- الكيبورد ---------- */
+.kpad { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.k {
+  cursor: pointer; border-radius: 12px;
+  border: 1px solid #2b3f5c;
+  background: linear-gradient(180deg, #16273f, #101d30);
+  color: #e8f0fb;
+  font-size: 19px; font-weight: 800;
+  min-height: 56px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; line-height: 1;
+  transition: transform .06s, background .12s, border-color .12s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.k:active { transform: scale(.96); background: #1d3350; }
+.k small { font-size: 8.5px; font-weight: 700; color: #7f9ec2; letter-spacing: .2px; }
+.k.fn { background: linear-gradient(180deg, #10322a, #0b211b); border-color: #1f6b52; color: #a7f3d0; font-size: 13px; }
+.k.fn small { color: #4f9d81; }
+.k.fn.on { background: var(--em); color: #04170f; border-color: var(--em); }
+.k.fn.on small { color: #04170f; }
+.k.ent { background: linear-gradient(180deg, #14532d, #0c3520); border-color: #22c55e; color: #bbf7d0; font-size: 14px; }
+.k.esc { background: linear-gradient(180deg, #3f1d26, #2a1219); border-color: #7f2c3d; color: #fecdd3; font-size: 14px; }
+.k.wide { grid-column: span 2; }
+.k:disabled { opacity: .4; }
+
+/* ---------- قائمة الموديولات ---------- */
+.mlist { display: flex; flex-direction: column; gap: 6px; }
+.mitem {
+  cursor: pointer; text-align: right; width: 100%;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 9px 11px; color: var(--txt);
+  display: flex; align-items: center; gap: 9px; min-height: 46px;
+}
+.mitem:hover { border-color: var(--line2); }
+.mitem[aria-current="true"] { border-color: var(--em); background: var(--em-dim); }
+.mitem .idx {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 8px;
+  background: #0a1a2c; border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--muted);
+}
+.mitem.done .idx { background: rgba(16,185,129,.2); border-color: rgba(16,185,129,.5); color: #6ee7b7; }
+.mitem .tx { flex: 1; min-width: 0; }
+.mitem .tx b { display: block; font-size: 12.5px; font-weight: 800; }
+.mitem .tx span { display: block; font-size: 10px; color: var(--muted); }
+.mitem .xp { font-size: 10px; color: var(--amber); font-weight: 800; }
+.mitem.locked { opacity: .5; }
+
+/* ---------- جدول الفروق ---------- */
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.tbl {
+  width: 100%; border-collapse: collapse; font-size: 11px;
+  min-width: 420px;
+}
+table.tbl th, table.tbl td {
+  padding: 6px 5px; text-align: center; border-bottom: 1px solid rgba(30,58,95,.6);
+  white-space: nowrap;
+}
+table.tbl th { color: var(--muted); font-size: 10px; font-weight: 800; background: #0a1526; }
+table.tbl td.n { font-family: ui-monospace, Menlo, monospace; direction: ltr; font-size: 11.5px; }
+table.tbl td.bad { color: #fda4af; font-weight: 800; }
+table.tbl td.good { color: #6ee7b7; }
+table.tbl tr.total td { border-top: 1.5px solid var(--line); font-weight: 800; background: #0a1526; }
+table.tbl.res { min-width: 0; width: 100%; }
+table.tbl.res th, table.tbl.res td { padding: 6px 2px; font-size: 10.5px; }
+table.tbl.res td.n { font-size: 11px; }
+table.tbl.raw { font-size: 10px; }
+table.tbl.raw td.n { font-size: 10.5px; }
+
+/* ---------- قراءات الرصد ---------- */
+.shot {
+  display: grid; grid-template-columns: 32px 1fr 1fr; gap: 2px 8px;
+  align-items: center;
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 7px 9px;
+}
+.shot-id {
+  grid-row: span 3; align-self: center;
+  font-size: 11px; font-weight: 800; color: #6ee7b7;
+  background: rgba(16,185,129,.12); border-radius: 7px;
+  text-align: center; padding: 5px 0;
+}
+.sv { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; }
+.sv b { color: #64748b; font-size: 9px; font-weight: 800; }
+.sv .num { color: #e2e8f0; font-size: 10.5px; white-space: nowrap; }
+
+/* ---------- التشخيص ---------- */
+.verdict { border-radius: 14px; padding: 12px; margin-top: 10px; border: 1.5px solid; }
+.verdict.good { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.5); }
+.verdict.bad { background: rgba(251,113,133,.09); border-color: rgba(251,113,133,.45); }
+.verdict.warn { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.4); }
+.verdict h3 { margin: 0 0 6px; font-size: 14px; }
+.verdict ul { margin: 6px 0 0; padding: 0 16px 0 0; }
+.verdict li { font-size: 11.5px; line-height: 1.75; color: #cbd5e1; margin-bottom: 3px; }
+
+.opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.opt {
+  cursor: pointer; text-align: right; width: 100%;
+  background: var(--panel2); border: 1.5px solid var(--line);
+  border-radius: 12px; padding: 11px 12px; color: var(--txt);
+  font-size: 12.5px; font-weight: 700; min-height: 46px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.opt:hover { border-color: var(--line2); }
+.opt.right { border-color: var(--em); background: var(--em-dim); color: #d1fae5; }
+.opt.wrong { border-color: var(--rose); background: rgba(251,113,133,.12); color: #fecdd3; }
+.opt:disabled { cursor: default; }
+.opt .tick { font-size: 14px; }
+
+/* ---------- شريط التقدم ---------- */
+.bar { height: 8px; border-radius: 999px; background: #0a1a2c; overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--em2), #34d399); border-radius: 999px; transition: width .35s; }
+.stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stat div { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 6px; }
+.stat b { display: block; font-size: 17px; color: var(--em); }
+.stat span { font-size: 10px; color: var(--muted); }
+
+/* ---------- المسطرة (شعيرة الميزان) ---------- */
+.staff-wrap {
+  display: flex; gap: 6px; justify-content: center;
+  padding: 10px 10px 12px; background: #0a1526; border-radius: 12px;
+  border: 1px solid var(--line); margin-top: 10px;
+}
+.staff-gutter { position: relative; width: 34px; flex: 0 0 auto; }
+.staff-gutter .lbl {
+  position: absolute; right: 0; font-size: 11px; font-weight: 800; color: #cbd5e1;
+  font-family: ui-monospace, monospace; direction: ltr; line-height: 1;
+}
+.staff-gutter .gl { position: absolute; left: 0; right: 0; height: 2px; background: #ef4444; }
+.staff { position: relative; width: 104px; height: 260px; flex: 0 0 auto; background: #e8edf3; border-radius: 3px; overflow: hidden; }
+.staff .seg { position: absolute; right: 0; left: 0; }
+.staff .lbl {
+  position: absolute; left: 2px; font-size: 11px; font-weight: 800; color: #0b1220;
+  font-family: ui-monospace, monospace; direction: ltr;
+  background: rgba(255,255,255,.9); padding: 0 3px; border-radius: 2px; line-height: 1.25;
+}
+.staff .cross { position: absolute; left: -6px; right: -6px; height: 2px; background: #ef4444; z-index: 3; }
+.staff .cross::after {
+  content: ""; position: absolute; left: 50%; top: -3px; width: 8px; height: 8px;
+  border-radius: 50%; background: #ef4444; transform: translateX(-50%);
+}
+
+/* ---------- إشعار ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+  background: #0f2b22; border: 1px solid rgba(16,185,129,.6); color: #d1fae5;
+  padding: 10px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 800;
+  opacity: 0; pointer-events: none; transition: .25s; z-index: 90;
+  max-width: calc(100vw - 32px); text-align: center;
+}
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.bad { background: #2a1219; border-color: rgba(251,113,133,.6); color: #fecdd3; }
+
+.hide { display: none !important; }
+.muted { color: var(--muted); }
+.tiny { font-size: 10.5px; line-height: 1.7; color: var(--muted); }
+.hr { height: 1px; background: var(--line); margin: 12px 0; border: 0; }
+
+@media (max-width: 400px) {
+  .brand-t b .lg { display: none; }
+  .brand-t b .sm { display: inline; }
+}
+@media (max-width: 470px) {
+  .hdr-chips .chip:last-child { display: none; }
+  .brand-t b { font-size: 12.5px; }
+  .brand-t span { font-size: 9px; }
+  .brand-logo { width: 32px; height: 32px; font-size: 15px; }
+  .back { padding: 6px 7px; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .k { font-size: 17px; min-height: 52px; }
+  .k.fn { font-size: 11.5px; }
+  .modes button { font-size: 10px; }
+  main { padding: 10px 8px; }
+  .card { padding: 12px 10px; }
+}
+@media (min-width: 700px) {
+  .kpad { grid-template-columns: repeat(4, 1fr); }
+}
+
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="brand">
+      <div class="brand-logo">📡</div>
+      <div class="brand-t">
+        <b><span class="lg">معمل الأجهزة المساحية</span><span class="sm">معمل الأجهزة</span></b>
+        <span>ME Surveying · توتال ستيشن وميزان</span>
+      </div>
+    </div>
+    <div class="hdr-chips" id="chips"></div>
+    <a class="back" href="index.html" title="رجوع للمنصة">↩ المنصة</a>
+  </div>
+</header>
+
+<div class="tabs" id="tabs" role="tablist"></div>
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ME Surveying · معمل الأجهزة المساحية
+   محرك الحسابات والأخطاء — نقي، من غير أي DOM، عشان يتختبر لوحده.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI, AS = 1 / 3600;
+
+  /* ---------- أدوات صغيرة ---------- */
+  function n360(a) { a = a % 360; return a < 0 ? a + 360 : a; }
+  function sgn360(a) { a = n360(a); return a > 180 ? a - 360 : a; }
+  function azim(dE, dN) { return n360(Math.atan2(dE, dN) * R2D); }
+  function roundTo(x, s) { return Math.round(x / s) * s; }
+  function mean(a) { var s = 0, i; for (i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+  function std(a) {
+    if (a.length < 2) return 0;
+    var m = mean(a), s = 0, i;
+    for (i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m);
+    return Math.sqrt(s / (a.length - 1));
+  }
+  function maxAbs(a) { var m = 0, i; for (i = 0; i < a.length; i++) if (Math.abs(a[i]) > m) m = Math.abs(a[i]); return m; }
+  function rng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function lerp(t, a, b) { return a + (b - a) * t; }
+
+  /* ---------- الهندسة المساحية ---------- */
+  var GEO = {
+    hd: function (sd, za) { return sd * Math.sin(za * D2R); },
+    vd: function (sd, za) { return sd * Math.cos(za * D2R); },
+    za: function (hd, vd) { return Math.atan2(hd, vd) * R2D; },
+    sd: function (hd, vd) { return Math.sqrt(hd * hd + vd * vd); },
+    azim: azim,
+    /* قراءات الجهاز -> إحداثيات النقطة (المعادلات اللي بيعملها التوتال ستيشن) */
+    point: function (o) {
+      var hd = o.sd * Math.sin(o.za * D2R);
+      var vd = o.sd * Math.cos(o.za * D2R);
+      return {
+        hd: hd, vd: vd,
+        e: o.e0 + hd * Math.sin(o.ha * D2R),
+        n: o.n0 + hd * Math.cos(o.ha * D2R),
+        z: o.z0 + o.hi + vd - o.ht
+      };
+    },
+    /* متوسط الوجهين: بيلغي خطأ التوازي (الأفقي) ويفصل خطأ المؤشر (الرأسي) */
+    faceMean: function (ha1, za1, ha2, za2) {
+      var d = sgn360(ha2 - ha1 - 180);      /* = −2c/sin ZA */
+      return {
+        ha: n360(ha1 + d / 2),
+        za: (za1 + za2) / 2,
+        twoC: d,
+        index: (za1 + za2 - 360) / 2
+      };
+    }
+  };
+
+  /* ---------- كتالوج الأخطاء ---------- */
+  var FAULTS = {
+    none: {
+      ar: 'مفيش خطأ', short: 'سليم',
+      fix: 'القراءات متسقة والفروق في حدود دقة الجهاز. كمّل رصدك.',
+      check: 'كل الفروق أقل من 5 مم، وفحص الرصد الخلفي مطابق.'
+    },
+    hi: {
+      ar: 'ارتفاع الجهاز (HI) غلط', short: 'HI',
+      fix: 'قِس ارتفاع الجهاز بشريط من علامة المحطة لحد مركز التلسكوب، وأعد إدخال HI، وبعدها أعد رصد النقاط. الخطأ ثابت في كل نقطة من نفس الوقفة، ومش بيبان في المسافات الأفقية.',
+      check: 'فرق Z ثابت في كل النقاط، ونفس الفرق ظاهر في الرصد الخلفي كمان، والمسافات الأفقية سليمة.'
+    },
+    ht: {
+      ar: 'ارتفاع العاكس (HT) غلط', short: 'HT',
+      fix: 'قِس ارتفاع العاكس من النقطة الأرضية لحد مركز العاكس، وأعد إدخاله، وأعد رصد النقطة. لو النقط بارتفاعات عاكس مختلفة، الغلط بيبان في نقطة واحدة بس.',
+      check: 'فرق Z ثابت في النقاط المرصودة، لكن الرصد الخلفي سليم — يعني الغلط في ارتفاع العاكس مش في الجهاز.'
+    },
+    station: {
+      ar: 'إحداثيات المحطة غلط', short: 'STN',
+      fix: 'راجع E و N بتوع المحطة من ورقة الرصد، وصحّحهم، وأعد ضبط الرصد الخلفي. الإزاحة ثابتة في كل النقاط وشكل النقط بالنسبة لبعضه سليم، فالمشكلة في موضع المحطة نفسه.',
+      check: 'إزاحة ثابتة بالمتر في كل النقاط، ومسافة الرصد الخلفي المقيسة بعيدة عن المحسوبة.'
+    },
+    backsight: {
+      ar: 'سمت الرصد الخلفي غلط', short: 'BS',
+      fix: 'أعد ضبط HA على سمت النقطة الخلفية الصحيح. الخطأ هنا دوران: النقط بتلف حول المحطة، والمسافات من المحطة سليمة، والخطأ بيكبر مع البعد.',
+      check: 'كل النقط ملفوفة بنفس الزاوية حوالين المحطة، والمسافة الأفقية لكل نقطة صح.'
+    },
+    centring: {
+      ar: 'تمركز الجهاز فوق النقطة (مم)', short: 'CENT',
+      fix: 'أعد التمركز بالشاقول الضوئي على نقطة المحطة. لاحظ إن الإزاحة دي مش بتبان في إحداثيات النقط المرصودة، لأن الجهاز بيقيس من مكانه هو — بتبان في مسافة الرصد الخلفي وفي أي شغل هيتبني على موضع المحطة.',
+      check: 'إحداثيات النقط قريبة جدًا من الصح، لكن مسافة الرصد الخلفي مختلفة عن المحسوبة بفرق مليمترات.'
+    },
+    tilt: {
+      ar: 'ميل المحور الرأسي (ثانية قوسية)', short: 'TILT',
+      fix: 'أعد تسوية الجهاز بالفقاعة قبل الرصد، وافحص الفقاعة كل شوية. أثر الميل بيتغير مع اتجاه الرصد، فبيطلع فرق Z موجب في اتجاه وسالب في الاتجاه المقابل.',
+      check: 'فرق Z مش ثابت: موجب في اتجاه وسالب في الاتجاه المقابل، ومتوسطه قريب من الصفر، ومجموع ZA في الوجهين = 360°.'
+    },
+    coll: {
+      ar: 'خطأ توازي الشعيرة (collimation)', short: 'COLL',
+      fix: 'ارصد بالوجهين وخد متوسط الزاوية الأفقية — المتوسط بيلغي الخطأ. لو محتاج دقة عالية، الجهاز لازم يتضبط في الصيانة.',
+      check: 'دوران ثابت في النقط، ومتوسط الوجهين رجّع الزاوية الأفقية الصح، ومجموع ZA في الوجهين = 360°.'
+    },
+    vidx: {
+      ar: 'خطأ مؤشر الدائرة الرأسية (index)', short: 'VIDX',
+      fix: 'ارصد بالوجهين: مجموع ZA في الوجهين لازم يطلع 360°، والمتوسط بيلغي خطأ المؤشر.',
+      check: 'فرق Z بيكبر مع المسافة وبنفس الإشارة في كل النقط، ومجموع ZA في الوجهين مش 360° (الفرق = ضعف خطأ المؤشر).'
+    },
+    prism: {
+      ar: 'ثابت العاكس (prism constant) غلط', short: 'PRISM',
+      fix: 'ظبط ثابت العاكس في إعدادات الجهاز على قيمة العاكس اللي بتستخدمه (عادة 0 أو −30 مم). الخطأ شعاعي: المسافة كلها بقت أطول أو أقصر بنفس المقدار.',
+      check: 'المسافة الأفقية زادت أو قلت بنفس المقدار في كل نقطة (بعد قسمة الخطأ على sin ZA)، والخطأ في اتجاه الشعاع من المحطة، مش دوران.'
+    }
+  };
+
+  /* ---------- بناء سيناريو ---------- */
+  var TARGET_NAMES = ['P1', 'P2', 'P3', 'P4'];
+  var BS_HT = 1.5;   /* ارتفاع عاكس الرصد الخلفي — معروف ومظبوط دايمًا */
+
+  function buildScenario(opts) {
+    opts = opts || {};
+    var kind = opts.fault || 'none';
+    var r = rng(opts.seed || 7);
+
+    var st = { e: 1000 + r() * 400, n: 2000 + r() * 400, z: 50 + r() * 8 };
+    var hi = 1.45 + r() * 0.15;
+    var bsAz = 20 + r() * 320;
+    var bsDist = lerp(r(), 35, 65);
+    var bs = {
+      e: st.e + bsDist * Math.sin(bsAz * D2R),
+      n: st.n + bsDist * Math.cos(bsAz * D2R),
+      z: st.z + lerp(r(), -1.2, 1.2)
+    };
+
+    var n = opts.targets || 4;
+    var targets = [], i;
+    for (i = 0; i < n; i++) {
+      var az = bsAz + 55 + (250 / n) * i + lerp(r(), -14, 14);
+      var d = lerp(r(), 14, 55);
+      targets.push({
+        id: TARGET_NAMES[i],
+        e: st.e + d * Math.sin(az * D2R),
+        n: st.n + d * Math.cos(az * D2R),
+        z: st.z + lerp(r(), -2.5, 3.5),
+        ht: 1.5
+      });
+    }
+
+    var sc = {
+      kind: kind,
+      seed: opts.seed || 7,
+      stationTrue: { e: st.e, n: st.n, z: st.z, hi: hi },
+      stationUsed: { e: st.e, n: st.n, z: st.z, hi: hi },
+      bsTrue: bs,
+      bsHt: BS_HT,
+      bsAzTrue: azim(bs.e - st.e, bs.n - st.n),
+      bsAzUsed: null,
+      htTrue: 1.5,
+      htUsed: 1.5,
+      targets: targets,
+      faults: { tilt: 0, tiltDir: 0, coll: 0, vidx: 0, prism: 0, centreE: 0, centreN: 0 }
+    };
+    sc.bsAzUsed = sc.bsAzTrue;
+
+    /* حقن الخطأ */
+    if (kind === 'hi') {
+      sc.stationUsed.hi = hi + (r() < 0.5 ? -1 : 1) * lerp(r(), 0.012, 0.045);
+    } else if (kind === 'ht') {
+      sc.htUsed = sc.htTrue + (r() < 0.5 ? -1 : 1) * lerp(r(), 0.010, 0.040);
+    } else if (kind === 'station') {
+      var ang = r() * 2 * Math.PI, mag = lerp(r(), 0.15, 0.9);
+      sc.stationUsed.e = st.e + mag * Math.cos(ang);
+      sc.stationUsed.n = st.n + mag * Math.sin(ang);
+    } else if (kind === 'backsight') {
+      sc.bsAzUsed = n360(sc.bsAzTrue + (r() < 0.5 ? -1 : 1) * lerp(r(), 0.15, 0.9));
+    } else if (kind === 'centring') {
+      /* إزاحة باتجاه قريب من خط الرصد الخلفي عشان تبان في فحصه */
+      var a2 = (sc.bsAzTrue + lerp(r(), -50, 50)) * D2R;
+      var m2 = lerp(r(), 0.015, 0.030);
+      sc.faults.centreE = m2 * Math.sin(a2);
+      sc.faults.centreN = m2 * Math.cos(a2);
+    } else if (kind === 'tilt') {
+      sc.faults.tilt = (r() < 0.5 ? -1 : 1) * lerp(r(), 60, 150);
+      sc.faults.tiltDir = r() * 360;
+    } else if (kind === 'coll') {
+      sc.faults.coll = (r() < 0.5 ? -1 : 1) * lerp(r(), 40, 90);
+    } else if (kind === 'vidx') {
+      sc.faults.vidx = (r() < 0.5 ? -1 : 1) * lerp(r(), 30, 70);
+    } else if (kind === 'prism') {
+      sc.faults.prism = (r() < 0.5 ? -1 : 1) * lerp(r(), 0.015, 0.045);
+    }
+    return sc;
+  }
+
+  /* موضع الجهاز الفعلي (المحطة + إزاحة التمركز) */
+  function instPos(sc) {
+    return {
+      e: sc.stationTrue.e + sc.faults.centreE,
+      n: sc.stationTrue.n + sc.faults.centreN,
+      z: sc.stationTrue.z
+    };
+  }
+
+  function bsAzActual(sc) {
+    var p = instPos(sc);
+    return azim(sc.bsTrue.e - p.e, sc.bsTrue.n - p.n);
+  }
+
+  /* القراءة اللي الجهاز بيعرضها لنقطة معينة */
+  function readingFor(sc, tgt, face) {
+    var p = instPos(sc);
+    var dE = tgt.e - p.e, dN = tgt.n - p.n;
+    var HD = Math.sqrt(dE * dE + dN * dN);
+    var ht = (tgt.ht == null ? sc.htTrue : tgt.ht);
+    var VD = (tgt.z + ht) - (p.z + sc.stationTrue.hi);
+    var SDt = Math.sqrt(HD * HD + VD * VD);
+    var ZAt = Math.atan2(HD, VD) * R2D;
+    var Azt = azim(dE, dN);
+
+    var o = sc.bsAzUsed - bsAzActual(sc);
+    var HA = n360(Azt - o);
+
+    var tiltTerm = sc.faults.tilt * Math.cos((HA - sc.faults.tiltDir) * D2R);
+    var za1 = ZAt + (sc.faults.vidx + tiltTerm) * AS;
+    var ha1 = n360(HA + (sc.faults.coll / Math.max(0.25, Math.sin(za1 * D2R))) * AS);
+    var sd1 = SDt + sc.faults.prism;
+
+    if (face === 2) {
+      var HA2 = n360(HA + 180);
+      var tilt2 = sc.faults.tilt * Math.cos((HA2 - sc.faults.tiltDir) * D2R);
+      var za2 = 360 - ZAt + (sc.faults.vidx + tilt2) * AS;
+      var ha2 = n360(HA2 - (sc.faults.coll / Math.max(0.25, Math.abs(Math.sin(za2 * D2R)))) * AS);
+      return { face: 2, ha: roundTo(ha2, 5 * AS), za: roundTo(za2, 5 * AS), sd: roundTo(sd1, 0.001) };
+    }
+    return { face: 1, ha: roundTo(ha1, 5 * AS), za: roundTo(za1, 5 * AS), sd: roundTo(sd1, 0.001) };
+  }
+
+  /* إحداثيات النقطة زي ما الطالب هيحسبها من القراءة */
+  function computePoint(sc, reading) {
+    var hd = reading.sd * Math.sin(reading.za * D2R);
+    var vd = reading.sd * Math.cos(reading.za * D2R);
+    return {
+      hd: hd, vd: vd,
+      e: sc.stationUsed.e + hd * Math.sin(reading.ha * D2R),
+      n: sc.stationUsed.n + hd * Math.cos(reading.ha * D2R),
+      z: sc.stationUsed.z + sc.stationUsed.hi + vd - sc.htUsed
+    };
+  }
+
+  /* ---------- جدول الفروق ---------- */
+  function residualTable(sc) {
+    var rows = [];
+    sc.targets.forEach(function (t) {
+      var rd = readingFor(sc, t, 1);
+      var cp = computePoint(sc, rd);
+      var dE = cp.e - t.e, dN = cp.n - t.n, dZ = cp.z - t.z;
+      var Azt = azim(t.e - sc.stationTrue.e, t.n - sc.stationTrue.n);
+      var rad = dE * Math.sin(Azt * D2R) + dN * Math.cos(Azt * D2R);
+      var tan = dE * Math.cos(Azt * D2R) - dN * Math.sin(Azt * D2R);
+      rows.push({
+        id: t.id, reading: rd, computed: cp,
+        truth: { e: t.e, n: t.n, z: t.z },
+        dE: dE, dN: dN, dZ: dZ,
+        hd: cp.hd, az: Azt,
+        radial: rad, tangential: tan,
+        rot: cp.hd > 1 ? Math.atan2(tan, cp.hd) * R2D * 3600 : 0,
+        radSD: Math.sin(rd.za * D2R) > 0.2 ? rad / Math.sin(rd.za * D2R) : 0,
+        zeta: cp.hd > 1 ? dZ / cp.hd : 0,
+        za: rd.za
+      });
+    });
+    return rows;
+  }
+
+  /* فحص الرصد الخلفي: المقيس مقابل المحسوب */
+  function backsightCheck(sc) {
+    var p = instPos(sc);
+    var rd = readingFor(sc, { e: sc.bsTrue.e, n: sc.bsTrue.n, z: sc.bsTrue.z, ht: sc.bsHt }, 1);
+    var hdM = rd.sd * Math.sin(rd.za * D2R);
+    var vdM = rd.sd * Math.cos(rd.za * D2R);
+
+    var dEc = sc.bsTrue.e - sc.stationUsed.e, dNc = sc.bsTrue.n - sc.stationUsed.n;
+    var hdC = Math.sqrt(dEc * dEc + dNc * dNc);
+    var vdC = sc.bsTrue.z - (sc.stationUsed.z + sc.stationUsed.hi) + sc.bsHt;
+    var sdC = Math.sqrt(hdC * hdC + vdC * vdC);
+    var azC = azim(dEc, dNc);
+    var zComp = sc.stationUsed.z + sc.stationUsed.hi + vdM - sc.bsHt;
+
+    return {
+      reading: rd,
+      hdMeasured: hdM, hdComputed: hdC, dHD: hdM - hdC,
+      sdMeasured: rd.sd, sdComputed: sdC, dSD: rd.sd - sdC,
+      azSet: sc.bsAzUsed, azComputed: azC, dAz: sgn360(sc.bsAzUsed - azC),
+      zMeasured: zComp, zComputed: sc.bsTrue.z, dZ: zComp - sc.bsTrue.z
+    };
+  }
+
+  /* ---------- المحلل ---------- */
+  /* opts.faces = [{id, f1:{ha,za}, f2:{ha,za}}] — اختياري: نتيجة الرصد بالوجهين */
+  function diagnose(sc, opts) {
+    opts = opts || {};
+    var rows = residualTable(sc);
+    var bs = backsightCheck(sc);
+    var dE = rows.map(function (r) { return r.dE; });
+    var dN = rows.map(function (r) { return r.dN; });
+    var dZ = rows.map(function (r) { return r.dZ; });
+    var zeta = rows.map(function (r) { return r.zeta; });
+    var rot = rows.map(function (r) { return r.rot; });
+    var radSD = rows.map(function (r) { return r.radSD; });
+
+    var shift = Math.sqrt(mean(dE) * mean(dE) + mean(dN) * mean(dN));
+    var shiftStd = Math.max(std(dE), std(dN));
+    var zMean = mean(dZ), zStd = std(dZ);
+    var rotMean = mean(rot), rotStd = std(rot);
+    var radMean = mean(radSD), radStd = std(radSD);
+    var zetaMean = mean(zeta), zetaStd = std(zeta);
+
+    var out = { rows: rows, bs: bs, features: {}, evidence: [], alternatives: [], faceInfo: null };
+
+    function pick(id, conf, est) {
+      out.cause = id; out.confidence = conf; out.estimate = est || null;
+      return out;
+    }
+
+    /* نتيجة الرصد بالوجهين لو موجودة */
+    var faces = opts.faces || [];
+    if (faces.length) {
+      var f = faces[0];
+      var fm = GEO.faceMean(f.f1.ha, f.f1.za, f.f2.ha, f.f2.za);
+      var row = null, k;
+      for (k = 0; k < rows.length; k++) if (rows[k].id === f.id) row = rows[k];
+      var dHa = row ? sgn360(fm.ha - row.reading.ha) * 3600 : 0;
+      out.faceInfo = {
+        id: f.id, haMean: fm.ha, haFace1: f.f1.ha,
+        dHa: dHa, index: fm.index * 3600,
+        za1: f.f1.za, za2: f.f2.za, sumZA: f.f1.za + f.f2.za
+      };
+    }
+
+    var NOISE = 0.005;       /* 5 مم */
+    var ROT_MIN = 6;         /* ثانية قوسية */
+    var ZETA_MIN = 3.0e-5;   /* ≈ 6 ثانية قوسية */
+
+    /* 0) سليم */
+    if (maxAbs(dE) < NOISE && maxAbs(dN) < NOISE && maxAbs(dZ) < NOISE &&
+        Math.abs(bs.dHD) < 0.008 && Math.abs(bs.dAz) < 25) {
+      out.evidence.push('أكبر فرق في E أو N أو Z أقل من 5 مم.');
+      out.evidence.push('فحص الرصد الخلفي: فرق المسافة ' + (bs.dHD * 1000).toFixed(1) + ' مم، وفرق السمت ' + bs.dAz.toFixed(1) + '″.');
+      return pick('none', 'high');
+    }
+
+    /* 1) فرق Z ثابت + إزاحة أفقية مهملة = خطأ ارتفاع */
+    var heightConst = Math.abs(zMean) > NOISE &&
+                      zStd < Math.max(0.0012, Math.abs(zMean) * 0.18) &&
+                      maxAbs(dE) < NOISE * 2 && maxAbs(dN) < NOISE * 2;
+    /* لو الطالب رصد بالوجهين ومجموع ZA مش 360، يبقى خطأ مؤشر مش خطأ ارتفاع */
+    if (heightConst && out.faceInfo && Math.abs(out.faceInfo.index) > 6) {
+      out.evidence.push('فرق Z ثابت تقريبًا (' + (zMean * 1000).toFixed(1) + ' مم)، بس الوجهين بيقولوا حاجة تانية:');
+      out.evidence.push('مجموع ZA = ' + out.faceInfo.sumZA.toFixed(4) + '° بدل 360°، وخطأ المؤشر = ' + out.faceInfo.index.toFixed(0) + '″.');
+      out.evidence.push('خطأ المؤشر بيدّي فرق Z بيكبر مع المسافة، ولو المسافات متقاربة بيبان كأنه فرق ثابت.');
+      return pick('vidx', 'high', { arcsec: out.faceInfo.index });
+    }
+    if (heightConst) {
+      out.evidence.push('فرق Z ثابت في كل النقاط: ' + (zMean * 1000).toFixed(1) + ' مم، والمسافات الأفقية سليمة.');
+      if (Math.abs(bs.dZ - zMean) < 0.006) {
+        out.evidence.push('نفس الفرق ظاهر في الرصد الخلفي (' + (bs.dZ * 1000).toFixed(1) + ' مم)، يعني الغلط في وقفة الجهاز نفسه مش في العاكس.');
+        if (!out.faceInfo) out.alternatives.push('vidx');
+        return pick('hi', 'high', { mm: zMean * 1000 });
+      }
+      out.evidence.push('الرصد الخلفي مش متأثر (' + (bs.dZ * 1000).toFixed(1) + ' مم)، يعني الغلط في ارتفاع العاكس المستخدم في النقط.');
+      if (!out.faceInfo) out.alternatives.push('vidx');
+      return pick('ht', 'high', { mm: -zMean * 1000 });
+    }
+
+    /* 2) إزاحة كبيرة ثابتة = إحداثيات المحطة */
+    var horizMax = Math.max(maxAbs(dE), maxAbs(dN));
+    if (maxAbs(dZ) < 0.015 && (shift > 0.05 || Math.abs(bs.dHD) > 0.05) &&
+        shiftStd < Math.max(0.02, shift * 0.45)) {
+      out.evidence.push('كل النقاط متزحزحة بنفس المتجه: ' + (mean(dE) * 1000).toFixed(0) + ' مم في E و' + (mean(dN) * 1000).toFixed(0) + ' مم في N.');
+      out.evidence.push('المسافة بين النقاط وبعضها سليمة، فالشكل الهندسي مش متأثر.');
+      out.evidence.push('فحص الرصد الخلفي: فرق المسافة ' + (bs.dHD * 1000).toFixed(0) + ' مم — كبير جدًا على تمركز.');
+      return pick('station', 'high', { de: mean(dE), dn: mean(dN) });
+    }
+
+    /* 3) خطأ شعاعي = ثابت العاكس */
+    if (Math.abs(radMean) > 0.008 && radStd < Math.abs(radMean) * 0.4) {
+      out.evidence.push('المسافة الأفقية زادت/قلت بنفس المقدار في كل نقطة: ' + (radMean * 1000).toFixed(1) + ' مم (بعد قسمة الفرق على sin ZA).');
+      out.evidence.push('الخطأ في اتجاه الشعاع نفسه من المحطة، مش دوران — يعني المسافة المقيسة نفسها غلط.');
+      return pick('prism', 'high', { mm: radMean * 1000 });
+    }
+
+    /* 4) إزاحة صغيرة (مم) + فحص رصد خلفي مش مطابق = تمركز */
+    if (maxAbs(dZ) < 0.015 && horizMax > NOISE && horizMax < 0.07 &&
+        Math.abs(rotMean) < Math.max(ROT_MIN, rotStd) && Math.abs(bs.dHD) > 0.004) {
+      out.evidence.push('الفروق الأفقية في حدود المليمترات (' + (horizMax * 1000).toFixed(0) + ' مم كحد أقصى) ومفيش دوران.');
+      out.evidence.push('لكن فحص الرصد الخلفي: فرق المسافة ' + (bs.dHD * 1000).toFixed(1) + ' مم' + (Math.abs(bs.dAz) > 8 ? ' وفرق السمت ' + bs.dAz.toFixed(1) + '″' : '') + '.');
+      out.evidence.push('دي بصمة تمركز غير دقيق: الجهاز واقف جنب النقطة مش عليها، فكل نقطة بتتقاس من موضع مختلف شوية.');
+      return pick('centring', 'high', { mm: Math.abs(bs.dHD) * 1000 });
+    }
+
+    /* 4) دوران = سمت الرصد الخلفي أو توازي الشعيرة */
+    if (Math.abs(rotMean) > ROT_MIN && rotStd < Math.abs(rotMean) * 0.6) {
+      out.evidence.push('كل النقاط ملفوفة حوالين المحطة بنفس الزاوية تقريبًا: ' + rotMean.toFixed(0) + '″.');
+      out.evidence.push('المسافات الأفقية من المحطة سليمة، والخطأ بيكبر مع البعد (دوران مش إزاحة).');
+      if (out.faceInfo) {
+        var fi = out.faceInfo;
+        if (Math.abs(fi.dHa) > 6) {
+          out.evidence.push('الوجهين: الزاوية الأفقية اتغيرت ' + fi.dHa.toFixed(0) + '″ لما خدنا متوسط الوجهين، ومجموع ZA = ' + fi.sumZA.toFixed(4) + '° (يعني المؤشر سليم).');
+          out.evidence.push('ده معناه إن الغلط في الجهاز نفسه (توازي الشعيرة) مش في ضبط الرصد الخلفي.');
+          return pick('coll', 'high', { arcsec: mean(rows.map(function (r) { return r.rot * Math.sin(r.za * D2R); })) });
+        }
+        out.evidence.push('الوجهين: متوسط الزاوية الأفقية مطابق للوجه الأول، ومجموع ZA = 360° — يعني الجهاز سليم والدوران جاي من ضبط الرصد الخلفي.');
+        return pick('backsight', 'high', { arcsec: rotMean });
+      }
+      out.evidence.push('الدوران الثابت ليه سببين: سمت رصد خلفي غلط، أو خطأ توازي الشعيرة. الفرق بينهم بيبان بالرصد بالوجهين.');
+      out.alternatives.push('coll');
+      return pick('backsight', 'medium', { arcsec: rotMean });
+    }
+
+    /* 6) فرق Z متغير مع الاتجاه = ميل المحور الرأسي */
+    if (zetaStd > ZETA_MIN && zetaStd > Math.abs(zetaMean) * 2.0) {
+      var amp = fitTilt(rows);
+      var amplitude = amp ? amp.amplitude : zetaStd * 1.4;
+      var phase = amp ? amp.phase : 0;
+      out.evidence.push('فرق Z مش ثابت: موجب في اتجاه وسالب في الاتجاه المقابل، ومتوسطه قريب من الصفر.');
+      out.evidence.push('سعة التغير ' + (amplitude * 1e6).toFixed(0) + '″ حوالين سمت ' + phase.toFixed(0) + '°.');
+      if (out.faceInfo && Math.abs(out.faceInfo.index) < 6) {
+        out.evidence.push('الوجهين: مجموع ZA = ' + out.faceInfo.sumZA.toFixed(4) + '° — المؤشر سليم، فالميل هو السبب.');
+      }
+      out.evidence.push('دي بصمة ميل المحور الرأسي: الأثر بيتبع اتجاه الرصد.');
+      return pick('tilt', 'high', { arcsec: amplitude * 1e6, dir: phase });
+    }
+
+    /* 7) فرق Z متناسب مع المسافة = مؤشر الدائرة الرأسية */
+    if (Math.abs(zetaMean) > ZETA_MIN) {
+      out.evidence.push('فرق Z بيكبر مع المسافة وبنفس الإشارة: ' + (zetaMean * 1e6).toFixed(0) + '″ لكل نقطة.');
+      if (out.faceInfo) {
+        if (Math.abs(out.faceInfo.index) < 6) {
+          out.evidence.push('لكن الوجهين بيقولوا إن مجموع ZA = ' + out.faceInfo.sumZA.toFixed(4) + '° — يعني المؤشر سليم.');
+          out.evidence.push('لو المؤشر سليم والفرق بيكبر مع المسافة، يبقى خط النظر مايل بسبب ميل المحور الرأسي (فقاعة مش مضبوطة).');
+          return pick('tilt', 'medium', { arcsec: zetaMean * 1e6 });
+        }
+        out.evidence.push('الوجهين: مجموع ZA = ' + out.faceInfo.sumZA.toFixed(4) + '° بدل 360°، وخطأ المؤشر = ' + out.faceInfo.index.toFixed(0) + '″.');
+        return pick('vidx', 'high', { arcsec: out.faceInfo.index });
+      }
+      out.evidence.push('يعني خط النظر مايل بزاوية ثابتة عن الأفق — خطأ مؤشر. اتأكد بالوجهين (المجموع لازم يطلع 360°).');
+      out.alternatives.push('tilt');
+      return pick('vidx', 'medium', { arcsec: zetaMean * 1e6 });
+    }
+
+    /* 8) احتياطي */
+    out.evidence.push('الفروق مش بتتبع بصمة واحدة واضحة — راجع إعدادات الوقفة والقراءات.');
+    return pick('none', 'low');
+  }
+
+  /* ملاءمة موجة جيبية: zeta = a + b·cos(az) + c·sin(az) */
+  function fitTilt(rows) {
+    if (rows.length < 3) return null;
+    var n = rows.length, Sy = 0, Sc = 0, Ss = 0, Scc = 0, Sss = 0, Scs = 0, Syc = 0, Sys = 0;
+    rows.forEach(function (r) {
+      var c = Math.cos(r.az * D2R), s = Math.sin(r.az * D2R), y = r.zeta;
+      Sy += y; Sc += c; Ss += s; Scc += c * c; Sss += s * s; Scs += c * s; Syc += y * c; Sys += y * s;
+    });
+    var A11 = Scc - Sc * Sc / n, A12 = Scs - Sc * Ss / n, A22 = Sss - Ss * Ss / n;
+    var B1 = Syc - Sc * Sy / n, B2 = Sys - Ss * Sy / n;
+    var det = A11 * A22 - A12 * A12;
+    if (Math.abs(det) < 1e-12) return null;
+    var b = (B1 * A22 - B2 * A12) / det;
+    var c = (B2 * A11 - B1 * A12) / det;
+    return { amplitude: Math.sqrt(b * b + c * c), phase: n360(Math.atan2(b, c) * R2D), offset: Sy / n };
+  }
+
+  /* ---------- الميزان ---------- */
+  var LEVEL = {
+    hiMethod: function (bmElev, bs, fs) {
+      return { hi: bmElev + bs, elev: bmElev + bs - fs, rise: bs - fs };
+    },
+    riseFall: function (startElev, readings) {
+      var rows = [], cur = startElev;
+      readings.forEach(function (r, i) {
+        var rise = r.bs - r.fs;
+        cur += rise;
+        rows.push({ i: i + 1, bs: r.bs, fs: r.fs, rise: rise >= 0 ? rise : 0, fall: rise < 0 ? -rise : 0, elev: cur });
+      });
+      return {
+        rows: rows, end: cur,
+        sumBS: readings.reduce(function (a, r) { return a + r.bs; }, 0),
+        sumFS: readings.reduce(function (a, r) { return a + r.fs; }, 0)
+      };
+    },
+    twoPeg: function (o) {
+      var deltaTrue = o.a1 - o.b1;
+      var deltaApp = o.a2 - o.b2;
+      var span = o.dA2 - o.dB2;
+      var e = ((deltaApp - deltaTrue) / span) * 1000;   /* مم لكل متر */
+      return {
+        deltaTrue: deltaTrue, deltaApp: deltaApp, span: span, e: e,
+        correctedB2: o.b2 - (e * o.dB2) / 1000,
+        correctedA2: o.a2 - (e * o.dA2)
+      };
+    },
+    reading: function (trueReading, distM, e_mm_per_m) {
+      return trueReading + (e_mm_per_m * distM) / 1000;
+    }
+  };
+
+  /* ---------- الحالة والتقدم ---------- */
+  function newProgress() {
+    return { xp: 0, done: {}, lab: { solved: {}, correct: 0, wrong: 0 }, challenge: { best: 0, runs: 0 }, v: 1 };
+  }
+  function levelOf(xp) {
+    if (xp >= 1200) return { name: 'مساح ميداني', n: 4 };
+    if (xp >= 700) return { name: 'متقدم', n: 3 };
+    if (xp >= 300) return { name: 'متوسط', n: 2 };
+    return { name: 'مبتدئ', n: 1 };
+  }
+
+  root.ENG = {
+    GEO: GEO, FAULTS: FAULTS, LEVEL: LEVEL,
+    buildScenario: buildScenario, readingFor: readingFor, computePoint: computePoint,
+    residualTable: residualTable, backsightCheck: backsightCheck, diagnose: diagnose,
+    fitTilt: fitTilt, instPos: instPos, bsAzActual: bsAzActual,
+    newProgress: newProgress, levelOf: levelOf,
+    util: { n360: n360, sgn360: sgn360, azim: azim, mean: mean, std: std, maxAbs: maxAbs, rng: rng, roundTo: roundTo }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/* =====================================================================
+   معمل الأجهزة — النواة: الحالة، الحفظ، التنقل، أدوات العرض
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var ENG = window.ENG;
+  var KEY = 'me-survey-lab-v1';
+
+  var APP = window.APP = {
+    s: {
+      tab: 'lab',
+      inst: 'ts',
+      mode: 'guided',
+      moduleId: null,
+      step: 0,
+      ts: null,
+      lv: null,
+      lab: null
+    },
+    p: null,
+    toastT: null
+  };
+
+  /* ---------- الحفظ ---------- */
+  APP.load = function () {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    var p = ENG.newProgress();
+    if (raw) {
+      try {
+        var o = JSON.parse(raw);
+        if (o && o.v === 1) p = o;
+      } catch (e) {}
+    }
+    if (!p.done) p.done = {};
+    if (!p.lab) p.lab = { solved: {}, correct: 0, wrong: 0 };
+    if (!p.challenge) p.challenge = { best: 0, runs: 0 };
+    APP.p = p;
+  };
+  APP.save = function () {
+    try { localStorage.setItem(KEY, JSON.stringify(APP.p)); } catch (e) {}
+  };
+  APP.addXp = function (n) {
+    APP.p.xp = (APP.p.xp || 0) + n;
+    APP.save();
+    APP.renderHead();
+  };
+  APP.complete = function (id, xp) {
+    if (APP.p.done[id]) return;
+    APP.p.done[id] = Date.now();
+    APP.p.xp = (APP.p.xp || 0) + xp;
+    APP.save();
+    APP.renderHead();
+  };
+  APP.doneCount = function () { return Object.keys(APP.p.done).length; };
+
+  /* ---------- تنسيق أرقام ---------- */
+  APP.f = function (v, d) {
+    if (v == null || isNaN(v)) return '—';
+    return Number(v).toFixed(d == null ? 3 : d);
+  };
+  APP.fmm = function (m, d) {
+    if (m == null || isNaN(m)) return '—';
+    var v = m * 1000;
+    return (v >= 0 ? '+' : '') + v.toFixed(d == null ? 1 : d);
+  };
+  APP.dms = function (deg, sec) {
+    if (deg == null || isNaN(deg)) return '—';
+    var total = Math.round(deg * 3600);        /* ثواني قوسية كاملة */
+    var d = Math.floor(total / 3600);
+    if (d >= 360) d = 0;
+    var rem = total - d * 3600;
+    var m = Math.floor(rem / 60);
+    var s = rem - m * 60;
+    var pad = function (x, n) { x = String(x); while (x.length < n) x = '0' + x; return x; };
+    if (sec === false) return d + '°' + pad(m, 2) + "'";
+    return d + '°' + pad(m, 2) + "'" + pad(s, 2) + '"';
+  };
+
+  /* ---------- إشعار ---------- */
+  APP.toast = function (msg, bad) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'toast on' + (bad ? ' bad' : '');
+    clearTimeout(APP.toastT);
+    APP.toastT = setTimeout(function () { el.className = 'toast'; }, 2600);
+  };
+
+  /* ---------- الهيدر ---------- */
+  APP.renderHead = function () {
+    var lv = ENG.levelOf(APP.p.xp || 0);
+    var el = document.getElementById('chips');
+    if (!el) return;
+    el.innerHTML =
+      '<span class="chip am">' + (APP.p.xp || 0) + ' XP</span>' +
+      '<span class="chip em">' + lv.name + '</span>' +
+      '<span class="chip">' + APP.doneCount() + '/13 موديول</span>';
+  };
+
+  /* ---------- التبويبات ---------- */
+  var TABS = [
+    { id: 'lab', ic: '🎛️', t: 'المعمل' },
+    { id: 'mistakes', ic: '🩺', t: 'مختبر الأخطاء' },
+    { id: 'progress', ic: '📈', t: 'تقدمي' }
+  ];
+
+  APP.renderTabs = function () {
+    var el = document.getElementById('tabs');
+    if (!el) return;
+    el.innerHTML = TABS.map(function (t) {
+      return '<button class="tab" role="tab" aria-selected="' + (APP.s.tab === t.id) + '" data-act="tab" data-v="' + t.id + '">' +
+        '<span>' + t.ic + '</span><span>' + t.t + '</span></button>';
+    }).join('');
+  };
+
+  /* ---------- التنقل ---------- */
+  APP.go = function (tab) {
+    APP.s.tab = tab;
+    APP.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  APP.render = function () {
+    APP.renderHead();
+    APP.renderTabs();
+    var v = document.getElementById('view');
+    if (!v) return;
+    if (APP.s.tab === 'lab') v.innerHTML = APP.viewLab();
+    else if (APP.s.tab === 'mistakes') v.innerHTML = APP.viewMistakes();
+    else v.innerHTML = APP.viewProgress();
+    if (APP.afterRender) APP.afterRender();
+  };
+
+  /* ---------- توجيه النقرات ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    var v = el.getAttribute('data-v');
+    if (act === 'tab') { APP.go(v); return; }
+    if (act === 'inst') { APP.setInst(v); return; }
+    if (act === 'mode') { APP.setMode(v); return; }
+    if (act === 'module') { APP.startModule(v); return; }
+    if (act === 'key') { APP.pressKey(el.getAttribute('data-k')); return; }
+    if (act === 'pt') { APP.setPointing(v); return; }
+    if (act === 'opt') { APP.answerLab(parseInt(v, 10)); return; }
+    if (act === 'analyze') { APP.analyzeLab(); return; }
+    if (act === 'face') { APP.faceLab(); return; }
+    if (act === 'newsc') { APP.newScenario(); return; }
+    if (act === 'nextc') { APP.nextChallenge(); return; }
+    if (act === 'begin') { APP.lab.phase = 'work'; APP.render(); return; }
+    if (act === 'reveal') { APP.revealLab(); return; }
+    if (act === 'reset') { APP.resetProgress(); return; }
+    if (act === 'skip') { APP.nextStep(true); return; }
+    if (act === 'challenge') { APP.startChallenge(); return; }
+  });
+
+  /* ---------- بدء ---------- */
+  APP.init = function () {
+    APP.load();
+    APP.initTS();
+    APP.initLV();
+    APP.render();
+  };
+
+  window.addEventListener('DOMContentLoaded', APP.init);
+})();
+
+
+/* =====================================================================
+   محرك الخطوات — بيشغّل الموديولات الموجّهة على الجهازين
+   ===================================================================== */
+(function () {
+  'use strict';
+  var ENG = window.ENG, APP = window.APP;
+
+  APP.stepHint = function (txt) {
+    if (APP.s.inst === 'ts') { APP.ts.msg = txt; APP.ts.msgKind = 'warn'; }
+    else APP.lvMsg(txt, 'warn');
+    APP.render();
+  };
+
+  /* ---------- مطابقة الحدث مع اللي الخطوة طالباه ---------- */
+  APP.stepEvent = function (kind) {
+    var cur = APP.currentStep();
+    if (!cur || !cur.step || !cur.step.want) return false;
+    var w = cur.step.want;
+
+    if (w === kind) { APP.advance(); return true; }
+
+    /* تسامح: MEAS-P2 معناها قياس P2 تحديدًا */
+    if (w.indexOf('MEAS-') === 0 && kind === 'MEAS') {
+      var want = w.split('-')[1];
+      var face = w.split('-')[2];
+      var pointing = APP.s.inst === 'ts' ? APP.ts.pointing : '';
+      var f = APP.s.inst === 'ts' ? APP.ts.face : 1;
+      if (pointing === want && (!face || (face === 'F2' && f === 2))) { APP.advance(); return true; }
+      if (pointing !== want) {
+        APP.stepHint('الخطوة دي على ' + want + ' — اختار ' + want + ' من الشريط فوق الشاشة الأول.');
+      } else {
+        APP.stepHint('الخطوة دي محتاجة الوجه التاني — اضغط FACE الأول.');
+      }
+      return false;
+    }
+    return false;
+  };
+
+  APP.stepNumber = function (field, val) {
+    var cur = APP.currentStep();
+    if (!cur || !cur.step) return;
+    var st = cur.step;
+    if (st.want !== 'NUM' || st.field !== field) {
+      APP.stepHint('الإدخال الرقمي مش مطلوب دلوقتي — اقرا الخطوة اللي على الشاشة.');
+      return;
+    }
+    var exp = APP.expected(field);
+    if (exp == null || isNaN(exp)) {
+      APP.stepHint('مش قادر أحسب القيمة دي — اتأكد إنك رصدت النقطة المطلوبة الأول.');
+      return;
+    }
+    var tol = st.tol || 0.005;
+    if (Math.abs(val - exp) <= tol) {
+      APP.advance();
+    } else {
+      if (APP.s.inst === 'ts') {
+        APP.ts.calc = null; APP.ts.buf = '';
+        APP.ts.msg = 'القيمة مش مظبوطة. المتوقع حوالي ' + APP.f(exp, 3) + ' — راجع الخطوة واحسب تاني.';
+        APP.ts.msgKind = 'bad';
+      } else APP.lvMsg('القيمة مش مظبوطة. المتوقع حوالي ' + APP.f(exp, 3), 'bad');
+      APP.render();
+    }
+  };
+
+  /* ---------- التقدم ---------- */
+  APP.advance = function () {
+    var cur = APP.currentStep();
+    if (!cur) return;
+    var st = cur.step;
+    APP.addXp(8);
+    var okMsg = st.ok || 'تمام.';
+    APP.s.step++;
+    if (APP.s.step >= cur.n) {
+      APP.complete(cur.mod.id, cur.mod.xp);
+      APP.toast('خلصت: ' + cur.mod.t + ' (+' + cur.mod.xp + ' XP)');
+      APP.s.moduleId = null;
+      APP.s.step = 0;
+      if (APP.s.inst === 'ts') { APP.ts.msg = 'الموديول خلص. اختار موديول تاني من القايمة.'; APP.ts.msgKind = 'ok'; }
+      else APP.lvMsg('الموديول خلص. اختار موديول تاني من القايمة.', 'ok');
+      APP.render();
+      return;
+    }
+    /* الخطوة الجديدة */
+    var next = cur.mod.steps[APP.s.step];
+    if (APP.s.inst === 'ts') {
+      APP.ts.msg = okMsg + ' ' + (next.say || '');
+      APP.ts.msgKind = 'ok';
+      if (next.want === 'NUM') APP.tsAskNumber(next.field, APP.fieldLabel(next.field), APP.fieldUnit(next.field));
+      else { APP.ts.calc = null; APP.ts.buf = ''; }
+    } else {
+      APP.lvMsg(okMsg, 'ok');
+      if (next.want === 'NUM') APP.lvAskNumber(next.field, APP.fieldLabel(next.field), APP.fieldUnit(next.field));
+    }
+    APP.render();
+  };
+
+  APP.nextStep = function () {
+    var cur = APP.currentStep();
+    if (!cur) return;
+    if (cur.step.want) return;
+    APP.advance();
+  };
+
+  /* ---------- أسماء الخانات ---------- */
+  APP.fieldLabel = function (f) {
+    var M = {
+      hd: 'HD = SD × sin(ZA)  (متر)',
+      vd: 'VD = SD × cos(ZA)  (متر)',
+      pe: 'إحداثي E للنقطة (متر)',
+      pn: 'إحداثي N للنقطة (متر)',
+      pz: 'منسوب النقطة Z (متر)',
+      hamean: 'متوسط HA للوجهين (درجات عشرية)',
+      hd3: 'HD للنقطة P3 (متر)',
+      dist13: 'المسافة بين P1 و P3 (متر)',
+      polysum: 'مجموع الزوايا الداخلية (درجات)',
+      accept: '1 = مقبول · 0 = مرفوض',
+      lvhi: 'HI = منسوب BM + BS (متر)',
+      lvelev: 'منسوب النقطة = HI − FS (متر)',
+      lvrise: 'الفرق (صعود/هبوط) بالمتر',
+      lvclosure: 'خطأ الإغلاق (متر)',
+      lve: 'الخطأ الزاوي (مم لكل متر)',
+      lvcorr: 'القراءة المصححة (متر)',
+      lvread: 'قراءة الشعرة (متر)'
+    };
+    return M[f] || f;
+  };
+  APP.fieldUnit = function (f) {
+    if (f === 'polysum') return '°';
+    if (f === 'hamean') return '°';
+    if (f === 'lve') return 'mm/m';
+    return 'm';
+  };
+
+  /* ---------- القيم المتوقعة ---------- */
+  APP.expected = function (field) {
+    if (field.indexOf('lv') === 0) return APP.lvExpected(field);
+    var ts = APP.ts, v = APP.tsReadout(), i;
+    if (field === 'hd') return v.hd;
+    if (field === 'vd') return v.vd;
+    if (field === 'pe') return v.e;
+    if (field === 'pn') return v.n;
+    if (field === 'pz') return v.z;
+    if (field === 'hamean') {
+      var r = ts.reads && ts.reads.P2;
+      if (!r || !r[1] || !r[2]) return null;
+      return ENG.GEO.faceMean(r[1].ha, r[1].za, r[2].ha, r[2].za).ha;
+    }
+    if (field === 'hd3') {
+      var r3 = ts.reads && ts.reads.P3 && ts.reads.P3[1];
+      if (!r3) return null;
+      return r3.sd * Math.sin(r3.za * Math.PI / 180);
+    }
+    if (field === 'dist13') {
+      var a = APP.pointFromReading('P1'), b = APP.pointFromReading('P3');
+      if (!a || !b) return null;
+      return Math.sqrt((b.e - a.e) * (b.e - a.e) + (b.n - a.n) * (b.n - a.n));
+    }
+    if (field === 'polysum') return 540;
+    if (field === 'accept') return 1;
+    return null;
+  };
+
+  APP.pointFromReading = function (id) {
+    var ts = APP.ts;
+    var r = ts.reads && ts.reads[id] && ts.reads[id][1];
+    if (!r) return null;
+    var hd = r.sd * Math.sin(r.za * Math.PI / 180);
+    var vd = r.sd * Math.cos(r.za * Math.PI / 180);
+    return {
+      e: ts.stn.e + hd * Math.sin(r.ha * Math.PI / 180),
+      n: ts.stn.n + hd * Math.cos(r.ha * Math.PI / 180),
+      z: ts.stn.z + ts.stn.hi + vd - ts.ht
+    };
+  };
+})();
+
+
+/* =====================================================================
+   التوتال ستيشن — الجهاز، الكيبورد، الموديولات الموجّهة
+   ===================================================================== */
+(function () {
+  'use strict';
+  var ENG = window.ENG, APP = window.APP;
+
+  /* ---------- تهيئة ---------- */
+  APP.initTS = function () {
+    var sc = ENG.buildScenario({ seed: 2026, fault: 'none', targets: 4 });
+    sc.stationTrue.e = Math.round(sc.stationTrue.e);
+    sc.stationTrue.n = Math.round(sc.stationTrue.n);
+    sc.stationTrue.z = Math.round(sc.stationTrue.z * 10) / 10;
+    sc.stationTrue.hi = 1.52;
+    sc.bsAzTrue = ENG.util.azim(sc.bsTrue.e - sc.stationTrue.e, sc.bsTrue.n - sc.stationTrue.n);
+    sc.bsAzUsed = sc.bsAzTrue;
+    APP.ts = {
+      reads: {},
+      site: sc,
+      stn: { e: 0, n: 0, z: 0, hi: 0 },
+      stnSet: false,
+      bsAz: 0,
+      bsSet: false,
+      ht: 1.5,
+      pointing: 'BS',
+      face: 1,
+      ha: null, za: null, sd: null,
+      measured: false,
+      log: [],
+      buf: '',
+      entry: null,
+      calc: null,
+      msg: 'الجهاز مقفول. اضغط STN لإدخال المحطة.',
+      msgKind: ''
+    };
+    APP.s.moduleId = null;
+    APP.s.step = 0;
+  };
+
+  APP.setInst = function (v) {
+    APP.s.inst = v;
+    APP.s.moduleId = null;
+    APP.s.step = 0;
+    if (v === 'lv') APP.lvMsg('ابدأ بتسوية الميزان ثم قراءة الشعرة.');
+    APP.render();
+  };
+
+  APP.setMode = function (v) {
+    if (v === 'challenge' && APP.doneCount() < 8) {
+      APP.toast('التحدي بيفتح بعد 8 موديولات — خلص ' + (8 - APP.doneCount()) + ' كمان', true);
+      return;
+    }
+    APP.s.mode = v;
+    if (v === 'challenge') { APP.s.tab = 'mistakes'; APP.startChallenge(); return; }
+    APP.s.moduleId = null;
+    APP.s.step = 0;
+    APP.render();
+  };
+
+  APP.setPointing = function (v) {
+    APP.ts.pointing = v;
+    APP.ts.measured = false;
+    APP.ts.ha = APP.ts.za = APP.ts.sd = null;
+    APP.ts.msg = 'وجّه على ' + v + ' واضغط MEAS.';
+    APP.ts.msgKind = '';
+    APP.render();
+  };
+
+  /* ---------- الموديولات ---------- */
+  var TS_MODULES = [
+    {
+      id: 'ts-stn', t: 'تسوية الجهاز وإدخال المحطة', d: 'STN + HI', xp: 40,
+      steps: [
+        { say: 'افرد الأرجل الثلاثة بحيث تكون قاعدة الجهاز أفقية تقريبًا، واضغط الأرجل في الأرض. بعد كده اضبط فقاعة المسطرة بالبراغي الثلاثة.', btn: 'التالي' },
+        { say: 'القيم اللي محتاجها كلها في «ورقة الرصد» فوق الشاشة. اضغط STN وابدأ إدخال إحداثيات المحطة (E ثم N ثم Z ثم HI).', want: 'STN', ok: 'فتحت إدخال المحطة.' },
+        { say: 'كمّل الإدخال: E0 و N0 و Z0 و HI — كل قيمة وبعدها ENT.', want: 'STN-DONE', ok: 'المحطة اتسجلت. الجهاز عارف هو واقف فين.' },
+        { say: 'قِس ارتفاع الجهاز بشريط من علامة النقطة لحد مركز التلسكوب. الإدخال الغلط هنا بيدّي فرق ثابت في منسوب كل النقط.', btn: 'فهمت' }
+      ]
+    },
+    {
+      id: 'ts-bs', t: 'ضبط الرصد الخلفي', d: 'سمت الرصد', xp: 50,
+      steps: [
+        { say: 'الرصد الخلفي هو اللي بيحدد اتجاه الشمال للجهاز. من غيره كل الزوايا ملفوفة.', btn: 'التالي' },
+        { say: 'اضغط BS واكتب سمت الرصد الخلفي من الورقة.', want: 'BS', ok: 'دخلت السمت.' },
+        { say: 'وجّه التلسكوب على النقطة الخلفية BM1 من قايمة النقط اللي فوق الشاشة، وبعدين اضغط 0SET عشان تصفّر الزاوية على السمت اللي كتبته.', want: '0SET', ok: 'الجهاز بقى عارف اتجاه الشمال. أي زاوية هتقراها من دلوقتي هي سمت حقيقي.' }
+      ]
+    },
+    {
+      id: 'ts-meas', t: 'رصد نقطة: HA / ZA / SD', d: 'القراءات', xp: 60,
+      steps: [
+        { say: 'وجّه على P1 واضغط MEAS. الجهاز هيقرا الزاوية الأفقية والزاوية الرأسية والمسافة المائلة.', btn: 'التالي' },
+        { say: 'وجّه على P1 من الشريط اللي فوق، واضغط MEAS.', want: 'MEAS', ok: 'القراءة ظهرت. ZA أقل من 90° يعني النقطة أعلى من الجهاز.' },
+        { say: 'المسافة الأفقية = SD × sin(ZA). احسبها واكتبها بالمتر.', want: 'NUM', field: 'hd', tol: 0.004, ok: 'صح — دي المسافة الأفقية على الخريطة.' },
+        { say: 'فرق الارتفاع = SD × cos(ZA). احسبه واكتبه بالمتر (بالإشارة).', want: 'NUM', field: 'vd', tol: 0.004, ok: 'صح — ده الفرق الرأسي من مركز الجهاز لمركز العاكس.' }
+      ]
+    },
+    {
+      id: 'ts-coord', t: 'إحداثيات النقطة E / N / Z', d: 'الحساب الكامل', xp: 70,
+      steps: [
+        { say: 'الإحداثي E = E0 + HD × sin(HA)، والـ N = N0 + HD × cos(HA). الزاوية بتتقاس من الشمال مع عقارب الساعة.', btn: 'التالي' },
+        { say: 'وجّه على P1 واضغط MEAS عشان نجيب قراءة جديدة.', want: 'MEAS-P1', ok: 'تم القياس.' },
+        { say: 'اكتب إحداثي E للنقطة P1.', want: 'NUM', field: 'pe', tol: 0.006, ok: 'تمام.' },
+        { say: 'اكتب إحداثي N للنقطة P1.', want: 'NUM', field: 'pn', tol: 0.006, ok: 'تمام.' },
+        { say: 'منسوب النقطة = Z0 + HI + VD − HT. اكتب منسوب P1.', want: 'NUM', field: 'pz', tol: 0.006, ok: 'تمام — ده المنسوب اللي هتسلمه.' },
+        { say: 'اضغط REC عشان تسجل النقطة في الجهاز.', want: 'REC', ok: 'النقطة اتسجلت في الذاكرة.' }
+      ]
+    },
+    {
+      id: 'ts-faces', t: 'الوجهان: إلغاء خطأ التوازي', d: 'F1 / F2', xp: 70,
+      steps: [
+        { say: 'الجهاز مش مثالي: خط النظر مش عمودي بالظبط على محور الدوران. الرصد بالوجهين بيلغي الأثر ده.', btn: 'التالي' },
+        { say: 'وجّه على P2 واضغط MEAS في الوجه الأول.', want: 'MEAS-P2', ok: 'دي قراءة الوجه الأول (F1).' },
+        { say: 'اضغط FACE عشان تقلب الجهاز للوجه التاني، وبعدين MEAS تاني على نفس النقطة.', want: 'MEAS-P2-F2', ok: 'الوجه التاني اتقاس.' },
+        { say: 'متوسط الزاوية الأفقية = HA1 + (HA2 − HA1 − 180) / 2. احسبه واكتبه بالدرجات العشرية.', want: 'NUM', field: 'hamean', tol: 0.003, ok: 'صح — المتوسط ده هو الزاوية الصح.' },
+        { say: 'لاحظ إن مجموع ZA في الوجهين لازم يطلع 360°. لو طلع مختلف، فيه خطأ مؤشر في الدائرة الرأسية.', btn: 'فهمت' }
+      ]
+    },
+    {
+      id: 'ts-mlm', t: 'المسافة بين نقطتين (MLM)', d: 'بدون إحداثيات', xp: 60,
+      steps: [
+        { say: 'أحيانًا مش محتاج إحداثيات — محتاج المسافة بين نقطتين. سجّل النقطتين وبعدين احسب الفرق.', btn: 'التالي' },
+        { say: 'وجّه على P1 واضغط MEAS.', want: 'MEAS-P1', ok: 'تم.' },
+        { say: 'وجّه على P3 واضغط MEAS.', want: 'MEAS-P3', ok: 'تم.' },
+        { say: 'احسب المسافة الأفقية لـ P3 (SD × sin ZA).', want: 'NUM', field: 'hd3', tol: 0.004, ok: 'تم.' },
+        { say: 'المسافة بين P1 و P3 = جذر((E3−E1)² + (N3−N1)²). احسبها بالمتر.', want: 'NUM', field: 'dist13', tol: 0.01, ok: 'تمام — دي المسافة الأفقية بين النقطتين.' }
+      ]
+    },
+    {
+      id: 'ts-closure', t: 'تحمّل الإغلاق', d: 'جودة الشغل', xp: 60,
+      steps: [
+        { say: 'بعد ما ترصد، لازم تعرف شغلك سليم ولا لأ. الإغلاق هو الفرق بين اللي بدأت بيه واللي وصلت له.', btn: 'التالي' },
+        { say: 'في ترافرس مقفول، مجموع الزوايا الداخلية = (n − 2) × 180. لترافرس 5 أضلاع، احسب المجموع بالدرجات.', want: 'NUM', field: 'polysum', tol: 0.01, ok: 'صح — 540° لخمس أضلاع.' },
+        { say: 'لو مجموعك طلع 540° 00′ 40″، يبقى خطأ الإغلاق 40 ثانية. هل ده مقبول؟ (اكتب 1 لو أيوه و 0 لو لأ)', want: 'NUM', field: 'accept', tol: 0.01, ok: 'الحد المسموح عادة 60″ × جذر(n) للزوايا — 40″ في ترافرس 5 أضلاع مقبول.' }
+      ]
+    }
+  ];
+
+  APP.TS_MODULES = TS_MODULES;
+
+  /* ---------- بدء موديول ---------- */
+  APP.startModule = function (id) {
+    var mod = null, i;
+    for (i = 0; i < TS_MODULES.length; i++) if (TS_MODULES[i].id === id) mod = TS_MODULES[i];
+    if (!mod && APP.LV_MODULES) {
+      for (i = 0; i < APP.LV_MODULES.length; i++) if (APP.LV_MODULES[i].id === id) mod = APP.LV_MODULES[i];
+    }
+    if (!mod) return;
+    APP.s.inst = id.indexOf('lv-') === 0 ? 'lv' : 'ts';
+    APP.s.mode = 'guided';
+    APP.s.moduleId = id;
+    APP.s.step = 0;
+    APP.render();
+  };
+
+  /* ---------- لوحة المعمل ---------- */
+  APP.viewLab = function () {
+    var h = '';
+    h += '<div class="card"><h2>اختار الجهاز</h2><div class="pick">' +
+      '<button aria-pressed="' + (APP.s.inst === 'ts') + '" data-act="inst" data-v="ts"><span class="n">📡 توتال ستيشن</span><span class="d">TC-50 · زوايا ومسافات وإحداثيات</span></button>' +
+      '<button aria-pressed="' + (APP.s.inst === 'lv') + '" data-act="inst" data-v="lv"><span class="n">🔭 ميزان أوتوماتيك</span><span class="d">AL-32 · شعيرات ومناسيب</span></button>' +
+      '</div></div>';
+
+    var challengeOk = APP.doneCount() >= 8;
+    h += '<div class="card"><div class="modes">' +
+      '<button aria-pressed="' + (APP.s.mode === 'guided') + '" data-act="mode" data-v="guided"><span class="ic">🎯</span>موجّه</button>' +
+      '<button aria-pressed="' + (APP.s.mode === 'free') + '" data-act="mode" data-v="free"><span class="ic">🖐️</span>حر</button>' +
+      '<button aria-pressed="false" data-act="mode" data-v="challenge" ' + (challengeOk ? '' : 'disabled') + '><span class="ic">' + (challengeOk ? '🔥' : '🔒') + '</span>تحدي</button>' +
+      '<button aria-pressed="false" data-act="tab" data-v="mistakes"><span class="ic">🩺</span>أخطاء</button>' +
+      '</div></div>';
+
+    if (APP.s.mode === 'guided' && !APP.s.moduleId) h += APP.viewModuleList();
+    if (APP.s.inst === 'ts') h += APP.viewTSPanel();
+    else h += APP.viewLVPanel();
+    return h;
+  };
+
+  APP.viewModuleList = function () {
+    var list = APP.s.inst === 'ts' ? TS_MODULES : (APP.LV_MODULES || []);
+    var h = '<div class="card"><h2>الموديولات</h2><p class="sub">اختار موديول وامشي خطوة خطوة على الجهاز نفسه.</p><div class="mlist" style="margin-top:10px">';
+    list.forEach(function (m, i) {
+      var done = !!APP.p.done[m.id];
+      h += '<button class="mitem' + (done ? ' done' : '') + '" data-act="module" data-v="' + m.id + '">' +
+        '<span class="idx">' + (done ? '✓' : (i + 1)) + '</span>' +
+        '<span class="tx"><b>' + m.t + '</b><span>' + m.d + '</span></span>' +
+        '<span class="xp">+' + m.xp + '</span></button>';
+    });
+    h += '</div></div>';
+    return h;
+  };
+
+  /* ---------- حالة الخطوة الحالية ---------- */
+  APP.currentStep = function () {
+    if (APP.s.mode !== 'guided' || !APP.s.moduleId) return null;
+    var list = APP.s.inst === 'ts' ? TS_MODULES : (APP.LV_MODULES || []);
+    var mod = null, i;
+    for (i = 0; i < list.length; i++) if (list[i].id === APP.s.moduleId) mod = list[i];
+    if (!mod) return null;
+    return { mod: mod, step: mod.steps[APP.s.step], i: APP.s.step, n: mod.steps.length };
+  };
+
+  /* ---------- الشاشة ---------- */
+  APP.tsLCD = function () {
+    var ts = APP.ts;
+    var cur = APP.currentStep();
+    var prompt = ts.msg, kind = ts.msgKind;
+    if (cur && cur.step) {
+      prompt = cur.step.say;
+      kind = '';
+    }
+    var h = '<div class="lcd">';
+    h += '<div class="lcd-top"><span class="mode">TC-50 · ' + (ts.face === 1 ? 'F1' : 'F2') + '</span>' +
+      '<span>' + (cur ? cur.mod.t + ' · ' + (cur.i + 1) + '/' + cur.n : (APP.s.mode === 'free' ? 'وضع حر' : 'جاهز')) + '</span></div>';
+    h += '<div class="lcd-prompt ' + kind + '">' + prompt + '</div>';
+
+    if (ts.entry) {
+      var e = ts.entry;
+      h += '<div class="entry"><span class="lbl">' + e.label + '</span><span class="val">' +
+        (ts.buf || '<span class="cur">▌</span>') + '</span><span class="lbl">' + (e.unit || '') + '</span></div>';
+    } else if (ts.calc) {
+      h += '<div class="entry"><span class="lbl">' + ts.calc.label + '</span><span class="val">' +
+        (ts.buf || '<span class="cur">▌</span>') + '</span><span class="lbl">' + (ts.calc.unit || '') + '</span></div>';
+    }
+
+    var p = ts.site.targets;
+    var vals = APP.tsReadout();
+    h += '<div class="grid4" style="margin-top:8px">';
+    h += ro('HA', ts.ha == null ? '—' : APP.dms(ts.ha), true);
+    h += ro('ZA', ts.za == null ? '—' : APP.dms(ts.za), true);
+    h += ro('SD', ts.sd == null ? '—' : APP.f(ts.sd, 3) + ' m');
+    h += ro('HD', vals.hd == null ? '—' : APP.f(vals.hd, 3) + ' m');
+    h += ro('VD', vals.vd == null ? '—' : APP.f(vals.vd, 3) + ' m');
+    h += ro('E', vals.e == null ? '—' : APP.f(vals.e, 3));
+    h += ro('N', vals.n == null ? '—' : APP.f(vals.n, 3));
+    h += ro('Z', vals.z == null ? '—' : APP.f(vals.z, 3));
+    h += '</div>';
+    h += '</div>';
+    return h;
+  };
+
+  function ro(l, v, hi) {
+    return '<div class="ro' + (hi ? ' hi' : '') + '"><span>' + l + '</span><span>' + v + '</span></div>';
+  }
+
+  APP.tsReadout = function () {
+    var ts = APP.ts;
+    if (ts.ha == null) return {};
+    var hd = ts.sd * Math.sin(ts.za * Math.PI / 180);
+    var vd = ts.sd * Math.cos(ts.za * Math.PI / 180);
+    return {
+      hd: hd, vd: vd,
+      e: ts.stn.e + hd * Math.sin(ts.ha * Math.PI / 180),
+      n: ts.stn.n + hd * Math.cos(ts.ha * Math.PI / 180),
+      z: ts.stn.z + ts.stn.hi + vd - ts.ht
+    };
+  };
+
+  APP.viewSheet = function () {
+    var sc = APP.ts.site;
+    return '<div class="card" style="padding:9px 11px;margin-bottom:8px;border-color:#24344d">' +
+      '<div style="font-size:10px;font-weight:800;color:#94a3b8;margin-bottom:5px">📄 ورقة الرصد</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:11px">' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">E0</span><span class="num">' + APP.f(sc.stationTrue.e, 3) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">N0</span><span class="num">' + APP.f(sc.stationTrue.n, 3) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">Z0</span><span class="num">' + APP.f(sc.stationTrue.z, 3) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">HI</span><span class="num">' + APP.f(sc.stationTrue.hi, 3) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">سمت الرصد الخلفي</span><span class="num">' + APP.dms(sc.bsAzTrue) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span class="muted">HT</span><span class="num">1.500</span></div>' +
+      '</div></div>';
+  };
+
+  APP.viewTSPanel = function () {
+    var ts = APP.ts;
+    var cur = APP.currentStep();
+    var h = '<div class="card" style="padding:10px">';
+    h += APP.viewSheet();
+    /* شريط النقط */
+    var pts = [{ id: 'BS', n: 'الرصد الخلفي' }].concat(ts.site.targets.map(function (t) { return { id: t.id, n: t.id }; }));
+    h += '<div class="row" style="margin-bottom:8px;gap:5px">';
+    pts.forEach(function (p) {
+      h += '<button class="btn sm" style="flex:1;' + (ts.pointing === p.id ? 'border-color:#10b981;background:#0f2b22;color:#6ee7b7' : '') +
+        '" data-act="pt" data-v="' + p.id + '">' + p.id + '</button>';
+    });
+    h += '</div>';
+    h += APP.tsLCD();
+    if (cur && cur.step && cur.step.btn) {
+      h += '<button class="btn primary" style="width:100%;margin-top:8px" data-act="skip">' + cur.step.btn + '</button>';
+    }
+    h += APP.kpad();
+    h += '</div>';
+    return h;
+  };
+
+  /* ---------- الكيبورد ---------- */
+  APP.kpad = function () {
+    var k = function (key, label, sub, cls, extra) {
+      return '<button class="k ' + (cls || '') + '" data-act="key" data-k="' + key + '"' + (extra || '') + '>' +
+        '<span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+    };
+    return '<div class="kpad">' +
+      k('MEAS', 'MEAS', 'قياس', 'fn') +
+      k('REC', 'REC', 'تسجيل', 'fn') +
+      k('STN', 'STN', 'المحطة', 'fn') +
+      k('BS', 'BS', 'رصد خلفي', 'fn') +
+      k('HT', 'HT', 'ارتفاع العاكس', 'fn') +
+      k('0SET', '0-SET', 'تصفير الزاوية', 'fn') +
+      k('FACE', 'FACE', 'وجه ١/٢', 'fn') +
+      k('ESC', 'ESC', 'إلغاء', 'esc') +
+      k('7', '7') + k('8', '8') + k('9', '9') +
+      k('ENT', 'ENT', 'تأكيد', 'ent', ' style="grid-row:span 2"') +
+      k('4', '4') + k('5', '5') + k('6', '6') +
+      k('1', '1') + k('2', '2') + k('3', '3') + k('±', '±', '', 'fn') +
+      k('0', '0', '', '', ' style="grid-column:span 2"') +
+      k('.', '.', '', 'fn') +
+      k('DEL', '⌫', 'مسح', 'fn') +
+      '</div>';
+  };
+
+  /* ---------- ضغط المفاتيح ---------- */
+  APP.pressKey = function (key) {
+    if (APP.s.inst === 'lv') { APP.lvKey(key); return; }
+    var ts = APP.ts;
+
+    /* إدخال رقم */
+    if (/^[0-9.]$/.test(key)) {
+      if (ts.entry || ts.calc) { ts.buf += key; APP.render(); }
+      else { ts.msg = 'مفيش خانة مفتوحة. اضغط STN أو BS أو HT الأول.'; ts.msgKind = 'warn'; APP.render(); }
+      return;
+    }
+    if (key === 'DEL') {
+      if (ts.buf) ts.buf = ts.buf.slice(0, -1);
+      APP.render(); return;
+    }
+    if (key === '±') {
+      if (ts.buf && ts.buf[0] === '-') ts.buf = ts.buf.slice(1);
+      else ts.buf = '-' + ts.buf;
+      APP.render(); return;
+    }
+    if (key === 'ESC') {
+      ts.entry = null; ts.calc = null; ts.buf = '';
+      ts.msg = 'اتلغى الإدخال.'; ts.msgKind = '';
+      APP.render(); return;
+    }
+    if (key === 'ENT') { APP.tsEnter(); return; }
+
+    if (key === 'STN') { APP.tsOpenEntry('stn'); return; }
+    if (key === 'BS') { APP.tsOpenEntry('bs'); return; }
+    if (key === 'HT') { APP.tsOpenEntry('ht'); return; }
+    if (key === 'MEAS') { APP.tsMeasure(); return; }
+    if (key === 'REC') { APP.tsRecord(); return; }
+    if (key === 'FACE') {
+      ts.face = ts.face === 1 ? 2 : 1;
+      ts.measured = false;
+      ts.msg = 'الجهاز اتقلب للوجه ' + (ts.face === 1 ? 'الأول (F1)' : 'التاني (F2)') + '. اضغط MEAS تاني على نفس النقطة.';
+      ts.msgKind = '';
+      APP.render(); return;
+    }
+    if (key === '0SET') {
+      if (ts.pointing !== 'BS') { ts.msg = '0-SET بيتعمل والتلسكوب موجّه على الرصد الخلفي. وجّه على BS الأول.'; ts.msgKind = 'bad'; APP.render(); return; }
+      if (!ts.bsAz) { ts.msg = 'لازم تدخل سمت الرصد الخلفي الأول (زرار BS).'; ts.msgKind = 'bad'; APP.render(); return; }
+      ts.bsSet = true;
+      ts.site.bsAzUsed = ts.bsAz;
+      ts.msg = 'الزاوية اتظبطت على السمت ' + APP.dms(ts.bsAz) + '. الجهاز مضبوط الاتجاه.';
+      ts.msgKind = 'ok';
+      APP.stepEvent('0SET');
+      APP.render(); return;
+    }
+  };
+
+  /* ---------- إدخال ---------- */
+  APP.tsOpenEntry = function (what) {
+    var ts = APP.ts;
+    ts.calc = null;
+    ts.buf = '';
+    if (what === 'stn') {
+      ts.entry = { queue: ['e', 'n', 'z', 'hi'], i: 0, unit: 'm', label: 'E0 =' };
+    } else if (what === 'bs') {
+      ts.entry = { queue: ['bsaz'], i: 0, unit: '°', label: 'سمت الرصد الخلفي =' };
+    } else if (what === 'ht') {
+      ts.entry = { queue: ['ht'], i: 0, unit: 'm', label: 'HT (ارتفاع العاكس) =' };
+    }
+    ts.msg = 'اكتب القيمة واضغط ENT.';
+    ts.msgKind = '';
+    APP.stepEvent(what === 'stn' ? 'STN' : (what === 'bs' ? 'BS' : 'HT'));
+    APP.render();
+  };
+
+  var STN_LABEL = { e: 'E0 =', n: 'N0 =', z: 'Z0 =', hi: 'HI (ارتفاع الجهاز) =' };
+
+  APP.tsEnter = function () {
+    var ts = APP.ts;
+    if (ts.calc) { APP.tsCalcEnter(); return; }
+    if (!ts.entry) { ts.msg = 'مفيش خانة مفتوحة.'; ts.msgKind = 'warn'; APP.render(); return; }
+    var val = parseFloat(ts.buf);
+    if (isNaN(val)) { ts.msg = 'اكتب رقم صحيح.'; ts.msgKind = 'bad'; APP.render(); return; }
+    var f = ts.entry.queue[ts.entry.i];
+    if (f === 'bsaz') { ts.bsAz = val; ts.bsSet = false; }
+    else if (f === 'ht') { ts.ht = val; }
+    else { ts.stn[f] = val; if (f === 'hi') ts.stnSet = true; }
+
+    ts.buf = '';
+    ts.entry.i++;
+    if (ts.entry.i >= ts.entry.queue.length) {
+      ts.entry = null;
+      ts.msg = 'تم حفظ البيانات.';
+      ts.msgKind = 'ok';
+      APP.stepEvent('STN-DONE');
+    } else {
+      ts.entry.label = STN_LABEL[ts.entry.queue[ts.entry.i]] || (ts.entry.queue[ts.entry.i] + ' =');
+    }
+    APP.render();
+  };
+
+  /* ---------- قياس وتسجيل ---------- */
+  APP.tsMeasure = function () {
+    var ts = APP.ts;
+    var tgt = APP.tsTarget(ts.pointing);
+    if (!tgt) { ts.msg = 'اختار نقطة من الشريط الأول.'; ts.msgKind = 'bad'; APP.render(); return; }
+    var r = ENG.readingFor(ts.site, tgt, ts.face);
+    ts.ha = r.ha; ts.za = r.za; ts.sd = r.sd;
+    ts.measured = true;
+    ts.reads[ts.pointing] = ts.reads[ts.pointing] || {};
+    ts.reads[ts.pointing][ts.face] = { ha: r.ha, za: r.za, sd: r.sd };
+    ts.msg = 'تم القياس على ' + ts.pointing + ' (وجه ' + ts.face + ').';
+    ts.msgKind = 'ok';
+    APP.stepEvent('MEAS');
+    APP.render();
+  };
+
+  APP.tsTarget = function (id) {
+    var ts = APP.ts;
+    if (id === 'BS') return { e: ts.site.bsTrue.e, n: ts.site.bsTrue.n, z: ts.site.bsTrue.z, ht: ts.site.bsHt };
+    var i;
+    for (i = 0; i < ts.site.targets.length; i++) if (ts.site.targets[i].id === id) return ts.site.targets[i];
+    return null;
+  };
+
+  APP.tsRecord = function () {
+    var ts = APP.ts;
+    if (!ts.measured) { ts.msg = 'مفيش قراءة. اضغط MEAS الأول.'; ts.msgKind = 'bad'; APP.render(); return; }
+    var v = APP.tsReadout();
+    ts.log.push({ id: ts.pointing, e: v.e, n: v.n, z: v.z, ha: ts.ha, za: ts.za, sd: ts.sd });
+    ts.msg = 'النقطة ' + ts.pointing + ' اتسجلت: E ' + APP.f(v.e, 3) + ' · N ' + APP.f(v.n, 3) + ' · Z ' + APP.f(v.z, 3);
+    ts.msgKind = 'ok';
+    APP.stepEvent('REC');
+    APP.render();
+  };
+
+  /* ---------- خطوة رقمية ---------- */
+  APP.tsAskNumber = function (field, label, unit) {
+    var ts = APP.ts;
+    ts.entry = null;
+    ts.calc = { field: field, label: label, unit: unit || '' };
+    ts.buf = '';
+  };
+
+  APP.tsCalcEnter = function () {
+    var ts = APP.ts;
+    var val = parseFloat(ts.buf);
+    if (isNaN(val)) { ts.msg = 'اكتب رقم.'; ts.msgKind = 'bad'; APP.render(); return; }
+    APP.stepNumber(ts.calc.field, val);
+  };
+})();
+
+
+/* =====================================================================
+   الميزان الأوتوماتيك — الشعيرة، المناسيب، اختبار العصوتين
+   ===================================================================== */
+(function () {
+  'use strict';
+  var APP = window.APP;
+
+  /* بيانات الميزان: منسوب معلوم + قراءات حقيقية */
+  var DATA = {
+    bm: 100.000,
+    bs: 1.452, bsDist: 28,
+    fs: 1.988, fsDist: 42,
+    err: 0,                 /* الخطأ الزاوي مم/م */
+    /* اختبار العصوتين */
+    tp: { a1: 1.523, b1: 1.021, a2: 1.402, b2: 0.836, dA2: 3, dB2: 43 },
+    /* تشغيل ميزانية: صعود وهبوط */
+    run: [{ bs: 1.452, fs: 1.988 }, { bs: 2.104, fs: 1.397 }, { bs: 1.866, fs: 2.311 }],
+    startElev: 100.000
+  };
+  APP.LV_DATA = DATA;
+
+  APP.initLV = function () {
+    DATA.err = 0;
+    APP.lv = {
+      bm: DATA.bm,
+      bs: null, fs: null,
+      hi: null,
+      elev: null,
+      staff: null,        /* القراءة الحالية على المسطرة */
+      staffMode: null,
+      buf: '',
+      calc: null,
+      msg: 'الميزان محتاج تسوية الأول. ركّب القاعدة واضبط الفقاعة.',
+      msgKind: ''
+    };
+    APP.s.moduleId = APP.s.moduleId && APP.s.moduleId.indexOf('lv-') === 0 ? APP.s.moduleId : null;
+    APP.s.step = 0;
+  };
+
+  APP.lvMsg = function (t, kind) {
+    if (!APP.lv) return;
+    APP.lv.msg = t;
+    APP.lv.msgKind = kind || '';
+  };
+
+  APP.lvAskNumber = function (field, label, unit) {
+    APP.lv.entry = null;
+    APP.lv.calc = { field: field, label: label, unit: unit || '' };
+    APP.lv.buf = '';
+  };
+
+  /* ---------- الموديولات ---------- */
+  var LV_MODULES = [
+    {
+      id: 'lv-read', t: 'تسوية الميزان وقراءة الشعرة', d: 'أساس الشغل', xp: 50,
+      steps: [
+        { say: 'الميزان الأوتوماتيك بيقيس فرق المنسوب من فرق القراءات على المسطرة. أول حاجة: القاعدة في النص بين النقطتين، والفقاعة في النص.', btn: 'التالي' },
+        { say: 'المسطرة قدامك في الشاشة، والشعرة الحمرا هي خط النظر. اقرا القراءة بالمتر (٣ أرقام عشرية) واكتبها.', want: 'NUM', field: 'lvread', tol: 0.008, ok: 'قراءة صح. لاحظ إنك بتقرا لأقرب ملليمتر بالتقدير.' },
+        { say: 'المسطرة مقسمة سنتيمترات، وكل ١٠ سم عليها رقم (بالديسيمتر). الشعرة بتقع بين رقمين — تقرا الرقم وتحسب السنتيمترات اللي بعده.', btn: 'فهمت' }
+      ]
+    },
+    {
+      id: 'lv-hi', t: 'ارتفاع الجهاز ومنسوب النقطة', d: 'HI = BM + BS', xp: 60,
+      steps: [
+        { say: 'منسوب نقطة معلومة BM = ' + DATA.bm.toFixed(3) + '. اضغط BS عشان تقرا الشعيرة الخلفية على الـ BM.', want: 'LVBS', ok: 'القراءة الخلفية اتقاست.' },
+        { say: 'HI = منسوب BM + القراءة الخلفية. احسب HI واكتبه.', want: 'NUM', field: 'lvhi', tol: 0.004, ok: 'صح — ارتفاع خط النظر.' },
+        { say: 'اضغط FS عشان تقرا على النقطة اللي عايز منسوبها.', want: 'LVFS', ok: 'القراءة الأمامية اتقاست.' },
+        { say: 'منسوب النقطة = HI − القراءة الأمامية. احسبه واكتبه.', want: 'NUM', field: 'lvelev', tol: 0.004, ok: 'تمام — ده منسوب النقطة.' }
+      ]
+    },
+    {
+      id: 'lv-rise', t: 'طريقة الصعود والهبوط', d: 'جدول الميزانية', xp: 70,
+      steps: [
+        { say: 'في الشغل الطويل بتتعامل مع جدول: كل قراءة خلفية وأمامية، والفرق بينهم صعود أو هبوط.', btn: 'التالي' },
+        { say: 'القراءة الخلفية ' + DATA.run[0].bs.toFixed(3) + ' والأمامية ' + DATA.run[0].fs.toFixed(3) + '. الفرق (BS − FS) كام بالمتر؟ (بالإشارة: موجب = صعود)', want: 'NUM', field: 'lvrise', tol: 0.004, ok: 'صح — الفرق ده صعود لو موجب وهبوط لو سالب.' },
+        { say: 'منسوب أول نقطة ' + DATA.startElev.toFixed(3) + '. منسوب النقطة اللي بعدها كام؟', want: 'NUM', field: 'lvriseelev', tol: 0.005, ok: 'تمام.' },
+        { say: 'لو جمعت كل القراءات الخلفية وطرحت كل الأمامية، لازم توصلك لنفس فرق المنسوب. ده اللي بيخليك تكتشف الغلط في الجدول.', btn: 'فهمت' }
+      ]
+    },
+    {
+      id: 'lv-close', t: 'الإغلاق على نقطة معلومة', d: 'جودة الميزانية', xp: 70,
+      steps: [
+        { say: 'لو رجعت لنقطة منسوبها معروف، الفرق بين المنسوب المحسوب والمنسوب الحقيقي هو خطأ الإغلاق.', btn: 'التالي' },
+        { say: 'ΣBS = 5.422 و ΣFS = 5.430. خطأ الإغلاق بالمتر كام؟ (ΣBS − ΣFS)', want: 'NUM', field: 'lvclosure', tol: 0.002, ok: 'صح — ٨ مم إغلاق على ميزانية قصيرة، مقبول.' },
+        { say: 'الحد المسموح في الميزانيات الدقيقة عادةً ٤ مم × جذر(عدد الوقفات) بالملليمتر. ٨ مم هنا جوّه الحد.', btn: 'فهمت' }
+      ]
+    },
+    {
+      id: 'lv-twopeg', t: 'اختبار العصوتين', d: 'كشف الخطأ الزاوي', xp: 90,
+      steps: [
+        { say: 'خطأ التوازي في الميزان بيخلي القراءة تزيد أو تقل بنسبة المسافة. اختبار العصوتين بيكشفه من غير ما تعرف المسافة الصح.', btn: 'التالي' },
+        { say: 'الوقفة الأولى في النص: قراءة A = ' + DATA.tp.a1.toFixed(3) + ' وقراءة B = ' + DATA.tp.b1.toFixed(3) + '. فرق المنسوب بين النقطتين كام؟', want: 'NUM', field: 'lvdtrue', tol: 0.004, ok: 'صح — في النص الخطأ بيلغي نفسه، فالفرق ده هو الصح.' },
+        { say: 'الوقفة التانية قريبة من A (٣ م منها) و B على ٤٣ م: قراءة A = ' + DATA.tp.a2.toFixed(3) + ' وقراءة B = ' + DATA.tp.b2.toFixed(3) + '. الفرق الظاهري كام؟', want: 'NUM', field: 'lvdapp', tol: 0.004, ok: 'تمام.' },
+        { say: 'الخطأ = (الفرق الظاهري − الفرق الصح) ÷ (مسافة A − مسافة B) × ١٠٠٠. احسب الخطأ بالمليمتر لكل متر.', want: 'NUM', field: 'lve', tol: 0.12, ok: 'صح — ده الخطأ الزاوي. الجهاز محتاج ضبط.' },
+        { say: 'القراءة الصح = القراءة المقيسة − (الخطأ × المسافة ÷ ١٠٠٠). صحّح قراءة B البعيدة (٤٣ م).', want: 'NUM', field: 'lvcorr', tol: 0.004, ok: 'تمام — دي القراءة اللي كان المفروض تسجلها.' }
+      ]
+    },
+    {
+      id: 'lv-slow', t: 'القراءة الصح والقراءة الغلط', d: 'اتخاذ القرار', xp: 60,
+      steps: [
+        { say: 'لما تلاقي خطأ زاوي كبير، القرار الصح إن الجهاز يتضبط، مش إنك تصحح كل قراءة بإيدك في الشغل الكبير.', btn: 'التالي' },
+        { say: 'قراءتين على نفس النقطة من نفس الوقفة، بفرق ٢ مم. ده طبيعي؟ (1 = طبيعي · 0 = مش طبيعي)', want: 'NUM', field: 'lvok', tol: 0.01, ok: 'طبيعي — دقة الميزان في حدود ١-٢ مم.' },
+        { say: 'افحص دايماً: المسافات الخلفية والأمامية قريبة من بعض، والقراءات مش قريبة من قاع أو قمة المسطرة.', btn: 'خلصت' }
+      ]
+    }
+  ];
+  APP.LV_MODULES = LV_MODULES;
+
+  /* ---------- لوحة الميزان ---------- */
+  APP.viewLVPanel = function () {
+    var lv = APP.lv, cur = APP.currentStep();
+    var h = '<div class="card" style="padding:10px">';
+    h += '<div class="lcd">';
+    h += '<div class="lcd-top"><span class="mode">AL-32 · ميزان أوتوماتيك</span><span>' +
+      (cur ? cur.mod.t + ' · ' + (cur.i + 1) + '/' + cur.n : 'وضع حر') + '</span></div>';
+    var prompt = lv.msg;
+    if (cur && cur.step) { prompt = cur.step.say; }
+    h += '<div class="lcd-prompt ' + (cur ? '' : lv.msgKind) + '">' + prompt + '</div>';
+
+    if (lv.calc) {
+      h += '<div class="entry"><span class="lbl">' + lv.calc.label + '</span><span class="val">' +
+        (lv.buf || '<span class="cur">▌</span>') + '</span><span class="lbl">' + (lv.calc.unit || '') + '</span></div>';
+    }
+
+    h += '<div class="grid4" style="margin-top:8px">';
+    h += '<div class="ro hi"><span>BS</span><span>' + (lv.bs == null ? '—' : lv.bs.toFixed(3)) + '</span></div>';
+    h += '<div class="ro hi"><span>FS</span><span>' + (lv.fs == null ? '—' : lv.fs.toFixed(3)) + '</span></div>';
+    h += '<div class="ro"><span>HI</span><span>' + (lv.hi == null ? '—' : lv.hi.toFixed(3)) + '</span></div>';
+    h += '<div class="ro"><span>المنسوب</span><span>' + (lv.elev == null ? '—' : lv.elev.toFixed(3)) + '</span></div>';
+    h += '</div></div>';
+
+    if (lv.staff != null) h += APP.staffView(lv.staff);
+    if (cur && cur.step && cur.step.btn) {
+      h += '<button class="btn primary" style="width:100%;margin-top:8px" data-act="skip">' + cur.step.btn + '</button>';
+    }
+    h += APP.lvKpad();
+    h += '</div>';
+    return h;
+  };
+
+  /* ---------- رسم المسطرة ---------- */
+  APP.staffView = function (reading) {
+    var WIN = 0.7;                 /* نافذة ٧٠ سم */
+    var H = 340;
+    var top = reading + WIN * 0.6;
+    var px = H / WIN;
+    var h = '<div class="staff-wrap">';
+    /* عمود الأرقام */
+    h += '<div class="staff-gutter" style="height:' + H + 'px">';
+    for (var dm = Math.ceil((top - WIN) * 10); dm <= Math.floor(top * 10); dm++) {
+      var y2 = (top - dm / 10) * px;
+      h += '<div class="lbl" style="top:' + (y2 - 7).toFixed(1) + 'px">' + dm + '</div>';
+    }
+    h += '<div class="gl" style="top:' + ((top - reading) * px).toFixed(1) + 'px"></div>';
+    h += '</div>';
+    /* جسم المسطرة */
+    h += '<div class="staff" style="height:' + H + 'px">';
+    var startCm = Math.floor((top - WIN) * 100);
+    var endCm = Math.ceil(top * 100);
+    for (var cm = startCm; cm < endCm; cm++) {
+      var v = cm / 100;
+      var y = (top - v) * px;
+      var dark = (cm % 2) !== 0;
+      h += '<div class="seg" style="top:' + y.toFixed(1) + 'px;height:' + (px * 0.01 + 0.4).toFixed(1) + 'px;background:' +
+        (dark ? '#151a1f' : '#eef2f6') + '"></div>';
+    }
+    h += '<div class="cross" style="top:' + ((top - reading) * px).toFixed(1) + 'px"></div>';
+    h += '</div>';
+    h += '</div>';
+    h += '<div class="tiny" style="text-align:center;margin-top:5px">الأرقام بالديسيمتر: ١٤ معناها ١٫٤٠٠ م — وكل شريحة سنتيمتر واحد</div>';
+    return h;
+  };
+
+  /* ---------- كيبورد الميزان ---------- */
+  APP.lvKpad = function () {
+    var k = function (key, label, sub, cls, extra) {
+      return '<button class="k ' + (cls || '') + '" data-act="key" data-k="' + key + '"' + (extra || '') + '>' +
+        '<span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+    };
+    return '<div class="kpad">' +
+      k('LVBS', 'BS', 'قراءة خلفية', 'fn') +
+      k('LVFS', 'FS', 'قراءة أمامية', 'fn') +
+      k('LVHI', 'HI', 'ارتفاع الجهاز', 'fn') +
+      k('LVSTORE', 'STORE', 'تسجيل', 'fn') +
+      k('7', '7') + k('8', '8') + k('9', '9') +
+      k('ENT', 'ENT', 'تأكيد', 'ent', ' style="grid-row:span 2"') +
+      k('4', '4') + k('5', '5') + k('6', '6') +
+      k('1', '1') + k('2', '2') + k('3', '3') + k('ESC', 'ESC', 'إلغاء', 'esc') +
+      k('0', '0', '', '', ' style="grid-column:span 2"') +
+      k('.', '.', '', 'fn') +
+      k('±', '±', '', 'fn') +
+      k('DEL', '⌫ مسح', '', 'fn', ' style="grid-column:span 4"') +
+      '</div>';
+  };
+
+  /* ---------- مفاتيح الميزان ---------- */
+  APP.lvKey = function (key) {
+    var lv = APP.lv;
+    if (/^[0-9.]$/.test(key)) {
+      if (lv.calc) { lv.buf += key; APP.render(); }
+      else { lv.msg = 'مفيش خانة إدخال مفتوحة دلوقتي.'; lv.msgKind = 'warn'; APP.render(); }
+      return;
+    }
+    if (key === 'DEL') { if (lv.buf) lv.buf = lv.buf.slice(0, -1); APP.render(); return; }
+    if (key === '±') { lv.buf = lv.buf[0] === '-' ? lv.buf.slice(1) : '-' + lv.buf; APP.render(); return; }
+    if (key === 'ESC') { lv.calc = null; lv.buf = ''; lv.msg = 'اتلغى الإدخال.'; lv.msgKind = ''; APP.render(); return; }
+    if (key === 'ENT') {
+      if (!lv.calc) { lv.msg = 'مفيش خانة مفتوحة.'; lv.msgKind = 'warn'; APP.render(); return; }
+      var v = parseFloat(lv.buf);
+      if (isNaN(v)) { lv.msg = 'اكتب رقم.'; lv.msgKind = 'bad'; APP.render(); return; }
+      APP.stepNumber(lv.calc.field, v);
+      return;
+    }
+    if (key === 'LVBS') {
+      lv.bs = APP.lvReading(DATA.bs, DATA.bsDist);
+      lv.hi = lv.bm + lv.bs;
+      lv.msg = 'القراءة الخلفية: ' + lv.bs.toFixed(3) + ' — HI = ' + lv.hi.toFixed(3);
+      lv.msgKind = 'ok';
+      APP.stepEvent('LVBS');
+      APP.render(); return;
+    }
+    if (key === 'LVFS') {
+      lv.fs = APP.lvReading(DATA.fs, DATA.fsDist);
+      lv.elev = lv.hi == null ? null : lv.hi - lv.fs;
+      lv.msg = 'القراءة الأمامية: ' + lv.fs.toFixed(3) + (lv.elev != null ? ' — المنسوب = ' + lv.elev.toFixed(3) : '');
+      lv.msgKind = 'ok';
+      APP.stepEvent('LVFS');
+      APP.render(); return;
+    }
+    if (key === 'LVHI') {
+      lv.msg = lv.hi == null ? 'لسه مقرأتش قراءة خلفية.' : 'HI = ' + lv.hi.toFixed(3);
+      lv.msgKind = lv.hi == null ? 'warn' : 'ok';
+      APP.render(); return;
+    }
+    if (key === 'LVSTORE') {
+      lv.msg = 'القراءة اتسجلت في جدول الميزانية.';
+      lv.msgKind = 'ok';
+      APP.stepEvent('LVSTORE');
+      APP.render(); return;
+    }
+  };
+
+  APP.lvReading = function (trueReading, dist) {
+    return trueReading + (DATA.err * dist) / 1000;
+  };
+
+  /* ---------- القيم المتوقعة ---------- */
+  APP.lvExpected = function (field) {
+    var lv = APP.lv;
+    if (field === 'lvread') return lv.staff;
+    if (field === 'lvhi') return lv.bs == null ? null : lv.bm + lv.bs;
+    if (field === 'lvelev') return lv.hi == null || lv.fs == null ? null : lv.hi - lv.fs;
+    if (field === 'lvrise') return DATA.run[0].bs - DATA.run[0].fs;
+    if (field === 'lvriseelev') return DATA.startElev + (DATA.run[0].bs - DATA.run[0].fs);
+    if (field === 'lvclosure') return 5.422 - 5.430;
+    if (field === 'lvdtrue') return DATA.tp.a1 - DATA.tp.b1;
+    if (field === 'lvdapp') return DATA.tp.a2 - DATA.tp.b2;
+    if (field === 'lve') return ((DATA.tp.a2 - DATA.tp.b2) - (DATA.tp.a1 - DATA.tp.b1)) / (DATA.tp.dA2 - DATA.tp.dB2) * 1000;
+    if (field === 'lvcorr') {
+      var e = ((DATA.tp.a2 - DATA.tp.b2) - (DATA.tp.a1 - DATA.tp.b1)) / (DATA.tp.dA2 - DATA.tp.dB2) * 1000;
+      return DATA.tp.b2 - (e * DATA.tp.dB2) / 1000;
+    }
+    if (field === 'lvok') return 1;
+    return null;
+  };
+
+  /* ---------- توليد المسطرة عند بداية موديول القراءة ---------- */
+  APP.afterRender = function () {
+    var cur = APP.currentStep();
+    if (!cur) return;
+    if (cur.step && cur.step.field === 'lvread' && APP.lv.staff == null) {
+      APP.lv.staff = 1.0 + Math.round(Math.random() * 900) / 1000;
+      APP.render();
+    }
+  };
+})();
+
+
+/* =====================================================================
+   مختبر الأخطاء — سيناريو، رصد، جدول فروق، تشخيص
+   ===================================================================== */
+(function () {
+  'use strict';
+  var ENG = window.ENG, APP = window.APP;
+
+  var ORDER = ['hi', 'ht', 'station', 'backsight', 'centring', 'tilt', 'coll', 'vidx', 'prism', 'none'];
+
+  APP.lab = { sc: null, phase: 'brief', shots: [], faces: [], guess: null, diag: null, challenge: false, cIdx: 0, cScore: 0 };
+
+  APP.newScenario = function (fault) {
+    APP.lab.challenge = false;
+    var kinds = ['hi', 'ht', 'station', 'backsight', 'centring', 'tilt', 'coll', 'vidx', 'prism', 'none'];
+    var k = fault || kinds[Math.floor(Math.random() * kinds.length)];
+    var seed = Math.floor(Math.random() * 900000) + 1;
+    var sc = ENG.buildScenario({ seed: seed, fault: k, targets: 4 });
+    APP.lab.sc = sc;
+    APP.lab.phase = 'brief';
+    APP.lab.shots = [];
+    APP.lab.faces = [];
+    APP.lab.guess = null;
+    APP.lab.diag = null;
+    APP.render();
+  };
+
+  APP.startChallenge = function () {
+    APP.s.tab = 'mistakes';
+    var kinds = ['hi', 'ht', 'station', 'backsight', 'centring', 'tilt', 'coll', 'vidx', 'prism'];
+    APP.lab.cDeck = kinds.sort(function () { return Math.random() - 0.5; }).slice(0, 5);
+    APP.lab.cIdx = 0;
+    APP.lab.cScore = 0;
+    APP.lab.phase = 'brief';
+    APP.lab.shots = []; APP.lab.faces = []; APP.lab.diag = null; APP.lab.guess = null;
+    APP.lab.sc = ENG.buildScenario({ seed: Math.floor(Math.random() * 999999) + 1, fault: APP.lab.cDeck[0], targets: 4 });
+    APP.lab.challenge = true;
+    APP.render();
+  };
+
+  APP.nextChallenge = function () {
+    var L = APP.lab;
+    if (L.cIdx >= L.cDeck.length) { L.phase = 'done'; APP.render(); return; }
+    L.phase = 'brief';
+    L.shots = []; L.faces = []; L.diag = null; L.guess = null;
+    L.sc = ENG.buildScenario({ seed: Math.floor(Math.random() * 999999) + 1, fault: L.cDeck[L.cIdx], targets: 4 });
+    APP.render();
+  };
+
+  /* ---------- الشاشة ---------- */
+  APP.viewMistakes = function () {
+    if (!APP.lab.sc) APP.newScenario();
+    var sc = APP.lab.sc, h = '';
+
+    if (APP.lab.challenge) h += APP.challengeBar();
+    if (APP.lab.phase === 'done') return h + APP.challengeDone();
+
+    if (APP.lab.phase === 'brief') {
+      h += '<div class="card">';
+      h += '<h2>🩺 مختبر الأخطاء</h2>';
+      h += '<p class="sub">الجهاز مضبوط على ورقة رصد فيها غلط. انت اللي هترصد وتكتشفه. الورقة اللي قدامك هي اللي الطالب دخلها في الجهاز — ممكن تكون هي نفسها الغلط.</p>';
+      h += '<div class="hr"></div>';
+      h += APP.labSheet(sc);
+      h += '<button class="btn primary" style="width:100%;margin-top:10px" data-act="begin">ابدأ الرصد →</button>';
+      h += '</div>';
+      return h;
+    }
+
+    h += '<div class="card" style="padding:10px">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
+    h += '<div style="font-size:12px;font-weight:800">رصد النقط</div>';
+    h += '<div class="tiny">' + APP.lab.shots.length + '/4 مرصودة</div></div>';
+
+    /* النقط */
+    h += '<div style="display:flex;flex-direction:column;gap:6px">';
+    sc.targets.forEach(function (t) {
+      var shot = APP.lab.shots.indexOf(t.id) >= 0;
+      var twoFace = APP.lab.faces.some(function (f) { return f.id === t.id; });
+      h += '<div style="display:flex;align-items:center;gap:6px">';
+      h += '<div style="flex:1;font-size:12px;font-weight:800">' + t.id +
+        (shot ? ' <span style="color:#6ee7b7">✓</span>' : '') +
+        (twoFace ? ' <span class="tiny">(وجهين)</span>' : '') + '</div>';
+      h += '<button class="btn sm" data-act="opt" data-v="-' + (100 + APP.lab.targetIdx(t.id)) + '">قيس</button>';
+      h += '</div>';
+    });
+    h += '</div>';
+
+    if (APP.lab.shots.length) {
+      h += '<div class="hr"></div>';
+      h += APP.labReadTable();
+    }
+
+    h += '<div class="row" style="margin-top:10px">';
+    h += '<button class="btn primary grow" data-act="analyze" ' + (APP.lab.shots.length >= 3 ? '' : 'disabled') + '>حلّل الفروق</button>';
+    h += '<button class="btn ghost" data-act="newsc">سيناريو تاني</button>';
+    h += '</div>';
+    h += '</div>';
+
+    if (APP.lab.diag) h += APP.labDiag();
+    return h;
+  };
+
+  APP.lab.targetIdx = function (id) {
+    var i;
+    for (i = 0; i < APP.lab.sc.targets.length; i++) if (APP.lab.sc.targets[i].id === id) return i;
+    return 0;
+  };
+
+  APP.labSheet = function (sc) {
+    var h = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:11.5px">';
+    var row = function (a, b) {
+      return '<div style="display:flex;justify-content:space-between;gap:6px"><span class="muted">' + a + '</span><span class="num">' + b + '</span></div>';
+    };
+    h += row('E0', APP.f(sc.stationUsed.e, 3));
+    h += row('N0', APP.f(sc.stationUsed.n, 3));
+    h += row('Z0', APP.f(sc.stationUsed.z, 3));
+    h += row('HI', APP.f(sc.stationUsed.hi, 3));
+    h += row('سمت الرصد الخلفي', APP.dms(sc.bsAzUsed, false));
+    h += row('HT (العاكس)', APP.f(sc.htUsed, 3));
+    h += '</div>';
+    return h;
+  };
+
+  APP.labReadTable = function () {
+    var sc = APP.lab.sc;
+    var h = '<div style="display:flex;flex-direction:column;gap:5px">';
+    APP.lab.shots.forEach(function (id) {
+      var t = APP.labTarget(id);
+      var rd = ENG.readingFor(sc, t, 1);
+      var cp = ENG.computePoint(sc, rd);
+      var cell = function (l, v) { return '<div class="sv"><b>' + l + '</b><span class="num">' + v + '</span></div>'; };
+      h += '<div class="shot"><div class="shot-id">' + id + '</div>' +
+        cell('HA', APP.dms(rd.ha)) + cell('ZA', APP.dms(rd.za)) +
+        cell('SD', rd.sd.toFixed(3)) + cell('E', cp.e.toFixed(3)) +
+        cell('N', cp.n.toFixed(3)) + cell('Z', cp.z.toFixed(3)) +
+        '</div>';
+    });
+    h += '</div>';
+    return h;
+  };
+
+  APP.labTarget = function (id) {
+    var i, sc = APP.lab.sc;
+    for (i = 0; i < sc.targets.length; i++) if (sc.targets[i].id === id) return sc.targets[i];
+    return null;
+  };
+
+  /* ---------- قياس نقطة (من أزرار المختبر) ---------- */
+  APP.labShot = function (idx, twoFace) {
+    var sc = APP.lab.sc;
+    var t = sc.targets[idx];
+    if (!t) return;
+    if (APP.lab.shots.indexOf(t.id) < 0) APP.lab.shots.push(t.id);
+    if (twoFace) {
+      APP.lab.faces = APP.lab.faces.filter(function (f) { return f.id !== t.id; });
+      APP.lab.faces.push({ id: t.id, f1: ENG.readingFor(sc, t, 1), f2: ENG.readingFor(sc, t, 2) });
+    }
+    APP.render();
+  };
+
+  APP.analyzeLab = function () {
+    var sc = APP.lab.sc;
+    var faces = APP.lab.faces.length ? APP.lab.faces : [];
+    APP.lab.diag = ENG.diagnose(sc, { faces: faces });
+    APP.lab.phase = 'analysis';
+    APP.render();
+  };
+
+  APP.faceLab = function () {
+    var sc = APP.lab.sc;
+    var t = APP.labTarget(APP.lab.shots[APP.lab.shots.length - 1]);
+    if (!t) return;
+    APP.labShot(APP.lab.targetIdx(t.id), true);
+    APP.analyzeLab();
+  };
+
+  APP.answerLab = function (v) {
+    if (v <= -100) { APP.labShot(-v - 100, false); return; }
+    if (!APP.lab.diag) return;
+    var truth = APP.lab.sc.kind;
+    var d = APP.lab.diag;
+    APP.lab.guess = ORDER[v];
+    APP.lab.phase = 'answered';
+    var right = (APP.lab.guess === truth);
+    if (right) {
+      APP.addXp(APP.lab.challenge ? 40 : 60);
+      if (!APP.p.lab.solved[truth]) { APP.p.lab.solved[truth] = true; }
+      APP.p.lab.correct++;
+    } else {
+      APP.p.lab.wrong++;
+    }
+    APP.save();
+    if (APP.lab.challenge) {
+      APP.lab.cScore += right ? 1 : 0;
+      APP.lab.cIdx++;
+    }
+    APP.render();
+  };
+
+  APP.revealLab = function () {
+    APP.lab.phase = 'answered';
+    APP.render();
+  };
+
+  /* ---------- لوحة التشخيص ---------- */
+  APP.labDiag = function () {
+    var d = APP.lab.diag, sc = APP.lab.sc, h = '';
+    var truth = sc.kind;
+
+    /* جدول الفروق */
+    h += '<div class="card"><h2>الفروق عن الإحداثيات الصح</h2>';
+    h += '<p class="sub">الفروق دي بين اللي حسبه الجهاز واللي المفروض يكون. في الشغل الحقيقي بتعرفها من نقط معلومة أو من فحص الوجهين.</p>';
+    h += '<div class="tbl-wrap" style="margin-top:8px"><table class="tbl res"><thead><tr>' +
+      '<th>نقطة</th><th>HD</th><th>dE</th><th>dN</th><th>dZ</th></tr></thead><tbody>';
+    d.rows.forEach(function (r) {
+      var bad = Math.abs(r.dE) > 0.005 || Math.abs(r.dN) > 0.005 || Math.abs(r.dZ) > 0.005;
+      h += '<tr><td>' + r.id + '</td><td class="n">' + r.hd.toFixed(3) + '</td>' +
+        '<td class="n' + (Math.abs(r.dE) > 0.005 ? ' bad' : ' good') + '">' + APP.fmm(r.dE) + '</td>' +
+        '<td class="n' + (Math.abs(r.dN) > 0.005 ? ' bad' : ' good') + '">' + APP.fmm(r.dN) + '</td>' +
+        '<td class="n' + (Math.abs(r.dZ) > 0.005 ? ' bad' : ' good') + '">' + APP.fmm(r.dZ) + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr class="total"><td colspan="5" style="font-size:10px;color:#94a3b8">' +
+      'المليمترات — الرصد الخلفي: فرق مسافة ' + APP.fmm(d.bs.dHD) + ' مم · فرق سمت ' + d.bs.dAz.toFixed(1) + '″</td></tr></tfoot></table></div>';
+
+    if (d.faceInfo) {
+      h += '<div class="tiny" style="margin-top:8px">🔭 الوجهين على ' + d.faceInfo.id + ': متوسط HA = ' + APP.dms(d.faceInfo.haMean) +
+        ' · مجموع ZA = ' + d.faceInfo.sumZA.toFixed(4) + '°' +
+        (Math.abs(d.faceInfo.index) > 3 ? ' · خطأ المؤشر = ' + d.faceInfo.index.toFixed(0) + '″' : ' · المؤشر سليم') + '</div>';
+    } else if (APP.lab.phase !== 'answered') {
+      h += '<button class="btn sm" style="margin-top:8px" data-act="face">ارصد آخر نقطة بالوجهين</button>';
+    }
+    h += '</div>';
+
+    /* السؤال أو النتيجة */
+    if (APP.lab.phase !== 'answered') {
+      h += '<div class="card"><h2>إيه السبب المحتمل؟</h2>';
+      h += '<p class="sub">اقرا البصمة: الفرق ثابت ولا بيكبر مع البعد؟ في اتجاه واحد ولا بيلف؟</p>';
+      h += '<div class="opts">';
+      ORDER.forEach(function (k, i) {
+        h += '<button class="opt" data-act="opt" data-v="' + i + '"><span>' + ENG.FAULTS[k].ar + '</span><span class="tick">›</span></button>';
+      });
+      h += '</div></div>';
+      return h;
+    }
+
+    /* النتيجة */
+    var right = APP.lab.guess === truth;
+    h += '<div class="verdict ' + (right ? 'good' : 'bad') + '">';
+    h += '<h3><span style="color:' + (right ? '#10b981' : '#fb7185') + '">' + (right ? '✓ صح' : '✗ غلط') + '</span> — ' + ENG.FAULTS[truth].ar + '</h3>';
+    if (!right && APP.lab.guess) h += '<div class="tiny" style="margin-bottom:6px">انت اخترت: ' + ENG.FAULTS[APP.lab.guess].ar + '</div>';
+    h += '<div style="font-size:11px;font-weight:800;color:#a7f3d0;margin:8px 0 4px">البصمة اللي بتفضح السبب</div>';
+    h += '<ul>' + d.evidence.map(function (e) { return '<li>' + e + '</li>'; }).join('') + '</ul>';
+    h += '<div style="font-size:11px;font-weight:800;color:#fde68a;margin:10px 0 4px">الإصلاح</div>';
+    h += '<div class="tiny" style="color:#e2e8f0">' + ENG.FAULTS[truth].fix + '</div>';
+    h += '<div class="tiny" style="margin-top:8px;color:#94a3b8">الفحص اللي بيكشفه: ' + ENG.FAULTS[truth].check + '</div>';
+    h += '</div>';
+
+    h += '<div class="row" style="margin-top:10px">';
+    if (APP.lab.challenge) h += '<button class="btn primary grow" data-act="nextc">اللي بعده →</button>';
+    else h += '<button class="btn primary grow" data-act="newsc">سيناريو تاني</button>';
+    h += '</div>';
+    return h;
+  };
+
+  APP.challengeBar = function () {
+    var L = APP.lab;
+    return '<div class="card" style="padding:9px 12px;border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.06)">' +
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#fbbf24">' +
+      '<span>🔥 تحدي · سؤال ' + Math.min(L.cIdx + 1, L.cDeck.length) + ' من ' + L.cDeck.length + '</span>' +
+      '<span>صح: ' + L.cScore + '</span></div></div>';
+  };
+
+  APP.challengeDone = function () {
+    var L = APP.lab;
+    var pct = Math.round((L.cScore / L.cDeck.length) * 100);
+    if (L.cScore > (APP.p.challenge.best || 0)) { APP.p.challenge.best = L.cScore; APP.save(); }
+    APP.p.challenge.runs = (APP.p.challenge.runs || 0) + 1; APP.save();
+    var msg = pct >= 80 ? 'مستوى ميداني — بتقرا البصمة صح.' : (pct >= 50 ? 'كويس، لسه فيه نوعين محتاجين تدريب.' : 'راجع مختبر الأخطاء تاني وركز على اتجاه الخطأ.');
+    return '<div class="card"><h2>خلص التحدي</h2>' +
+      '<div style="font-size:34px;font-weight:800;color:#10b981;margin:8px 0">' + L.cScore + ' / ' + L.cDeck.length + '</div>' +
+      '<p class="sub">' + msg + '</p>' +
+      '<div class="tiny" style="margin-top:8px">أفضل نتيجة: ' + (APP.p.challenge.best || 0) + ' / ' + L.cDeck.length + '</div>' +
+      '<div class="row" style="margin-top:12px">' +
+      '<button class="btn primary grow" data-act="challenge">تحدي جديد</button>' +
+      '<button class="btn ghost" data-act="newsc">تدريب عادي</button></div></div>';
+  };
+})();
+
+
+/* =====================================================================
+   شاشة التقدم
+   ===================================================================== */
+(function () {
+  'use strict';
+  var ENG = window.ENG, APP = window.APP;
+
+  var LEVELS = [
+    { at: 0, name: 'مبتدئ' },
+    { at: 300, name: 'متوسط' },
+    { at: 700, name: 'متقدم' },
+    { at: 1200, name: 'مساح ميداني' }
+  ];
+
+  APP.viewProgress = function () {
+    var p = APP.p;
+    var lv = ENG.levelOf(p.xp || 0);
+    var next = null, i;
+    for (i = 0; i < LEVELS.length; i++) if (LEVELS[i].at > (p.xp || 0)) { next = LEVELS[i]; break; }
+    var prevAt = 0;
+    for (i = 0; i < LEVELS.length; i++) if (LEVELS[i].at <= (p.xp || 0)) prevAt = LEVELS[i].at;
+    var pct = next ? Math.round(((p.xp - prevAt) / (next.at - prevAt)) * 100) : 100;
+
+    var tsDone = (APP.TS_MODULES || []).filter(function (m) { return p.done[m.id]; }).length;
+    var lvDone = (APP.LV_MODULES || []).filter(function (m) { return p.done[m.id]; }).length;
+    var labSolved = Object.keys(p.lab.solved || {}).length;
+
+    var h = '';
+    h += '<div class="card">';
+    h += '<h2>📈 تقدمك</h2>';
+    h += '<p class="sub">كل حاجة بتتحفظ على جهازك — من غير حساب ومن غير سيرفر.</p>';
+    h += '<div class="hr"></div>';
+    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">';
+    h += '<div style="font-size:22px;font-weight:800;color:#10b981">' + (p.xp || 0) + ' XP</div>';
+    h += '<div class="chip em">' + lv.name + '</div></div>';
+    h += '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    h += '<div class="tiny" style="margin-top:5px">' + (next ? 'فاضل ' + (next.at - p.xp) + ' XP للوصول لـ' + next.name : 'وصلت أعلى مستوى') + '</div>';
+    h += '</div>';
+
+    h += '<div class="card"><div class="stat">' +
+      '<div><b>' + tsDone + '/7</b><span>توتال ستيشن</span></div>' +
+      '<div><b>' + lvDone + '/6</b><span>ميزان</span></div>' +
+      '<div><b>' + labSolved + '/10</b><span>أنواع أخطاء</span></div>' +
+      '</div></div>';
+
+    h += '<div class="card"><h2>مختبر الأخطاء</h2>';
+    h += '<p class="sub">كل نوع خطأ بتشخصه صح أول مرة بيتسجل. الحاجات اللي لسه:</p>';
+    h += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px">';
+    Object.keys(ENG.FAULTS).forEach(function (k) {
+      var ok = !!(p.lab.solved || {})[k];
+      h += '<span class="chip' + (ok ? ' em' : '') + '">' + (ok ? '✓ ' : '') + ENG.FAULTS[k].short + '</span>';
+    });
+    h += '</div>';
+    h += '<div class="tiny" style="margin-top:9px">صح: ' + (p.lab.correct || 0) + ' · غلط: ' + (p.lab.wrong || 0) + '</div>';
+    h += '</div>';
+
+    h += '<div class="card"><h2>حاجات لسه مش في المعمل</h2>';
+    h += '<p class="sub">بصراحة كده، عشان تعرف الحدود: ' +
+      'الانكسار وتصحيح كروية الأرض مش محسوبين في الأرقام (المسافات هنا قصيرة)، ' +
+      'ومفيش رصد حر (resection) ولا تصدير بيانات لملف، ' +
+      'ومفيش ضوضاء قياس عشوائية غير تقريب القراءات لـ 5 ثانية و 1 مم. ' +
+      'التسويات والحدود اللي في الموديولات أمثلة تعليمية مش مواصفات مشروع.</p>';
+    h += '</div>';
+
+    h += '<div class="card"><button class="btn rose" style="width:100%" data-act="reset">امسح التقدم وابدأ من الأول</button></div>';
+    return h;
+  };
+
+  APP.resetProgress = function () {
+    if (!confirm('هتمسح كل تقدمك في المعمل (XP والموديولات والمختبر). متأكد؟')) return;
+    APP.p = ENG.newProgress();
+    APP.save();
+    APP.initTS();
+    APP.initLV();
+    APP.render();
+    APP.toast('اتمسح. ابدأ من الأول.');
+  };
+})();
+
+</script>
+</body>
+</html>
