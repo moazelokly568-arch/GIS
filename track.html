@@ -613,6 +613,16 @@ table.ex tr.hi td.num { color: #6ee7b7; }
       plan: [['t1', 't2', 't3', 't4', 't5'], ['t6', 't7', 't8', 't9', 't10'],
              ['t11', 't12', 't13', 't14', 't15'], ['t16', 't17', 't18', 't19', 't20'],
              ['t21', 't22', 't23', 't24', 't25']]
+    },
+    {
+      id: 'gis',
+      title: 'GIS ونظم المعلومات الجغرافية للمساحين',
+      short: 'GIS',
+      desc: 'من الإحداثيات والإسقاطات وUTM والـ Datum، لبناء الطبقات والترقيم والأسطح والحجوم، لحد إخراج خريطة مقبولة وتسليمها.',
+      stages: ['الإحداثيات والإسقاطات', 'من بيانات الميدان لطبقة', 'الأسطح والتحليل', 'الإخراج والخرائط', 'التطبيق والتسليم'],
+      plan: [['g1', 'g2', 'g3', 'g4', 'g5'], ['g6', 'g7', 'g8', 'g9', 'g10'],
+             ['g11', 'g12', 'g13', 'g14', 'g15'], ['g16', 'g17', 'g18', 'g19', 'g20'],
+             ['g21', 'g22', 'g23', 'g24', 'g25']]
     }
   ];
   function trackById(id) {
@@ -1121,7 +1131,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var m = location.hash.match(/l=([a-z0-9]+)/);
     if (m) {
       A.lesson = m[1]; A.view = 'lesson';
-      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : ((_p === 'a') ? 'agri' : ((_p === 't') ? 'land' : 'surv-basics')))); }
+      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : ((_p === 'a') ? 'agri' : ((_p === 't') ? 'land' : ((_p === 'g') ? 'gis' : 'surv-basics'))))); }
     }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
