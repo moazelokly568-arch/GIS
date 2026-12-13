@@ -2635,6 +2635,15 @@ body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
   var F = { lab: ['gmLabFrame', 'simulator.html'], track: ['gmTrackFrame', 'track.html'] };
   var pending = { lab: '', track: '' };
   var initialHash = location.hash || '';   /* قبل ما تطبيق المنصة يغيّره */
+  /* نحط الجزء المطلوب في الرابط من دلوقتي، عشان أول تحميل للإطار يبقى صح
+     حتى لو التاب اتفتح قبل ما الراوتر يشتغل. */
+  (function () {
+    var h = initialHash.replace(/^#/, '');
+    var m = h.match(/^(m|lab)=([a-z0-9-]+)$/i);
+    if (m) pending.lab = h;
+    var l = h.match(/^lesson=(l[0-9]{1,2})$/i);
+    if (l) pending.track = 'l=' + l[1].toLowerCase();
+  })();
 
   function load(kind) {
     var spec = F[kind], el = spec ? document.getElementById(spec[0]) : null;

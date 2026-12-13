@@ -986,6 +986,18 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     else v.innerHTML = home();
   }
 
+  window.addEventListener('hashchange', function () {
+    var m = location.hash.match(/l=([a-z0-9]+)/);
+    if (m) {
+      A.lesson = m[1]; A.view = 'lesson';
+      if (!A.cache[m[1]] && A.session) {
+        fetchLesson(m[1]).then(function (res) { A.cache[m[1]] = res; render(); window.scrollTo(0, 0); });
+        return;
+      }
+      render(); window.scrollTo(0, 0);
+    } else if (A.view === 'lesson') { A.view = 'home'; render(); }
+  });
+
   window.addEventListener('DOMContentLoaded', function () {
     load();
     if (!adoptPlatform() && A.session) A.mode = 'manual';
