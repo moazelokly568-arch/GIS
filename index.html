@@ -3493,15 +3493,16 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   setInterval(function(){ if(box&&box.style.display==='block') savePos(); }, 5000);
   /* حارس المشغل: بيعتمد على حالة الفيديو نفسها مش على أحداث يوتيوب بس،
      فلو الأحداث ماجاتش (بيحصل على شبكات كتير) العدّاد والقايمة والتشغيل اللي بعده يفضلوا شغالين */
-  var __gmLastC=0, __gmAdvancing=false;
+  var __gmLastC=0, __gmMaxC=0, __gmAdvancing=false;
   setInterval(function(){
     if(!box||box.style.display!=='block') return;
     var yt=state.yt; if(!yt||!yt.getPlaylistIndex) return;
     var ix=-1,c=0,d=0;
     try{ ix=yt.getPlaylistIndex(); c=yt.getCurrentTime?yt.getCurrentTime():0; d=yt.getDuration?yt.getDuration():0; }catch(e){ return; }
-    if(ix>=0 && ix!==state.index){ state.index=ix; setCounter(ix, state.videos.length||1); renderList(); savePos(); }
+    if(ix>=0 && ix!==state.index){ state.index=ix; setCounter(ix, state.videos.length||1); renderList(); savePos(); __gmMaxC=0; }
     var advancing=(c>__gmLastC+0.05);
     __gmLastC=c;
+    if(advancing) __gmMaxC=Math.max(__gmMaxC,c);
     var st=-1; try{ st=yt.getPlayerState?yt.getPlayerState():-1; }catch(e){}
     if(st===0 && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
       __gmAdvancing=true;
@@ -3509,7 +3510,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       setTimeout(function(){ __gmAdvancing=false; },4000);
       return;
     }
-    if(advancing && d>1 && (d-c)<=0.8 && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
+    /* الحارس بيحكم من الساعة نفسها: قربنا من آخر الفيديو (أو عدّيناه) يبقى اللي بعده،
+       حتى لو يوتيوب مابلّغش إن الفيديو خلص */
+    var nearEnd=(d>1 && ((d-c)<=1.5 || __gmMaxC>=(d-1.5)));
+    if(nearEnd && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
       __gmAdvancing=true;
       try{ yt.nextVideo(); }catch(e){}
       setTimeout(function(){ __gmAdvancing=false; },4000);
