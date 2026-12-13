@@ -3502,6 +3502,13 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     if(ix>=0 && ix!==state.index){ state.index=ix; setCounter(ix, state.videos.length||1); renderList(); savePos(); }
     var advancing=(c>__gmLastC+0.05);
     __gmLastC=c;
+    var st=-1; try{ st=yt.getPlayerState?yt.getPlayerState():-1; }catch(e){}
+    if(st===0 && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
+      __gmAdvancing=true;
+      try{ yt.nextVideo(); }catch(e){}
+      setTimeout(function(){ __gmAdvancing=false; },4000);
+      return;
+    }
     if(advancing && d>1 && (d-c)<=0.8 && state.videos.length>1 && ix>=0 && ix<state.videos.length-1 && !__gmAdvancing){
       __gmAdvancing=true;
       try{ yt.nextVideo(); }catch(e){}
