@@ -2441,6 +2441,9 @@ service cloud.firestore {
 body.gm-gate-open #gmViewBtn{top:calc(12px * var(--gm-s));bottom:auto}
 body.gm-drawer-open #gmViewBtn,body.gm-drawer-open #floatingWhatsappSubscribeBtn{display:none !important}
 main{padding-bottom:calc(150px * var(--gm-s)) !important}
+#gmViewBtn{opacity:.62;transition:opacity .18s ease,background .18s ease,transform .1s ease}
+#gmViewBtn:hover,#gmViewBtn:focus-visible{opacity:1}
+@media (max-width:640px){#gmViewBtn{opacity:.5;min-height:calc(40px * var(--gm-s));padding:0 calc(10px * var(--gm-s))}}
 #gmViewBtn:hover{background:#111c2e}
 #gmViewBtn:active{transform:scale(.98)}
 #gmViewBtn svg{width:calc(20px * var(--gm-s));height:calc(20px * var(--gm-s));display:block;flex:0 0 auto}
