@@ -117,14 +117,14 @@ window.GM_FIREBASE_CONFIG = {
 /* ===== GM FIX (audit item 7): بحث حقيقي في كل أقسام المنصة بدل ما يرميك على الكورسات ===== */
 (function(){
   var SEC = [
-    {key:'courses', label:'🎓 الكورسات', tab:'courses', get:function(){return (window.COURSES_DATA||[]).map(function(c){return {id:c.id,title:c.title,sub:(c.instructor||'')+' · '+(c.platformName||'')};});}},
-    {key:'software', label:'🛰️ البرامج والأجهزة', tab:'software', get:function(){return (window.SOFTWARE_DATA||[]).map(function(x){return {id:x.id,title:x.name,sub:x.categoryLabel||''};});}},
-    {key:'dictionary', label:'📖 القاموس', tab:'dictionary', get:function(){return (window.DICTIONARY_DATA||[]).map(function(x){return {id:x.id,title:x.termAr,sub:x.termEn||''};});}},
-    {key:'projects', label:'🏗️ المشاريع', tab:'projects', get:function(){return (window.PROJECTS_DATA||[]).map(function(x){return {id:x.id,title:x.title,sub:x.specialtyLabel||''};});}},
-    {key:'maps', label:'🗺️ الخرائط', tab:'maps-gallery', get:function(){return (window.MAPS_GALLERY_DATA||[]).map(function(x){return {id:x.id,title:x.title,sub:x.category||''};});}},
-    {key:'exams', label:'📝 الاختبارات', tab:'exams', get:function(){return (window.EXAMS_DATA||[]).map(function(x){return {id:x.id,title:x.title,sub:x.specialtyLabel||''};});}},
-    {key:'files', label:'📥 ملفات التدريب', tab:'training-center', get:function(){return (window.TRAINING_FILES_DATA||[]).map(function(x){return {id:x.id,title:(x.title||x.name||''),sub:(x.categoryLabel||x.category||'')};});}},
-    {key:'roadmaps', label:'🧭 مسارات التعلم', tab:'roadmaps', get:function(){return (window.ROADMAPS_DATA||[]).map(function(x){return {id:x.id,title:x.title,sub:x.badge||''};});}}
+    {key:'courses', label:'🎓 الكورسات', tab:'courses', get:function(){return (typeof COURSES_DATA!=='undefined'?COURSES_DATA:[]).map(function(c){return {id:c.id,title:c.title,sub:(c.instructor||'')+' · '+(c.platformName||'')};});}},
+    {key:'software', label:'🛰️ البرامج والأجهزة', tab:'software', get:function(){return (typeof SOFTWARE_DATA!=='undefined'?SOFTWARE_DATA:[]).map(function(x){return {id:x.id,title:x.name,sub:x.categoryLabel||''};});}},
+    {key:'dictionary', label:'📖 القاموس', tab:'dictionary', get:function(){return (typeof DICTIONARY_DATA!=='undefined'?DICTIONARY_DATA:[]).map(function(x){return {id:x.id,title:x.termAr,sub:x.termEn||''};});}},
+    {key:'projects', label:'🏗️ المشاريع', tab:'projects', get:function(){return (typeof PROJECTS_DATA!=='undefined'?PROJECTS_DATA:[]).map(function(x){return {id:x.id,title:x.title,sub:x.specialtyLabel||''};});}},
+    {key:'maps', label:'🗺️ الخرائط', tab:'maps-gallery', get:function(){return (typeof MAPS_GALLERY_DATA!=='undefined'?MAPS_GALLERY_DATA:[]).map(function(x){return {id:x.id,title:x.title,sub:x.category||''};});}},
+    {key:'exams', label:'📝 الاختبارات', tab:'exams', get:function(){return (typeof EXAMS_DATA!=='undefined'?EXAMS_DATA:[]).map(function(x){return {id:x.id,title:x.title,sub:x.specialtyLabel||''};});}},
+    {key:'files', label:'📥 ملفات التدريب', tab:'training-center', get:function(){return (typeof TRAINING_FILES_DATA!=='undefined'?TRAINING_FILES_DATA:[]).map(function(x){return {id:x.id,title:(x.title||x.name||''),sub:(x.categoryLabel||x.category||'')};});}},
+    {key:'roadmaps', label:'🧭 مسارات التعلم', tab:'roadmaps', get:function(){return (typeof ROADMAPS_DATA!=='undefined'?ROADMAPS_DATA:[]).map(function(x){return {id:x.id,title:x.title,sub:x.badge||''};});}}
   ];
   function norm(v){ return String(v==null?'':v).toLowerCase(); }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
