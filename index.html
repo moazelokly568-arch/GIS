@@ -192,14 +192,16 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
     return fetch(url(s.email),{headers:{Authorization:'Bearer '+s.tok}}).then(function(r){
       if(r.ok) { try{ localStorage.setItem(marker,'existing'); }catch(e){} return {skipped:'existing-subscription'}; }
       if(r.status!==404) return {refused:'read-'+r.status};
-      var until=isoIn(3);
+      /* 3 أيام إلا 10 دقايق هامش، عشان قاعدة السيرفر (<= now + 3d) ماترفضش الكتابة بسبب فرق ساعة الجهاز */
+      var endMs=Date.now()+3*86400000-600000;
+      var until=(function(){var d=new Date(endMs);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);})();
       var body={fields:{
         email:{stringValue:s.email},
         status:{stringValue:'active'},
         until:{stringValue:until},
         plan:{stringValue:'🎁 فترة تجريبية مجانية (3 أيام)'},
         trial:{booleanValue:true},
-        trialEndsAt:{timestampValue:new Date(Date.now()+3*86400000).toISOString()},
+        trialEndsAt:{timestampValue:new Date(endMs).toISOString()},
         source:{stringValue:'self-signup'},
         createdAt:{stringValue:new Date().toISOString()}
       }};
