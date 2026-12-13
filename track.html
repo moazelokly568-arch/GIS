@@ -583,6 +583,16 @@ table.ex tr.hi td.num { color: #6ee7b7; }
       plan: [['c1', 'c2', 'c3', 'c4', 'c5'], ['c6', 'c7', 'c8', 'c9', 'c10'],
              ['c11', 'c12', 'c13', 'c14', 'c15'], ['c16', 'c17', 'c18', 'c19', 'c20'],
              ['c21', 'c22', 'c23', 'c24', 'c25']]
+    },
+    {
+      id: 'infra',
+      title: 'مساحة البنية التحتية والصرف: التوقيع والميول والتسليم',
+      short: 'البنية التحتية والصرف',
+      desc: 'من مناسيب الـ Invert والميول وتوقيع المسارات والغرف، للكميات واختبارات القبول وملف التسليم.',
+      stages: ['أساسيات الشبكات', 'توقيع المسارات والغرف', 'المتابعة أثناء التنفيذ', 'الكميات والقياس', 'الجودة والتسليم'],
+      plan: [['i1', 'i2', 'i3', 'i4', 'i5'], ['i6', 'i7', 'i8', 'i9', 'i10'],
+             ['i11', 'i12', 'i13', 'i14', 'i15'], ['i16', 'i17', 'i18', 'i19', 'i20'],
+             ['i21', 'i22', 'i23', 'i24', 'i25']]
     }
   ];
   function trackById(id) {
@@ -1091,7 +1101,7 @@ table.ex tr.hi td.num { color: #6ee7b7; }
     var m = location.hash.match(/l=([a-z0-9]+)/);
     if (m) {
       A.lesson = m[1]; A.view = 'lesson';
-      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : 'surv-basics'); }
+      if (!A.track) { var _p = m[1].charAt(0); A.track = (_p === 'r') ? 'roads' : ((_p === 'c') ? 'constr' : ((_p === 'i') ? 'infra' : 'surv-basics')); }
     }
     render();
     if (A.session) loadAll().then(function () { render(); head(); });
