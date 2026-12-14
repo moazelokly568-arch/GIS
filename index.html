@@ -400,10 +400,11 @@ html.light #gmPlayer [style*="color: rgb(167, 243, 208)"]{color:#065f46 !importa
     top:auto !important;right:auto !important;font-size:12.5px !important;opacity:1 !important;
     transition:opacity .28s ease !important}
   #gmViewBtn svg{width:18px !important;height:18px !important}
-  #gmViewBtn#gmViewBtn{min-height:36px !important;height:36px !important;font-size:12.5px !important;bottom:112px !important;left:8px !important;top:auto !important}
+  #gmThemeBtn .gm-theme-icon{font-size:16px !important;line-height:1 !important;display:block !important}
+  #gmViewBtn#gmViewBtn{min-height:36px !important;height:36px !important;width:36px !important;padding:0 !important;gap:0 !important;justify-content:center !important;font-size:12.5px !important;bottom:112px !important;left:8px !important;top:auto !important}
   #gmThemeBtn{position:fixed !important;z-index:400 !important;left:8px !important;bottom:158px !important;
-    display:inline-flex !important;align-items:center !important;gap:5px !important;
-    height:36px !important;min-height:36px !important;padding:0 12px !important;border-radius:18px !important;
+    display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:0 !important;
+    width:36px !important;height:36px !important;min-height:36px !important;padding:0 !important;border-radius:18px !important;
     border:1.5px solid #10b981 !important;background:#0b1220 !important;color:#fff !important;
     font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif !important;
     font-weight:700 !important;font-size:12.5px !important;line-height:1 !important;cursor:pointer !important;
@@ -3350,7 +3351,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 }
 #gmViewToast.gmViewToastOn{opacity:1}
 </style>
-<button id="gmViewBtn" type="button" class="gm-dock-hidden" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span><span>العرض</span></button><button type="button" id="gmThemeBtn" class="gm-dock-hidden" aria-label="تبديل الوضع الليلي والنهاري"><span class="gm-theme-icon">☀️</span><span class="gm-theme-label">نهاري</span></button>
+<button id="gmViewBtn" type="button" class="gm-dock-hidden" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span></button><button type="button" id="gmThemeBtn" class="gm-dock-hidden" aria-label="تبديل الوضع الليلي والنهاري"><span class="gm-theme-icon">☀️</span></button>
 <div id="gmViewScrim" role="dialog" aria-modal="true" aria-labelledby="gmViewTitle">
   <div id="gmViewCard">
     <h3 id="gmViewTitle">طريقة العرض</h3>
@@ -3983,9 +3984,9 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     var h = document.documentElement;
     if (light) { h.classList.add('light'); } else { h.classList.remove('light'); }
     var ic = themeBtn.querySelector('.gm-theme-icon');
-    var lb = themeBtn.querySelector('.gm-theme-label');
     if (ic) ic.textContent = light ? '\uD83C\uDF19' : '\u2600\uFE0F';
-    if (lb) lb.textContent = light ? '\u0644\u064A\u0644\u064A' : '\u0646\u0647\u0627\u0631\u064A';
+    themeBtn.setAttribute('aria-label', light ? '\u0627\u0644\u062A\u0628\u062F\u064A\u0644 \u0625\u0644\u0649 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u064A' : '\u0627\u0644\u062A\u0628\u062F\u064A\u0644 \u0625\u0644\u0649 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A');
+    themeBtn.title = light ? '\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0646\u0647\u0627\u0631\u064A \u2014 \u062F\u0648\u0633 \u0644\u0644\u062A\u0628\u062F\u064A\u0644' : '\u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0644\u064A\u0644\u064A \u2014 \u062F\u0648\u0633 \u0644\u0644\u062A\u0628\u062F\u064A\u0644';
     themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
   }
 
