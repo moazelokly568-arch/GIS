@@ -3344,7 +3344,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 }
 #gmViewToast.gmViewToastOn{opacity:1}
 </style>
-<button id="gmViewBtn" type="button" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span><span>العرض</span></button><button type="button" id="gmThemeBtn" aria-label="تبديل الوضع الليلي والنهاري"><span class="gm-theme-icon">☀️</span><span class="gm-theme-label">نهاري</span></button>
+<button id="gmViewBtn" type="button" class="gm-dock-hidden" aria-label="طريقة العرض" aria-haspopup="dialog" aria-expanded="false"><span id="gmViewIcon"></span><span>العرض</span></button><button type="button" id="gmThemeBtn" class="gm-dock-hidden" aria-label="تبديل الوضع الليلي والنهاري"><span class="gm-theme-icon">☀️</span><span class="gm-theme-label">نهاري</span></button>
 <div id="gmViewScrim" role="dialog" aria-modal="true" aria-labelledby="gmViewTitle">
   <div id="gmViewCard">
     <h3 id="gmViewTitle">طريقة العرض</h3>
@@ -3963,9 +3963,16 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 (function () {
   'use strict';
   var KEY = 'gm_theme';
+  var HIDDEN = 'gm-dock-hidden';
+  var DEFAULT_BOTTOM = 112;
+  var MIN_BOTTOM = 40;
+  var STEP = 4;
+  var MAX_RATIO = 0.55;
+  var EDGE = 8;
   var viewBtn = document.getElementById('gmViewBtn');
   var themeBtn = document.getElementById('gmThemeBtn');
   if (!themeBtn) return;
+
   function paint(light) {
     var h = document.documentElement;
     if (light) { h.classList.add('light'); } else { h.classList.remove('light'); }
@@ -3975,21 +3982,188 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     if (lb) lb.textContent = light ? '\u0644\u064A\u0644\u064A' : '\u0646\u0647\u0627\u0631\u064A';
     themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
   }
+
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
   paint(saved === 'light');
-  var timer = null;
+
+  /* ---------- what counts as a primary action ---------- */
+  var PRIMARY_WORDS = ['ابدأ الاختبار', 'ابدأ التدريب', 'ابدأ', 'تسليم', 'إرسال', 'ادفع', 'اشترك', 'ترقية', 'تسجيل الدخول', 'إنشاء حساب', 'دخول', 'شراء', 'تفعيل الحساب', 'سجّل'];
+  var PRIMARY_SIG = /(start|submit|pay|checkout|login|signin|signup|register|auth|purchase|upgrade|activate)/i;
+
+  function textOf(el) {
+    var t = '';
+    try {
+      t = el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('title') || '';
+    } catch (e) { t = ''; }
+    return String(t).replace(/\s+/g, ' ').trim();
+  }
+
+  function isPrimary(el) {
+    var cls = (el.className && el.className.toString) ? el.className.toString() : '';
+    var sig = (el.id || '') + ' ' + (el.getAttribute('name') || '') + ' ' + cls;
+    if (PRIMARY_SIG.test(sig)) return true;
+    var t = textOf(el);
+    for (var i = 0; i < PRIMARY_WORDS.length; i++) {
+      if (t.indexOf(PRIMARY_WORDS[i]) > -1) return true;
+    }
+    return false;
+  }
+
+  function labelOf(el) {
+    var t = textOf(el);
+    if (t.length > 60) t = t.slice(0, 60) + '…';
+    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (t ? ' "' + t + '"' : '');
+  }
+
+  function isShown(el) {
+    var cs;
+    try { cs = getComputedStyle(el); } catch (e) { return false; }
+    if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return false;
+    if (parseFloat(cs.opacity) === 0) return false;
+    return true;
+  }
+
+  function targets() {
+    var out = [];
+    var nodes = document.querySelectorAll('button,a,input,select,textarea,[role="button"],[onclick]');
+    var vh = window.innerHeight;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el === viewBtn || el === themeBtn) continue;
+      if (!isShown(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      if (r.bottom <= 0 || r.top >= vh) continue;
+      out.push({ el: el, r: r, primary: isPrimary(el) });
+    }
+    return out;
+  }
+
+  function overlap(a, b) {
+    var x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    var y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return (x > 0 && y > 0) ? x * y : 0;
+  }
+
+  var geomCache = null;
+  function geom() {
+    if (geomCache) return geomCache;
+    var vr = viewBtn ? viewBtn.getBoundingClientRect() : null;
+    var tr = themeBtn.getBoundingClientRect();
+    var hPill = (vr && vr.height > 0) ? vr.height : 36;
+    var hTheme = tr.height > 0 ? tr.height : 36;
+    var w = Math.max(vr ? vr.width : 0, tr.width || 0);
+    if (!(w > 0)) w = 83;
+    var gap = 10;
+    if (vr) {
+      var measured = Math.round(vr.top - tr.bottom);
+      if (measured > 0 && measured < 40) gap = measured;
+    }
+    geomCache = { w: w, hPill: hPill, hTheme: hTheme, gap: gap, height: hPill + gap + hTheme };
+    return geomCache;
+  }
+
+  function viewName() {
+    var h = String(location.hash || '').replace('#', '');
+    var active = document.querySelector('.tab-btn.active, .tab-btn[aria-selected="true"]');
+    var t = active ? String(active.innerText || '').replace(/\s+/g, ' ').trim() : '';
+    return (t ? t + ' ' : '') + (h ? '#' + h : '#home');
+  }
+
+  function choose() {
+    var vh = window.innerHeight;
+    var list = targets();
+    var g = geom();
+    var maxBottom = Math.round(vh * MAX_RATIO);
+    var clear = null, softBest = null, leastBad = null;
+    for (var b = MIN_BOTTOM; b <= maxBottom; b += STEP) {
+      var slot = { left: EDGE, right: EDGE + g.w, top: vh - b - g.height, bottom: vh - b };
+      var hard = [], soft = [], hardArea = 0, softArea = 0;
+      for (var i = 0; i < list.length; i++) {
+        var a = overlap(slot, list[i].r);
+        if (!a) continue;
+        if (list[i].primary) { hard.push(list[i].el); hardArea += a; }
+        else { soft.push(list[i].el); softArea += a; }
+      }
+      var dist = Math.abs(b - DEFAULT_BOTTOM);
+      if (!hard.length && !soft.length) {
+        if (!clear || dist < clear.dist) clear = { bottom: b, mode: 'clear', hard: hard, soft: soft, dist: dist };
+      } else if (!hard.length) {
+        if (!softBest || softArea < softBest.softArea || (softArea === softBest.softArea && dist < softBest.dist)) {
+          softBest = { bottom: b, mode: 'soft', hard: hard, soft: soft, softArea: softArea, dist: dist };
+        }
+      }
+      var score = hardArea * 1000 + softArea;
+      if (!leastBad || score < leastBad.score || (score === leastBad.score && dist < leastBad.dist)) {
+        leastBad = { bottom: b, mode: 'least-bad', hard: hard, soft: soft, score: score, dist: dist };
+      }
+    }
+    return clear || softBest || leastBad || { bottom: DEFAULT_BOTTOM, mode: 'default', hard: [], soft: [] };
+  }
+
+  function place() {
+    var gate = document.body.classList.contains('gm-gate-open');
+    if (gate) {
+      if (viewBtn) viewBtn.style.removeProperty('bottom');
+      themeBtn.style.removeProperty('bottom');
+      window.gmDockDebug = { mode: 'gate', bottom: null, view: viewName(), hard: [], soft: [] };
+      return;
+    }
+    geomCache = null;
+    var pick = choose();
+    var g = geom();
+    if (viewBtn) viewBtn.style.setProperty('bottom', pick.bottom + 'px', 'important');
+    themeBtn.style.setProperty('bottom', (pick.bottom + g.hPill + g.gap) + 'px', 'important');
+    var info = {
+      mode: pick.mode,
+      bottom: pick.bottom,
+      view: viewName(),
+      hard: pick.hard.map(labelOf),
+      soft: pick.soft.map(labelOf)
+    };
+    window.gmDockDebug = info;
+    if (pick.mode === 'least-bad') {
+      console.warn('[gmDock] no clear slot on ' + info.view + ' at ' + info.bottom + 'px; overlapping ' + info.hard.concat(info.soft).join(', '));
+    }
+  }
+
+  var hideTimer = null, stableTimer = null, lastKey = null;
+
+  function isHidden() { return themeBtn.classList.contains(HIDDEN); }
+
   function hide() {
-    if (viewBtn) viewBtn.classList.add('gm-dock-hidden');
-    themeBtn.classList.add('gm-dock-hidden');
+    if (viewBtn) viewBtn.classList.add(HIDDEN);
+    themeBtn.classList.add(HIDDEN);
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
   }
-  function show() {
-    if (viewBtn) viewBtn.classList.remove('gm-dock-hidden');
-    themeBtn.classList.remove('gm-dock-hidden');
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(hide, 3000);
+
+  function reveal() {
+    if (viewBtn) viewBtn.classList.remove(HIDDEN);
+    themeBtn.classList.remove(HIDDEN);
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(hide, 3000);
   }
+
+  function show(force) {
+    var key = viewName();
+    if (!force && key === lastKey && !isHidden()) {
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(hide, 3000);
+      return;
+    }
+    hide();
+    if (stableTimer) clearTimeout(stableTimer);
+    stableTimer = setTimeout(function () {
+      stableTimer = null;
+      try { place(); } catch (e) {}
+      lastKey = viewName();
+      reveal();
+    }, 250);
+  }
+
   window.gmDockShow = show;
+
   themeBtn.addEventListener('click', function (ev) {
     ev.preventDefault(); ev.stopPropagation();
     var next = !document.documentElement.classList.contains('light');
@@ -3997,20 +4171,34 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     paint(next);
     show();
   });
+
   document.addEventListener('click', function (ev) {
     if (ev.target && ev.target.closest && ev.target.closest('.tab-btn')) { show(); return; }
     show();
   }, true);
-  window.addEventListener('hashchange', show);
+
+  window.addEventListener('hashchange', function () { show(); });
+  window.addEventListener('resize', function () { geomCache = null; show(true); });
+
   /* a tab switch starts the new view at the top */
   document.addEventListener('click', function (ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest('.tab-btn, #mobileNavDrawer button') : null;
     if (!t) return;
     setTimeout(function () { try { window.scrollTo(0, 0); } catch (e) {} }, 40);
   }, true);
+
   var mo = new MutationObserver(function () { show(); });
   try { mo.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
+
+  var gateOpen = document.body.classList.contains('gm-gate-open');
+  var moBody = new MutationObserver(function () {
+    var now = document.body.classList.contains('gm-gate-open');
+    if (now !== gateOpen) { gateOpen = now; geomCache = null; show(true); }
+  });
+  try { moBody.observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+
   show();
+  setTimeout(function () { if (isHidden()) show(true); }, 900);
 })();
 </script>
 </body></html>
