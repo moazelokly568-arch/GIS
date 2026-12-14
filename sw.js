@@ -15,8 +15,13 @@
    فتحة أوفلاين لصفحة التراك تلاقي حاجة محفوظة.
    نسخة v4: تحديث مركز ملفات التدريب (الملفات اللي كانت فاضية بقت ملفات سليمة،
    والبطاقات بقت بتوصف اللي جوه الملف فعلاً) — تغيير في index.html.
+
+   نسخة v5: إجابات الاختبارات وملفات التدريب خرجت من index.html وبقت بتتحمّل من
+   حساب الطالب (Firestore). الكاش هنا بيتجاهل أي مسار فيه content_keys وأي رد
+   فيه Cache-Control: no-store، عشان مفيش بيانات محتاجة حساب تتحفظ على الجهاز
+   بالغلط.
    ============================================================================ */
-const SW_VERSION = 'v4';
+const SW_VERSION = 'v5';
 const CACHE_NAME = 'me-surveying-' + SW_VERSION;
 
 /* الملفين اللي بيتحفظوا مع التثبيت - مش أكتر، ومفيش ملفات أيقونات */
@@ -65,6 +70,8 @@ self.addEventListener('fetch', function (event) {
      وأي API تاني) بتسيب المتصفح يتعامل معاها زي ما هي - مش بتتحفظ أبداً */
   if (url.origin !== self.location.origin) return;
   if (/^\/(firestore|identitytoolkit|securetoken|v1\/)/.test(url.pathname)) return;
+  /* محتوى محتاج حساب (إجابات/ملفات) مايتحفظش أبداً، حتى لو بقى من نفس الموقع */
+  if (url.pathname.indexOf('content_keys') !== -1) return;
 
   const isShell = request.mode === 'navigate' ||
                   url.pathname.endsWith('/') ||
@@ -108,7 +115,8 @@ self.addEventListener('fetch', function (event) {
   event.respondWith((async function () {
     try {
       const fresh = await fetch(request);
-      if (fresh && fresh.ok && fresh.type === 'basic') {
+      const cc = fresh && fresh.headers ? (fresh.headers.get('Cache-Control') || '') : '';
+      if (fresh && fresh.ok && fresh.type === 'basic' && cc.indexOf('no-store') === -1) {
         try {
           const cache = await caches.open(CACHE_NAME);
           cache.put(request, fresh.clone());

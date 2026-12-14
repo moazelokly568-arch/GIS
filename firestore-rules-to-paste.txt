@@ -1,0 +1,36 @@
+// ============================================================================
+// ME Surveying · Firestore rules blocks for the two branches
+// branch: content-gating (which also carries cert-registry)
+//
+// How to use: Firebase console -> Firestore -> Rules. Inside the existing
+// `match /databases/{database}/documents { ... }` block, paste BOTH blocks
+// below, then press Publish. Nothing that is already there is changed or
+// deleted; these two blocks only add rules for two new collections.
+//
+// Until these are published:
+//   - the exam answers and training files cannot be read by anyone (the app
+//     says so on screen instead of showing a broken exam), and
+//   - the certificate registry keeps working from the on-device copy only.
+// ============================================================================
+
+// 1) Exam answers + training file bytes.
+//    Read: the admin account, or a student whose subscription document is
+//    active (a running trial counts, because the trial is written as active).
+//    Write: the admin account only.
+match /content_keys/{docId} {
+  allow read: if request.auth != null && request.auth.token.email != null && (
+    request.auth.token.email == 'moazelokly568@gmail.com' ||
+    get(/databases/$(database)/documents/subscriptions/$(request.auth.token.email)).data.status == 'active'
+  );
+  allow write: if request.auth != null &&
+                  request.auth.token.email == 'moazelokly568@gmail.com';
+}
+
+// 2) Certificate registry.
+//    Read: anyone, no account needed, so an employer can check a certificate
+//    from any device. Write: the admin account that issues certificates.
+match /certificates/{code} {
+  allow read: if true;
+  allow write: if request.auth != null &&
+                   request.auth.token.email == 'moazelokly568@gmail.com';
+}
