@@ -3198,11 +3198,17 @@ service cloud.firestore {
     if (deferredPrompt && typeof deferredPrompt.prompt === 'function') {
       var ev = deferredPrompt;
       deferredPrompt = null;
-      try { ev.prompt(); } catch (e) {}
       try {
-        if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(paint, paint);
-      } catch (e) {}
-      return;
+        ev.prompt();
+        try {
+          if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(paint, paint);
+        } catch (e) {}
+        return;
+      } catch (e) {
+        /* the browser refused the install prompt (it can throw when the event is
+           stale or the tap did not count as a gesture). Fall through and show the
+           steps instead of leaving the tap with no answer. */
+      }
     }
     if (isIOS()) {
       openSheet('تحميل المنصة على الآيفون', [
