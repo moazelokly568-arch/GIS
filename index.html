@@ -4150,7 +4150,57 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     themeBtn.classList.remove(HIDDEN);
     if (hideTimer) clearTimeout(hideTimer);
     hideTimer = setTimeout(hide, 3000);
+    /* the view under us may still be laying out: check the slot again */
+    setTimeout(function () { try { recheck(); } catch (e) {} }, 420);
+    setTimeout(function () { try { recheck(); } catch (e) {} }, 950);
+    setTimeout(function () { try { recheck(); } catch (e) {} }, 1700);
   }
+  function keepVisible() {
+    if (isHidden()) return;
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(hide, 3000);
+  }
+
+  /* The slot is chosen once, but the page keeps moving under it: a sub-view
+     renders a new button, or the user scrolls a button into the dock. Check the
+     chosen slot against what is on screen now and pick another one only when it
+     actually covers something. */
+  function slotRect() {
+    if (!viewBtn) return null;
+    var r = viewBtn.getBoundingClientRect();
+    if (!(r.width > 0) || !(r.height > 0)) return null;
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  }
+  function hitsNow() {
+    var slot = slotRect();
+    if (!slot) return [];
+    var list = targets(), out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (overlap(slot, list[i].r)) out.push(list[i].el);
+    }
+    return out;
+  }
+  function recheck() {
+    if (isHidden()) return false;
+    if (document.body.classList.contains('gm-gate-open')) return false;
+    var hit = hitsNow();
+    if (!hit.length) return false;
+    var before = slotRect();
+    geomCache = null;
+    place();
+    var after = slotRect();
+    if (!before || !after || before.top !== after.top || before.left !== after.left) keepVisible();
+    return true;
+  }
+  window.gmDockRecheck = recheck;
+
+  var reTimer = null;
+  function recheckSoon(ms) {
+    if (reTimer) clearTimeout(reTimer);
+    reTimer = setTimeout(function () { reTimer = null; try { recheck(); } catch (e) {} }, ms || 320);
+  }
+  window.addEventListener('scroll', function () { recheckSoon(120); }, { passive: true });
+  document.addEventListener('click', function () { recheckSoon(320); }, true);
 
   function show(force) {
     var key = viewName();
