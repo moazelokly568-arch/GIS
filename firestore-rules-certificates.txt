@@ -1,0 +1,14 @@
+// Firestore rules block for the certificate registry (branch: cert-registry)
+//
+// Paste this inside the existing `match /databases/{database}/documents { ... }`
+// block, next to the content_keys block. It does not delete or change anything
+// that is already there.
+//
+// read: true  -> an employer can check a certificate from any device, with no account.
+// write: only the admin account that issues certificates.
+
+match /certificates/{code} {
+  allow read: if true;
+  allow write: if request.auth != null &&
+                   request.auth.token.email == 'moazelokly568@gmail.com';
+}
