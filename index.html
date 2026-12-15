@@ -5318,6 +5318,19 @@ P4,1.245,,1.860</textarea></label>
 })();
 </script>
 
+<style id="gmNavActiveCss">
+  /* The app's own active classes lose to the row's base colours, so the highlight is set here. */
+  #mobileNavList .gm-row-active {
+    background-color: rgba(16, 185, 129, .16) !important;
+    border-color: rgba(16, 185, 129, .55) !important;
+    color: #a7f3d0 !important;
+  }
+  html.light #mobileNavList .gm-row-active {
+    background-color: rgba(4, 120, 87, .10) !important;
+    border-color: rgba(4, 120, 87, .45) !important;
+    color: #065f46 !important;
+  }
+</style>
 <script id="gmNavSettleJs">
 /* Drawer rows are rebuilt from the hidden tab list whenever the app refreshes them, and
    that rebuild drops the adhkar and tools rows and puts the adhkar row above home. This
@@ -5369,7 +5382,6 @@ P4,1.245,,1.860</textarea></label>
     var view = currentView();
     var toolsOn = panelOpen('gmToolsModal');
     var azkarOn = panelOpen('gmAzkarModal');
-    var active = null;
     [].slice.call(list.children).forEach(function (row) {
       var key = row.getAttribute('data-drawer-tab');
       var on = false;
@@ -5377,15 +5389,8 @@ P4,1.245,,1.860</textarea></label>
       else if (row.id === 'gmDrawerToolsBtn') on = toolsOn;
       else if (row.id === 'gmDrawerAzkarBtn' || row.id === 'gmAzkarDrawerBtn') on = azkarOn;
       ACTIVE.forEach(function (c) { row.classList.toggle(c, on); });
-      if (on) active = row;
+      row.classList.toggle('gm-row-active', on);
     });
-    /* bring the row for the section you are on into view: the drawer list is longer than a phone screen */
-    if (active && drawerOpen()) {
-      try {
-        var lr = list.getBoundingClientRect(), rr = active.getBoundingClientRect();
-        if (rr.top < lr.top || rr.bottom > lr.bottom) active.scrollIntoView({ block: 'nearest' });
-      } catch (e) {}
-    }
   }
 
   function order() {
