@@ -5644,7 +5644,14 @@ P4,1.245,,1.860</textarea></label>
       };
       [].slice.call(secNav.querySelectorAll('.tab-btn')).forEach(function (b) {
         var spans = b.querySelectorAll('span');
-        var label = spans.length ? spans[spans.length - 1] : null;
+        /* اسم القسم هو أطول span بعد الأيقونة — بعض التابات معاها span لعدد الكورسات،
+           فمينفعش ناخد الأخير على طول. */
+        var label = null, best = 0;
+        [].slice.call(spans).forEach(function (sp, i) {
+          if (i === 0) return;
+          var t = sp.textContent.trim();
+          if (t.length > best) { best = t.length; label = sp; }
+        });
         if (!label) return;
         if (!b.getAttribute('data-gm-full')) {
           b.setAttribute('data-gm-full', label.textContent.trim());
