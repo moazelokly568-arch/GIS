@@ -4505,8 +4505,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     overflow-x:auto !important;overflow-y:hidden !important;
     -webkit-overflow-scrolling:touch !important;
     scroll-snap-type:x proximity !important;
-    gap:calc(7px * var(--gm-s)) !important;
-    padding:calc(2px * var(--gm-s)) calc(10px * var(--gm-s)) calc(8px * var(--gm-s)) !important;
+    gap:calc(5px * var(--gm-s)) !important;
+    padding:calc(2px * var(--gm-s)) calc(8px * var(--gm-s)) calc(6px * var(--gm-s)) !important;
     background:transparent !important;scrollbar-width:none !important;
     /* تلاشي هادي على الطرفين بدل ما القسم يتقطع فجأة */
     -webkit-mask-image:linear-gradient(to right, transparent 0, #000 calc(16px * var(--gm-s)), #000 calc(100% - 16px * var(--gm-s)), transparent 100%);
@@ -4517,15 +4517,17 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     flex:0 0 auto !important;scroll-snap-align:center !important;
     display:flex !important;align-items:center !important;justify-content:center !important;
     gap:calc(5px * var(--gm-s)) !important;
-    min-height:calc(38px * var(--gm-s)) !important;
-    padding:calc(7px * var(--gm-s)) calc(12px * var(--gm-s)) !important;
-    border-radius:calc(19px * var(--gm-s)) !important;
-    font-size:calc(11px * var(--gm-s)) !important;font-weight:800 !important;line-height:1 !important;
+    min-height:calc(32px * var(--gm-s)) !important;
+    padding:calc(5px * var(--gm-s)) calc(9px * var(--gm-s)) !important;
+    border-radius:calc(16px * var(--gm-s)) !important;
+    font-size:calc(10px * var(--gm-s)) !important;font-weight:800 !important;line-height:1 !important;
     white-space:nowrap !important;
     background:rgba(15, 23, 42, .6) !important;
     border:1px solid rgba(51, 65, 85, .9) !important;
     color:#cbd5e1 !important;box-shadow:none !important;
   }
+  /* الأيقونة جوه الشريط بتاخد مكان من النص، والشريط محتاج يعرض أكبر عدد أقسام */
+  html.gm-wide #mainTabNav .tab-btn > span:first-child{display:none !important}
   html.gm-wide #mainTabNav .tab-btn.gm-sec-active{
     background:rgba(16, 185, 129, .2) !important;
     border-color:rgba(16, 185, 129, .65) !important;
@@ -5631,6 +5633,28 @@ P4,1.245,,1.860</textarea></label>
     /* صف الأقسام في وضع الكمبيوتر: علامة واضحة على القسم اللي انت واقف فيه */
     var secNav = document.getElementById('mainTabNav');
     if (secNav) {
+      /* أسماء قصيرة في الشريط بس، عشان ٥-٦ أقسام يبانوا مع بعض من غير سحب كتير.
+         الاسم الكامل بيفضل في الـtitle وفي درج الأقسام. */
+      var SHORT = {
+        'dashboard': 'الرئيسية', 'track': 'المسار', 'lab': 'المعمل', 'roadmaps': 'المسارات',
+        'courses': 'الكورسات', 'software': 'البرامج', 'calculators': 'الحاسبات', 'interview': 'الإنترفيو',
+        'projects': 'المشاريع', 'training-center': 'الملفات', 'dictionary': 'القاموس', 'review': 'المراجعة',
+        'exams': 'الاختبارات', 'maps-gallery': 'الخرائط', 'community': 'المجتمع',
+        'student-profile': 'حسابي', 'subscription': 'الاشتراك', 'certificates': 'الشهادات'
+      };
+      [].slice.call(secNav.querySelectorAll('.tab-btn')).forEach(function (b) {
+        var spans = b.querySelectorAll('span');
+        var label = spans.length ? spans[spans.length - 1] : null;
+        if (!label) return;
+        if (!b.getAttribute('data-gm-full')) {
+          b.setAttribute('data-gm-full', label.textContent.trim());
+          b.setAttribute('title', label.textContent.trim());
+        }
+        var full = b.getAttribute('data-gm-full');
+        var key = b.getAttribute('data-tab') || '';
+        var shortName = document.documentElement.classList.contains('gm-wide') ? (SHORT[key] || full) : full;
+        if (label.textContent !== shortName) label.textContent = shortName;
+      });
       var actChip = null;
       [].slice.call(secNav.querySelectorAll('.tab-btn')).forEach(function (b) {
         var on = (b.getAttribute('data-tab') === view) && !toolsOn && !azkarOn;
