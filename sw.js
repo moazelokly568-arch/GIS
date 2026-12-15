@@ -1,27 +1,26 @@
 /* ============================================================================
-   ME Surveying - service worker (نسخة الملفين: index.html + manifest.json)
+   ME Surveying - service worker (النسخة اللي بتشتغل من غير نت)
 
-   بيحفظ هيكل المنصة على الجهاز عشان تفتح من غير نت، وبيخلي زر التثبيت يشتغل.
-   الأيقونات مش ملفات منفصلة - جوه manifest.json نفسها، فمفيش أي ملف ناقص.
+   بيحفظ هيكل المنصة على الجهاز: index.html + simulator.html + track.html +
+   manifest.json، وكمان خط Cairo وملفات Firebase SDK أول ما تتحمّل، عشان
+   المنصة تفتح وتشتغل والنت مقطوع.
 
    مهم: كل مرة ترفع نسخة جديدة من index.html، غيّر رقم SW_VERSION تحت
-   (v2 -> v3 -> v4 ...) عشان المتصفح ينزّل النسخة الجديدة ويحذف الكاش القديم.
+   (v7 -> v8 -> v9 ...) عشان المتصفح ينزّل النسخة الجديدة ويحذف الكاش القديم.
 
-   نسخة v2: بتحفظ كل صفحة بمفتاحها (كانت بتحفظ أي صفحة تحت اسم index.html،
-   فلو فتحت simulator.html وانت أونلاين، الأوفلاين كان ممكن يفتح المعمل بدل
-   المنصة)، وبتحفظ simulator.html مع التثبيت.
-
-   نسخة v3: بتحفظ track.html (صفحة الكورس/التراك) مع التثبيت كمان، عشان أول
-   فتحة أوفلاين لصفحة التراك تلاقي حاجة محفوظة.
-   نسخة v4: تحديث مركز ملفات التدريب (الملفات اللي كانت فاضية بقت ملفات سليمة،
-   والبطاقات بقت بتوصف اللي جوه الملف فعلاً) — تغيير في index.html.
-   نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام بقت زي باقي الصفوف.
+   نسخة v2: بتحفظ كل صفحة بمفتاحها.
+   نسخة v3: بتحفظ track.html مع التثبيت.
+   نسخة v4: تحديث مركز ملفات التدريب.
+   نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام.
    نسخة v7: تنزيل الـAPK بقى بيعدي على الشبكة (كان بياخد index.html ويتحفظ باسم .apk).
+   نسخة v8: أوفلاين حقيقي — الهيكل بيتقدّم من الكاش فورًا (مش بيستنى الشبكة)،
+             وخط Cairo وملفات Firebase SDK بيتحفظوا من أي أصل مسموح، عشان
+             الجلسة تفتح من غير نت. طلبات السيرفر (Firestore / الدخول) مش بتتحفظ.
    ============================================================================ */
-const SW_VERSION = 'v7';
+const SW_VERSION = 'v8';
 const CACHE_NAME = 'me-surveying-' + SW_VERSION;
 
-/* الملفين اللي بيتحفظوا مع التثبيت - مش أكتر، ومفيش ملفات أيقونات */
+/* الملفات اللي بتتحفظ مع التثبيت */
 const PRECACHE = [
   './index.html',
   './simulator.html',
@@ -29,15 +28,41 @@ const PRECACHE = [
   './manifest.json'
 ];
 
+/* خط Cairo: بيتحفظ مع التثبيت، وملفات الخط نفسه بتتحفظ أول ما تتحمّل */
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap';
+
+/* الأصول اللي مسموح تتحفظ: نفس الموقع + الخط + Firebase SDK.
+   أي أصل تاني (Firestore / identitytoolkit / أي API) بيعدي للشبكة زي ما هو. */
+function cacheableAsset(url) {
+  if (url.origin === self.location.origin) return true;
+  const h = url.hostname;
+  return h === 'fonts.googleapis.com' || h === 'fonts.gstatic.com' || h === 'www.gstatic.com';
+}
+
+function looksLikePage(pathname) {
+  /* أي مسار من غير امتداد، أو بينتهي بـ/ أو .html = صفحة من هيكل المنصة.
+     أي ملف بامتداد تاني (.apk، .zip، .png) مش صفحة ومش بيتعامل معاملة الهيكل. */
+  if (/\.[a-z0-9]{2,5}$/i.test(pathname)) return /\.html?$/i.test(pathname);
+  return true;
+}
+
+const OFFLINE_HTML =
+  '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<body style="background:#020617;color:#e2e8f0;font-family:system-ui;text-align:center;padding:48px 24px">' +
+  '<h1 style="color:#10b981">ME Surveying</h1>' +
+  '<p>مفيش اتصال بالإنترنت، والنسخة المحفوظة على الجهاز لسه مش جاهزة.</p>' +
+  '<p>اتصل بالنت وافتح المنصة مرة واحدة، وبعدها هتفتح offline.</p></body></html>';
+
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
     try {
       const cache = await caches.open(CACHE_NAME);
       await Promise.all(PRECACHE.map(function (url) {
-        /* كل ملف لوحده: لو واحد فشل، التاني يتحفظ والتثبيت يكمل */
         return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
       }));
-    } catch (e) { /* أي فشل هنا ما بيكسرش المنصة */ }
+      await cache.add(new Request(FONT_CSS, { cache: 'reload' })).catch(function () {});
+    } catch (e) {}
     try { await self.skipWaiting(); } catch (e) {}
   })());
 });
@@ -56,77 +81,64 @@ self.addEventListener('activate', function (event) {
 
 self.addEventListener('fetch', function (event) {
   const request = event.request;
-
-  /* طلبات GET بس */
   if (request.method !== 'GET') return;
 
   let url;
   try { url = new URL(request.url); } catch (e) { return; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
 
-  /* أي حاجة مش من نفس الموقع (Firebase / Firestore / googleapis / gstatic
-     وأي API تاني) بتسيب المتصفح يتعامل معاها زي ما هي - مش بتتحفظ أبداً */
-  if (url.origin !== self.location.origin) return;
-  if (/^\/(firestore|identitytoolkit|securetoken|v1\/)/.test(url.pathname)) return;
+  /* الأصول اللي مسموح تتحفظ بس */
+  if (!cacheableAsset(url)) return;
+  /* الـAPK بيتنزّل من الشبكة ومش بيتحفظ */
+  if (/\.apk$/i.test(url.pathname)) return;
 
-  /* A download is a navigation request too. The shell test has to look at the path as
-     well: anything with a file extension other than .html is a file (the APK, a zip),
-     and it must go to the network untouched. Serving the shell for those saved
-     index.html under the .apk name, and that file cannot be installed. */
-  const looksLikeFile = /\.[a-z0-9]{2,5}$/i.test(url.pathname) && !/\.html?$/i.test(url.pathname);
-  const isShell = !looksLikeFile &&
-                  (request.mode === 'navigate' ||
-                   url.pathname.endsWith('/') ||
-                   url.pathname.endsWith('/index.html'));
+  const isShell = looksLikePage(url.pathname) &&
+                  (request.mode === 'navigate' || url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname));
 
-  /* هيكل المنصة: الشبكة الأول (عشان أي build جديد يظهر فوراً)،
-     ولو مفيش نت نرجّع النسخة المحفوظة */
   if (isShell) {
+    /* الهيكل: الكاش الأول (عشان يفتح فورًا أوفلاين)، والتحديث من الشبكة في الخلفية.
+       لو مفيش كاش، بنستنى الشبكة. */
     event.respondWith((async function () {
-      try {
-        const fresh = await fetch(request, { cache: 'no-store' });
+      const cache = await caches.open(CACHE_NAME);
+      const cached = (await cache.match(request)) || (await cache.match('./index.html'));
+      const net = fetch(request, { cache: 'no-store' }).then(function (fresh) {
         if (fresh && fresh.ok) {
-          try {
-            const cache = await caches.open(CACHE_NAME);
-            /* بنحفظ كل صفحة بمفتاحها هي — مش بمفتاح index.html */
-            cache.put(request, fresh.clone());
-          } catch (e) {}
+          cache.put(request, fresh.clone()).catch(function () {});
+          /* نفس الصفحة كمان بمفتاح index.html، عشان أول فتحة أوفلاين من أي لينك */
+          if (!url.search) cache.put('./index.html', fresh.clone()).catch(function () {});
         }
         return fresh;
-      } catch (e) {
-        const cached = (await caches.match(request)) ||
-                       (await caches.match('./index.html')) ||
-                       (await caches.match('./'));
-        if (cached) return cached;
-        return new Response(
-          '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<body style="background:#020617;color:#e2e8f0;font-family:system-ui;text-align:center;padding:48px 24px">' +
-          '<h1 style="color:#10b981">ME Surveying</h1>' +
-          '<p>مفيش اتصال بالإنترنت، والنسخة المحفوظة على الجهاز لسه مش جاهزة.</p>' +
-          '<p>اتصل بالنت وافتح المنصة مرة واحدة، وبعدها هتفتح offline.</p></body></html>',
-          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-        );
+      }).catch(function () { return null; });
+
+      if (!cached) {
+        const fresh = await net;
+        if (fresh) return fresh;
+        return new Response(OFFLINE_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
+      /* الكاش موجود: بنرجّعه على طول، والتحديث بيكمل في الخلفية */
+      event.waitUntil(net.catch(function () {}));
+      return cached;
     })());
     return;
   }
 
-  /* أي ملف تاني من نفس الموقع (manifest.json مثلاً): الشبكة الأول وبعدين الكاش.
-     مفيش أي طلب على ملفات أيقونات، فمفيش أي احتمال يفشل. */
+  /* أصول تانية (خط، Firebase SDK، manifest، صفحات تانية): الكاش الأول مع تحديث في الخلفية */
   event.respondWith((async function () {
-    try {
-      const fresh = await fetch(request);
-      if (fresh && fresh.ok && fresh.type === 'basic') {
-        try {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(request, fresh.clone());
-        } catch (e) {}
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    const net = fetch(request).then(function (fresh) {
+      if (fresh && (fresh.ok || fresh.type === 'opaque')) {
+        cache.put(request, fresh.clone()).catch(function () {});
       }
       return fresh;
-    } catch (e) {
-      const cached = await caches.match(request);
-      if (cached) return cached;
-      return new Response('', { status: 504, statusText: 'offline' });
+    }).catch(function () { return null; });
+
+    if (cached) {
+      event.waitUntil(net.catch(function () {}));
+      return cached;
     }
+    const fresh = await net;
+    if (fresh) return fresh;
+    return new Response('', { status: 504, statusText: 'offline' });
   })());
 });

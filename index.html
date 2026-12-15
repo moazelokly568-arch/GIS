@@ -1646,6 +1646,7 @@ service cloud.firestore {
 
   async function enterAdmin(email) {
     serverAuthReady = true;
+    saveOfflineSession({ name: 'مدير المنصة', email: norm(email), identifier: norm(email), role: 'super_admin' }, 'admin');
     clearTrialLock();
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     if (typeof unlockAdminSession === 'function') unlockAdminSession(email);
@@ -1680,6 +1681,7 @@ service cloud.firestore {
     }
     serverAuthReady = true;
     try { await applyLoggedInStudent(rec); } catch (e) {}
+    saveOfflineSession(rec, 'student');
     /* سجل الطالب على Firestore بيتكتب في handleAuthUser قبل قرار القفل */
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     hideSignupGate();
@@ -1694,11 +1696,46 @@ service cloud.firestore {
     toast('⏳ الفترة المجانية خلصت. اشترك عشان تكمل.', 'info');
   }
 
+  /* ---------- وضع بدون إنترنت ----------
+     الجلسة محفوظة على الجهاز، فلما النت يقطع بندخل بيها بدل ما البوابة تقف في وشه.
+     اللي مش بيشتغل أوفلاين: أول تسجيل دخول، وأي قراءة أو كتابة على Firestore. */
+  var OFFLINE_KEY = 'gm_offline_session_v1';
+  function saveOfflineSession(rec, role) {
+    try {
+      var email = norm(rec && (rec.email || rec.identifier));
+      if (!email) return;
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify({ at: Date.now(), role: role || 'student', email: email, rec: rec }));
+    } catch (e) {}
+  }
+  function offlineSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(OFFLINE_KEY) || 'null');
+      if (!s || !s.rec || !s.email) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function offlineRestore() {
+    if (navigator.onLine) return false;
+    var s = offlineSession();
+    if (!s) return false;
+    try {
+      if (s.role === 'admin' && typeof unlockAdminSession === 'function') unlockAdminSession(s.email);
+      if (typeof applyLoggedInStudent === 'function') applyLoggedInStudent(s.rec);
+    } catch (e) {}
+    serverAuthReady = true;
+    try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
+    try { if (window.gmBootDone) window.gmBootDone(false, true); } catch (e) {}
+    try { hideSignupGate(); } catch (e) {}
+    toast('مفيش إنترنت — دخلت بالنسخة المحفوظة على الجهاز. أي حاجة محتاجة السيرفر هتشتغل أول ما النت يرجع.', 'info');
+    return true;
+  }
+
   var lastAuthUser = null;
   async function handleAuthUser(user) {
     lastAuthUser = user || null;
     if (!user) {
       serverAuthReady = false;
+      if (offlineRestore()) return;
       if (window.gmBootDone) window.gmBootDone(true, true);
       gateOpen();
       return;   /* منسيبش التاب الافتراضي بتاع المنصة (حساب جديد) زي ما هو */
@@ -1728,6 +1765,8 @@ service cloud.firestore {
       gateTab('login');
       fb('الإيميل (' + email + ') مش متضاف في قائمة المسموح لهم. كلم إدارة المنصة تفعّله.', true);
     } catch (err) {
+      /* الشبكة قطعت أو السيرفر مش راد: الجلسة المحفوظة على الجهاز هي اللي بتدخل */
+      if (offlineRestore()) return;
       try { await M.auth.signOut(auth); } catch (e) {}
       serverAuthReady = false;
       gateOpen();
@@ -2435,6 +2474,8 @@ service cloud.firestore {
     return true;
   }
 
+  /* offline: البوابة ما تظهرش لو فيه جلسة محفوظة والنت مقطوع */
+  try { offlineRestore(); } catch (e) {}
   applyServerCopy();
   try { stuWrapDb(); } catch (e) {}
   document.addEventListener('submit', onFormSubmit, true);
