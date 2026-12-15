@@ -5102,10 +5102,17 @@ P4,1.245,,1.860</textarea></label>
     });
     adh.slice(1).forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
     tls.slice(1).forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
-    if (home && list.firstElementChild !== home) list.insertBefore(home, list.firstElementChild);
-    var anchor = home || list.firstElementChild;
-    if (adh[0]) { list.insertBefore(adh[0], anchor ? anchor.nextSibling : list.firstElementChild); anchor = adh[0]; }
-    if (tls[0]) { list.insertBefore(tls[0], anchor ? anchor.nextSibling : list.firstElementChild); }
+    /* Only move a row that is genuinely in the wrong place. Re-inserting a node that is
+       already there is itself a mutation, and a reorder driven by a mutation observer then
+       re-entered itself forever and froze the page. */
+    var want = [];
+    if (home) want.push(home);
+    if (adh[0]) want.push(adh[0]);
+    if (tls[0]) want.push(tls[0]);
+    for (var w = 0; w < want.length; w++) {
+      var at = list.children[w];
+      if (at !== want[w]) list.insertBefore(want[w], at || null);
+    }
   }
   window.gmToolsOrderDrawer = orderDrawerRows;
   window.gmToolsDrawerRows = ensureDrawerRows;
@@ -5130,7 +5137,14 @@ P4,1.245,,1.860</textarea></label>
     try {
       var list = document.getElementById('mobileNavList');
       if (list && window.MutationObserver) {
-        new MutationObserver(function () { ensureDrawerRows(); orderDrawerRows(); }).observe(list, { childList: true });
+        /* one observer for the list, disconnected while it works so its own reorder
+           cannot feed back into it, and re-armed on the next frame. */
+        var navObs = new MutationObserver(function () {
+          navObs.disconnect();
+          try { ensureDrawerRows(); orderDrawerRows(); } catch (e) {}
+          requestAnimationFrame(function () { try { navObs.observe(list, { childList: true }); } catch (e) {} });
+        });
+        navObs.observe(list, { childList: true });
       }
       /* and once more whenever the drawer is opened, in case it was rebuilt silently */
       var openNav = window.openMobileNav;
@@ -5295,24 +5309,18 @@ P4,1.245,,1.860</textarea></label>
 
 <script id="gmNavSettleJs">
 /* Drawer rows are rebuilt from the hidden tab list whenever the app refreshes them, and
-   the rebuild drops the adhkar and tools rows and puts the adhkar row above home. This
+   that rebuild drops the adhkar and tools rows and puts the adhkar row above home. This
    re-applies the order he asked for (home, then adhkar, then tools, then the sections)
-   after every rebuild, and keeps the phone bar out of the drawer while it is open. */
+   on load and whenever the drawer opens, and keeps the phone bar out of the drawer.
+   It runs on those explicit moments only: no observer on the list, because a reorder that
+   watches its own list re-enters itself and freezes the page. */
 (function () {
   'use strict';
-  function list() { return document.getElementById('mobileNavList'); }
-
-  function order() {
-    try { if (typeof window.gmToolsDrawerRows === 'function') window.gmToolsDrawerRows(); } catch (e) {}
-    try { if (typeof window.gmToolsOrderDrawer === 'function') window.gmToolsOrderDrawer(); } catch (e) {}
-  }
-
   function drawerOpen() {
     var d = document.getElementById('mobileNavDrawer');
     var b = document.getElementById('mobileNavBackdrop');
     if (!d) return false;
-    var hidden = d.classList.contains('hidden') || (b && b.classList.contains('hidden'));
-    return !hidden;
+    return !(d.classList.contains('hidden') || (b && b.classList.contains('hidden')));
   }
 
   function syncBar() {
@@ -5322,19 +5330,12 @@ P4,1.245,,1.860</textarea></label>
     bar.style.display = (drawerOpen() || gate) ? 'none' : '';
   }
 
-  var observed = null;
-  function observe() {
-    var l = list();
-    if (!l || !window.MutationObserver || l === observed) return;
-    if (observed) { try { window.__gmNavObserver.disconnect(); } catch (e) {} }
-    observed = l;
-    try {
-      window.__gmNavObserver = new MutationObserver(function () { order(); });
-      window.__gmNavObserver.observe(l, { childList: true });
-    } catch (e) {}
+  function order() {
+    try { if (typeof window.gmToolsDrawerRows === 'function') window.gmToolsDrawerRows(); } catch (e) {}
+    try { if (typeof window.gmToolsOrderDrawer === 'function') window.gmToolsOrderDrawer(); } catch (e) {}
   }
 
-  function settle() { order(); observe(); syncBar(); }
+  function settle() { order(); syncBar(); }
 
   function boot() {
     settle();
@@ -5359,9 +5360,12 @@ P4,1.245,,1.860</textarea></label>
       };
       window.__gmNavCloseHooked = true;
     }
+    /* only the drawer's own open/closed class is watched here, never the row list */
     var d = document.getElementById('mobileNavDrawer');
     if (d && window.MutationObserver) {
-      try { new MutationObserver(function () { order(); syncBar(); }).observe(d, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+      try {
+        new MutationObserver(function () { syncBar(); }).observe(d, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
     }
   }
 
