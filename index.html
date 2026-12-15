@@ -5071,14 +5071,43 @@ P4,1.245,,1.860</textarea></label>
         } catch (err) {}
         setTimeout(onTap, 150);
       });
-      list.insertBefore(b, list.firstChild);
+      list.appendChild(b);
     }
     row('gmDrawerToolsBtn', '\uD83E\uDDF0 الأدوات الهندسية', 'bg-sky-500/10 border-sky-500/30 text-sky-200', function () { openPanel(); });
     row('gmDrawerAzkarBtn', '\uD83E\uDD32 الأذكار', 'bg-rose-500/10 border-rose-500/30 text-rose-200', function () {
       var t = document.getElementById('gmAzkarHeaderBtn');
       if (t) t.click();
     });
+    orderDrawerRows();
   }
+
+  /* The home/dashboard row is always the first thing in the drawer. The adhkar row
+     sits under it, then the tools row, then the app's own sections. Runs after any
+     rebuild of the list and removes duplicates from more than one entry point. */
+  function orderDrawerRows() {
+    var list = document.getElementById('mobileNavList');
+    if (!list || !list.children.length) return;
+    var kids = [].slice.call(list.children);
+    var home = list.querySelector('[data-drawer-tab="dashboard"]');
+    if (!home) {
+      for (var i = 0; i < kids.length; i++) {
+        if (/الرئيسية/.test(kids[i].textContent || '')) { home = kids[i]; break; }
+      }
+    }
+    var adh = kids.filter(function (el) {
+      return el.id === 'gmAzkarDrawerBtn' || el.id === 'gmDrawerAzkarBtn' || /الأذكار/.test(el.textContent || '');
+    });
+    var tls = kids.filter(function (el) {
+      return el.id === 'gmDrawerToolsBtn' || /الأدوات الهندسية/.test(el.textContent || '');
+    });
+    adh.slice(1).forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+    tls.slice(1).forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+    if (home && list.firstElementChild !== home) list.insertBefore(home, list.firstElementChild);
+    var anchor = home || list.firstElementChild;
+    if (adh[0]) { list.insertBefore(adh[0], anchor ? anchor.nextSibling : list.firstElementChild); anchor = adh[0]; }
+    if (tls[0]) { list.insertBefore(tls[0], anchor ? anchor.nextSibling : list.firstElementChild); }
+  }
+  window.gmToolsOrderDrawer = orderDrawerRows;
   window.gmToolsDrawerRows = ensureDrawerRows;
 
   function openPanel() {
@@ -5100,7 +5129,19 @@ P4,1.245,,1.860</textarea></label>
     ensureDrawerRows();
     try {
       var list = document.getElementById('mobileNavList');
-      if (list && window.MutationObserver) new MutationObserver(function () { ensureDrawerRows(); }).observe(list, { childList: true });
+      if (list && window.MutationObserver) {
+        new MutationObserver(function () { ensureDrawerRows(); orderDrawerRows(); }).observe(list, { childList: true });
+      }
+      /* and once more whenever the drawer is opened, in case it was rebuilt silently */
+      var openNav = window.openMobileNav;
+      if (typeof openNav === 'function' && !window.__gmToolsNavHooked) {
+        window.openMobileNav = function () {
+          var r = openNav.apply(this, arguments);
+          setTimeout(function () { try { orderDrawerRows(); } catch (e) {} }, 60);
+          return r;
+        };
+        window.__gmToolsNavHooked = true;
+      }
     } catch (e) {}
     $('gmToolsClose').addEventListener('click', closePanel);
     $('gmToolsBackdrop').addEventListener('click', closePanel);
