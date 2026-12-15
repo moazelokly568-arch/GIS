@@ -5382,6 +5382,7 @@ P4,1.245,,1.860</textarea></label>
     var view = currentView();
     var toolsOn = panelOpen('gmToolsModal');
     var azkarOn = panelOpen('gmAzkarModal');
+    var active = null;
     [].slice.call(list.children).forEach(function (row) {
       var key = row.getAttribute('data-drawer-tab');
       var on = false;
@@ -5390,7 +5391,16 @@ P4,1.245,,1.860</textarea></label>
       else if (row.id === 'gmDrawerAzkarBtn' || row.id === 'gmAzkarDrawerBtn') on = azkarOn;
       ACTIVE.forEach(function (c) { row.classList.toggle(c, on); });
       row.classList.toggle('gm-row-active', on);
+      if (on) active = row;
     });
+    /* the drawer list is longer than a phone screen: centre the row for the section you are on */
+    if (active && drawerOpen()) {
+      try {
+        if (list.scrollHeight > list.clientHeight + 8) {
+          list.scrollTop = Math.max(0, active.offsetTop - Math.round(list.clientHeight / 2) + Math.round(active.offsetHeight / 2));
+        }
+      } catch (e) {}
+    }
   }
 
   function order() {
