@@ -4787,7 +4787,7 @@ P4,1.245,,1.860</textarea></label>
 98.250,141.340
 110.750,223.600
 95.400,300.960
-105.600,15.255</textarea></label>
+61.640,218.980</textarea></label>
           <div class="gmt-out" id="gmtTravOut"></div>
           <div class="grid grid-cols-4 gap-1.5 pt-1">
             <label><span class="gmt-lbl">E</span><input id="gmtPcE" class="gmt-in" value="355000"></label>
@@ -4963,7 +4963,7 @@ P4,1.245,,1.860</textarea></label>
     html += '<div>بداية: <b>' + ($('gmtPt0') ? $('gmtPt0').value : '') + '</b> — RL <b>' + n3(rl) + '</b></div>';
     var sumBs = 0, sumFs = 0, sumIs = 0;
     rows.forEach(function (l) {
-      var p = l.split(/[,\t]+/).map(function (x) { return x.trim(); });
+      var p = l.split(',').map(function (x) { return x.trim(); });
       var name = p[0] || '-';
       var bs = parseFloat(p[1]), isv = parseFloat(p[2]), fs = parseFloat(p[3]);
       if (isFinite(bs)) { hi = lastRl + bs; sumBs += bs; }
@@ -4990,9 +4990,9 @@ P4,1.245,,1.860</textarea></label>
     });
     if (!n) { out('gmtTravOut', ''); return; }
     var mis = Math.sqrt(sde * sde + sdn * sdn);
-    var prec = mis > 0 ? Math.round(per / mis) : 0;
+    var prec = mis > 0.0005 ? Math.round(per / mis) : 0;
     out('gmtTravOut', 'ΣΔE <b>' + n3(sde) + '</b> ، ΣΔN <b>' + n3(sdn) + '</b><br>' +
-      'خطأ الإغلاق الخطي: <b>' + n3(mis) + ' م</b> — الدقة 1:' + prec + ' (طول ' + n3(per) + ' م، ' + n + ' ضلع)');
+      'خطأ الإغلاق الخطي: <b>' + n3(mis) + ' م</b> — ' + (prec ? ('الدقة 1:' + prec) : 'الترافرس مقفول تمامًا') + ' (طول ' + n3(per) + ' م، ' + n + ' ضلع)');
   }
   function calcPoint() {
     var e = num('gmtPcE'), n = num('gmtPcN'), d = num('gmtPcD'), az = num('gmtPcAz');
