@@ -4137,6 +4137,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       var measured = Math.round(vr.top - tr.bottom);
       if (measured > 0 && measured < 40) gap = measured;
     }
+    var kk = scaleK();
+    if (kk > 1) gap = Math.round(gap * kk);
     geomCache = { w: w, hPill: hPill, hTheme: hTheme, gap: gap, height: hPill + gap + hTheme };
     return geomCache;
   }
@@ -4155,7 +4157,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     var maxBottom = Math.round(vh * MAX_RATIO);
     var clear = null, softBest = null, leastBad = null;
     for (var b = MIN_BOTTOM; b <= maxBottom; b += STEP) {
-      var slot = { left: EDGE, right: EDGE + g.w, top: vh - b - g.height, bottom: vh - b };
+      var ins = insetX();
+      var slot = { left: ins, right: ins + g.w, top: vh - b - g.height, bottom: vh - b };
       var hard = [], soft = [], hardArea = 0, softArea = 0;
       for (var i = 0; i < list.length; i++) {
         var a = overlap(slot, list[i].r);
@@ -4195,6 +4198,20 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   /* في وضع الكمبيوتر الصفحة بتبقى أعرض من الشاشة، والـfixed بيتحسب على الـlayout
      viewport فالأزرار كانت بتطلع بره الشاشة. بنحسب المكان من الـvisual viewport
      عشان تفضل في الشاشة في الوضعين. */
+  function scaleK() {
+    if (!document.documentElement.classList.contains('gm-wide')) return 1;
+    var dev = 412;
+    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
+    var lw = document.documentElement.clientWidth || window.innerWidth || dev;
+    return Math.min(4, Math.max(1, lw / dev));
+  }
+  /* في الوضع الواسع الصفحة مصغّرة، فـ8px في الـlayout بتطلع 3-4 بكسل حقيقية على الجنب.
+     بنحسب الإزاحة بالبكسل الحقيقي: 14px حقيقية عن الحرف. */
+  function insetX() {
+    var k = scaleK();
+    return k > 1 ? Math.round(14 * k) : EDGE;
+  }
+
   function vvBox() {
     var vv = window.visualViewport;
     return {
@@ -4216,8 +4233,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     var gate = document.body.classList.contains('gm-gate-open');
     var vb = vvBox();
     if (gate) {
-      pinLeft(viewBtn, vb.left + EDGE);
-      pinLeft(themeBtn, vb.left + EDGE);
+      pinLeft(viewBtn, vb.left + insetX());
+      pinLeft(themeBtn, vb.left + insetX());
       if (viewBtn) { viewBtn.style.setProperty('top', Math.round(vb.top + 12) + 'px', 'important'); viewBtn.style.removeProperty('bottom'); }
       themeBtn.style.setProperty('top', Math.round(vb.top + 58) + 'px', 'important');
       themeBtn.style.removeProperty('bottom');
@@ -4228,8 +4245,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     var pick = choose();
     var g = geom();
     var gapBottom = Math.max(0, Math.round(window.innerHeight - vb.top - vb.height));
-    pinLeft(viewBtn, vb.left + EDGE);
-    pinLeft(themeBtn, vb.left + EDGE);
+    pinLeft(viewBtn, vb.left + insetX());
+    pinLeft(themeBtn, vb.left + insetX());
     if (viewBtn) {
       viewBtn.style.setProperty('top', 'auto', 'important');
       viewBtn.style.setProperty('bottom', (gapBottom + pick.bottom) + 'px', 'important');
@@ -4453,6 +4470,15 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     left:50% !important;right:auto !important;transform:translateX(-50%) !important;
     width:min(560px, calc(100vw - 24px)) !important;max-width:none !important;z-index:420 !important}
   #gmAzkarBanner.hidden{display:none !important}
+  /* وضع الكمبيوتر على الموبايل: أزرار العرض/الليلي بحجم إصبع حقيقي مش بمقاس الـlayout */
+  /* لازم #gmViewBtn#gmViewBtn عشان يغلب القاعدة القديمة اللي فيها id مرتين */
+  html.gm-wide #gmViewBtn#gmViewBtn{height:calc(46px * var(--gm-s)) !important;min-height:calc(46px * var(--gm-s)) !important;
+    padding:0 calc(14px * var(--gm-s)) !important;border-radius:calc(23px * var(--gm-s)) !important;
+    gap:calc(7px * var(--gm-s)) !important;font-size:calc(14px * var(--gm-s)) !important}
+  html.gm-wide #gmViewBtn svg{width:calc(22px * var(--gm-s)) !important;height:calc(22px * var(--gm-s)) !important}
+  html.gm-wide #gmThemeBtn#gmThemeBtn{width:calc(46px * var(--gm-s)) !important;height:calc(46px * var(--gm-s)) !important;
+    min-height:calc(46px * var(--gm-s)) !important;border-radius:calc(23px * var(--gm-s)) !important}
+  html.gm-wide #gmThemeBtn .gm-theme-icon{font-size:calc(21px * var(--gm-s)) !important}
   /* وضع الكمبيوتر على الموبايل: هيدر واحد بس.
      اللي بيتشال: صف الشرائح (مجتمع/الأدوات/الأذكار/تحقق شهادة/السحابة/المدير العام/مجلد المنصة/نسبة إنجازك/الخروج)
      وصندوق البحث وصف أقسام المنصة — كله موجود في درج ☰.
