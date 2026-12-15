@@ -5345,6 +5345,35 @@ P4,1.245,,1.860</textarea></label>
     /* the floating display pair and the adhkar banner sit above the bar, not on it */
     #gmViewBtn, #gmThemeBtn { margin-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
   }
+
+  /* وضع الكمبيوتر على الموبايل: نفس شريط الخمسة أقسام بمقاسات الجهاز الحقيقية
+     (--gm-s بتكبّر المقاسات في الـlayout الواسع عشان تطلع بنفس الحجم على الشاشة) */
+  html.gm-wide #gmTabBar {
+    display: flex;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    align-items: stretch; justify-content: space-around;
+    background: rgba(2, 6, 23, .96);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-top: 1px solid #1e293b;
+    padding: calc(4px * var(--gm-s)) calc(2px * var(--gm-s)) calc(4px * var(--gm-s) + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .45);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.light.gm-wide #gmTabBar { background: rgba(255, 255, 255, .97); border-top-color: #e2e8f0; box-shadow: 0 -8px 24px rgba(15, 23, 42, .10); }
+  html.gm-wide #gmTabBar .gmtb {
+    flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: calc(2px * var(--gm-s)); min-height: calc(54px * var(--gm-s));
+    padding: calc(2px * var(--gm-s)) calc(1px * var(--gm-s));
+    background: none; border: 0; cursor: pointer;
+    color: #94a3b8; font: 800 calc(10px * var(--gm-s))/1.2 Cairo, Inter, sans-serif;
+  }
+  html.gm-wide #gmTabBar .gmtb .gmtb-ico { font-size: calc(19px * var(--gm-s)); line-height: 1; filter: grayscale(.35); }
+  html.gm-wide #gmTabBar .gmtb.on { color: #34d399; }
+  html.gm-wide #gmTabBar .gmtb.on .gmtb-ico { filter: none; }
+  html.light.gm-wide #gmTabBar .gmtb { color: #64748b; }
+  html.light.gm-wide #gmTabBar .gmtb.on { color: #047857; }
+  html.gm-wide body { padding-bottom: calc(66px * var(--gm-s)); }
+  html.gm-wide #gmViewBtn, html.gm-wide #gmThemeBtn { margin-bottom: calc(64px * var(--gm-s)) !important; }
 </style>
 
 <nav id="gmTabBar" dir="rtl" aria-label="تنقل الأقسام">
@@ -5494,7 +5523,9 @@ P4,1.245,,1.860</textarea></label>
     var bar = document.getElementById('gmTabBar');
     if (!bar) return;
     var gate = document.body.classList.contains('gm-gate-open');
-    bar.style.display = (drawerOpen() || gate) ? 'none' : '';
+    /* في وضع الكمبيوتر الشريط مش بيتغطى بالـmedia query، فبنعرضه من هنا */
+    var wide = document.documentElement.classList.contains('gm-wide');
+    bar.style.display = (drawerOpen() || gate) ? 'none' : (wide ? 'flex' : '');
   }
 
   /* the section actually on screen, not a remembered tab */
