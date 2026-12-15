@@ -16,8 +16,9 @@
    نسخة v4: تحديث مركز ملفات التدريب (الملفات اللي كانت فاضية بقت ملفات سليمة،
    والبطاقات بقت بتوصف اللي جوه الملف فعلاً) — تغيير في index.html.
    نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام بقت زي باقي الصفوف.
+   نسخة v7: تنزيل الـAPK بقى بيعدي على الشبكة (كان بياخد index.html ويتحفظ باسم .apk).
    ============================================================================ */
-const SW_VERSION = 'v6';
+const SW_VERSION = 'v7';
 const CACHE_NAME = 'me-surveying-' + SW_VERSION;
 
 /* الملفين اللي بيتحفظوا مع التثبيت - مش أكتر، ومفيش ملفات أيقونات */
@@ -67,9 +68,15 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
   if (/^\/(firestore|identitytoolkit|securetoken|v1\/)/.test(url.pathname)) return;
 
-  const isShell = request.mode === 'navigate' ||
-                  url.pathname.endsWith('/') ||
-                  url.pathname.endsWith('/index.html');
+  /* A download is a navigation request too. The shell test has to look at the path as
+     well: anything with a file extension other than .html is a file (the APK, a zip),
+     and it must go to the network untouched. Serving the shell for those saved
+     index.html under the .apk name, and that file cannot be installed. */
+  const looksLikeFile = /\.[a-z0-9]{2,5}$/i.test(url.pathname) && !/\.html?$/i.test(url.pathname);
+  const isShell = !looksLikeFile &&
+                  (request.mode === 'navigate' ||
+                   url.pathname.endsWith('/') ||
+                   url.pathname.endsWith('/index.html'));
 
   /* هيكل المنصة: الشبكة الأول (عشان أي build جديد يظهر فوراً)،
      ولو مفيش نت نرجّع النسخة المحفوظة */
