@@ -13,11 +13,13 @@
    نسخة v4: تحديث مركز ملفات التدريب.
    نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام.
    نسخة v7: تنزيل الـAPK بقى بيعدي على الشبكة (كان بياخد index.html ويتحفظ باسم .apk).
+   نسخة v9: الهيكل بقى الشبكة الأول بمهلة 2 ثانية وبعدها الكاش، عشان أول فتحة بعد
+             أي نشر تاخد النسخة الجديدة بدل النسخة المحفوظة.
    نسخة v8: أوفلاين حقيقي — الهيكل بيتقدّم من الكاش فورًا (مش بيستنى الشبكة)،
              وخط Cairo وملفات Firebase SDK بيتحفظوا من أي أصل مسموح، عشان
              الجلسة تفتح من غير نت. طلبات السيرفر (Firestore / الدخول) مش بتتحفظ.
    ============================================================================ */
-const SW_VERSION = 'v8';
+const SW_VERSION = 'v9';
 const CACHE_NAME = 'me-surveying-' + SW_VERSION;
 
 /* الملفات اللي بتتحفظ مع التثبيت */
@@ -96,8 +98,9 @@ self.addEventListener('fetch', function (event) {
                   (request.mode === 'navigate' || url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname));
 
   if (isShell) {
-    /* الهيكل: الكاش الأول (عشان يفتح فورًا أوفلاين)، والتحديث من الشبكة في الخلفية.
-       لو مفيش كاش، بنستنى الشبكة. */
+    /* الهيكل: الشبكة الأول بمهلة قصيرة (2 ثانية) وبعدها الكاش.
+       الكاش-الأول كان بيخلي أول فتحة بعد كل نشر تفتح النسخة القديمة، وده اللي رجّع
+       صف الأقسام في وضع الكمبيوتر. أوفلاين الشبكة بتفشل فورًا فالكاش بياخد دوره. */
     event.respondWith((async function () {
       const cache = await caches.open(CACHE_NAME);
       const cached = (await cache.match(request)) || (await cache.match('./index.html'));
@@ -115,6 +118,11 @@ self.addEventListener('fetch', function (event) {
         if (fresh) return fresh;
         return new Response(OFFLINE_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
+      const quick = await Promise.race([
+        net,
+        new Promise(function (res) { setTimeout(function () { res(null); }, 2000); })
+      ]);
+      if (quick) return quick;
       /* الكاش موجود: بنرجّعه على طول، والتحديث بيكمل في الخلفية */
       event.waitUntil(net.catch(function () {}));
       return cached;
