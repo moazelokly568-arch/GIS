@@ -4787,7 +4787,7 @@ P4,1.245,,1.860</textarea></label>
 98.250,141.340
 110.750,223.600
 95.400,300.960
-61.640,218.980</textarea></label>
+54.880,349.480</textarea></label>
           <div class="gmt-out" id="gmtTravOut"></div>
           <div class="grid grid-cols-4 gap-1.5 pt-1">
             <label><span class="gmt-lbl">E</span><input id="gmtPcE" class="gmt-in" value="355000"></label>
@@ -5041,6 +5041,34 @@ P4,1.245,,1.860</textarea></label>
     window.addEventListener('resize', function () { btn.textContent = (window.innerWidth >= 640) ? '🧰 الأدوات' : '🧰'; });
   }
 
+  function ensureDrawerRows() {
+    var list = document.getElementById('mobileNavList');
+    if (!list) return;
+    function row(id, label, cls, onTap) {
+      if (document.getElementById(id)) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = id;
+      b.className = 'w-full p-2.5 rounded-xl border font-extrabold text-sm flex items-center justify-between ' + cls;
+      b.innerHTML = '<span>' + label + '</span><span>\u2190</span>';
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        try {
+          if (typeof window.closeMobileNav === 'function') window.closeMobileNav();
+          else { var c = document.getElementById('mobileNavCloseBtn'); if (c) c.click(); }
+        } catch (err) {}
+        setTimeout(onTap, 150);
+      });
+      list.insertBefore(b, list.firstChild);
+    }
+    row('gmDrawerToolsBtn', '\uD83E\uDDF0 الأدوات الهندسية', 'bg-sky-500/10 border-sky-500/30 text-sky-200', function () { openPanel(); });
+    row('gmDrawerAzkarBtn', '\uD83E\uDD32 الأذكار', 'bg-rose-500/10 border-rose-500/30 text-rose-200', function () {
+      var t = document.getElementById('gmAzkarHeaderBtn');
+      if (t) t.click();
+    });
+  }
+  window.gmToolsDrawerRows = ensureDrawerRows;
+
   function openPanel() {
     var m = $('gmToolsModal');
     if (!m) return;
@@ -5057,6 +5085,11 @@ P4,1.245,,1.860</textarea></label>
   function wire() {
     if (!$('gmToolsModal')) return;
     ensureHeaderButton();
+    ensureDrawerRows();
+    try {
+      var list = document.getElementById('mobileNavList');
+      if (list && window.MutationObserver) new MutationObserver(function () { ensureDrawerRows(); }).observe(list, { childList: true });
+    } catch (e) {}
     $('gmToolsClose').addEventListener('click', closePanel);
     $('gmToolsBackdrop').addEventListener('click', closePanel);
     document.addEventListener('keydown', function (e) {
