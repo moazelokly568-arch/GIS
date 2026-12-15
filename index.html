@@ -5258,8 +5258,19 @@ P4,1.245,,1.860</textarea></label>
     return '';
   }
 
+  function closeTools() {
+    var m = document.getElementById('gmToolsModal');
+    if (!m) return;
+    if (m.classList.contains('hidden') || getComputedStyle(m).display === 'none') return;
+    var c = document.getElementById('gmToolsClose');
+    if (c) { c.click(); return; }
+    m.classList.add('hidden');
+    try { document.body.style.overflow = ''; } catch (e) {}
+  }
+
   function go(key) {
     if (key === 'tools') { mark('tools'); openTools(); return; }
+    closeTools();
     var tab = TABS[key];
     if (!tab) return;
     try {
