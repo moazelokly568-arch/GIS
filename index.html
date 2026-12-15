@@ -5162,4 +5162,135 @@ P4,1.245,,1.860</textarea></label>
 })();
 </script>
 
+<style id="gmTabBarCss">
+  /* Phone navigation bar: fixed, safe-area aware, above the page and below panels. */
+  #gmTabBar { display: none; }
+  @media (max-width: 767px) {
+    #gmTabBar {
+      display: flex;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, .96);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid #1e293b;
+      padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, .45);
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.light #gmTabBar { background: rgba(255, 255, 255, .97); border-top-color: #e2e8f0; box-shadow: 0 -8px 24px rgba(15, 23, 42, .10); }
+    #gmTabBar .gmtb {
+      flex: 1 1 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; min-height: 54px; padding: 2px 1px;
+      background: none; border: 0; cursor: pointer;
+      color: #94a3b8; font: 800 10px/1.2 Cairo, Inter, sans-serif;
+      transition: color .18s ease, transform .12s ease;
+    }
+    #gmTabBar .gmtb .gmtb-ico { font-size: 19px; line-height: 1; filter: grayscale(.35); transition: filter .18s ease, transform .18s ease; }
+    #gmTabBar .gmtb:active { transform: scale(.94); }
+    #gmTabBar .gmtb.on { color: #34d399; }
+    #gmTabBar .gmtb.on .gmtb-ico { filter: none; transform: translateY(-1px); }
+    html.light #gmTabBar .gmtb { color: #64748b; }
+    html.light #gmTabBar .gmtb.on { color: #047857; }
+    body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+    /* the floating display pair and the adhkar banner sit above the bar, not on it */
+    #gmViewBtn, #gmThemeBtn { margin-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; }
+    #gmAzkarCard { bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important; }
+  }
+</style>
+
+<nav id="gmTabBar" dir="rtl" aria-label="تنقل الأقسام">
+  <button type="button" class="gmtb" data-gmtb="dashboard"><span class="gmtb-ico">🏠</span><span>الرئيسية</span></button>
+  <button type="button" class="gmtb" data-gmtb="courses"><span class="gmtb-ico">🎓</span><span>الدورات</span></button>
+  <button type="button" class="gmtb" data-gmtb="tools"><span class="gmtb-ico">🧰</span><span>الأدوات</span></button>
+  <button type="button" class="gmtb" data-gmtb="exams"><span class="gmtb-ico">📝</span><span>الاختبارات</span></button>
+  <button type="button" class="gmtb" data-gmtb="profile"><span class="gmtb-ico">👤</span><span>حسابي</span></button>
+</nav>
+
+<script id="gmTabBarJs">
+(function () {
+  'use strict';
+  var TABS = {
+    dashboard: 'dashboard',
+    courses: 'courses',
+    exams: 'exams',
+    profile: 'student-profile'
+  };
+  function $(id) { return document.getElementById(id); }
+  function bar() { return $('gmTabBar'); }
+
+  function openTools() {
+    var b = $('gmToolsHeaderBtn');
+    if (b) { b.click(); return; }
+    if (typeof window.gmToolsRecompute === 'function') { /* panel not mounted yet */ }
+  }
+
+  function mark(key) {
+    var b = bar();
+    if (!b) return;
+    [].forEach.call(b.querySelectorAll('.gmtb'), function (el) {
+      el.classList.toggle('on', el.getAttribute('data-gmtb') === key);
+    });
+  }
+
+  function currentKey() {
+    var h = String(location.hash || '').replace('#', '').toLowerCase();
+    if (h === 'student-profile' || h === 'profile') return 'profile';
+    if (h === 'dashboard' || h === 'home' || h === '') return 'dashboard';
+    if (h === 'courses' || h === 'library') return 'courses';
+    if (h === 'exams' || h === 'quiz') return 'exams';
+    return '';
+  }
+
+  function go(key) {
+    if (key === 'tools') { mark('tools'); openTools(); return; }
+    var tab = TABS[key];
+    if (!tab) return;
+    try {
+      if (typeof window.switchTab === 'function') window.switchTab(tab);
+      else location.hash = '#' + tab;
+    } catch (e) { location.hash = '#' + tab; }
+    mark(key);
+  }
+
+  function wire() {
+    var b = bar();
+    if (!b) return;
+    b.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-gmtb]') : null;
+      if (!btn) return;
+      ev.preventDefault();
+      go(btn.getAttribute('data-gmtb'));
+    });
+    /* the bar follows the real section, including when a section is opened from the drawer */
+    var orig = window.switchTab;
+    if (typeof orig === 'function' && !window.__gmTabBarHooked) {
+      window.switchTab = function () {
+        var r = orig.apply(this, arguments);
+        setTimeout(function () { mark(currentKey()); }, 30);
+        return r;
+      };
+      window.__gmTabBarHooked = true;
+    }
+    window.addEventListener('hashchange', function () { mark(currentKey()); });
+    mark(currentKey());
+
+    /* the bar belongs to the signed-in app, not to the sign-up gate */
+    var sync = function () {
+      var gate = document.body.classList.contains('gm-gate-open');
+      b.style.display = gate ? 'none' : '';
+    };
+    try {
+      new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+    sync();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+</script>
+
 </body></html>
