@@ -1748,6 +1748,9 @@ service cloud.firestore {
       serverAuthReady = false;
       /* السيرفر قال مفيش حساب مسجل: الحساب المحفوظ بيتشال والبوابة بتظهر */
       if (provisionalSession) {
+        /* أوفلاين: Firebase بيرجّع null لأنه مش قادر يتكلم مع السيرفر، وده مش دليل
+           إن الحساب خلص — بنكمل بالحساب المحفوظ وما بنمسحوش. */
+        if (!navigator.onLine) return;
         provisionalSession = false;
         try { localStorage.removeItem(OFFLINE_KEY); } catch (e) {}
         if (window.gmBootDone) window.gmBootDone(true, true);
