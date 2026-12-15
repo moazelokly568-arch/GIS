@@ -13,14 +13,17 @@
    نسخة v4: تحديث مركز ملفات التدريب.
    نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام.
    نسخة v7: تنزيل الـAPK بقى بيعدي على الشبكة (كان بياخد index.html ويتحفظ باسم .apk).
+   نسخة v10: التنضيف في activate بقى على كاشات me-surveying-* بس. الموقع فيه تطبيق
+              تاني (moaz-academy) على نفس الأصل، وكان كاشه بيتمسح مع كل نشر هنا.
    نسخة v9: الهيكل بقى الشبكة الأول بمهلة 2 ثانية وبعدها الكاش، عشان أول فتحة بعد
              أي نشر تاخد النسخة الجديدة بدل النسخة المحفوظة.
    نسخة v8: أوفلاين حقيقي — الهيكل بيتقدّم من الكاش فورًا (مش بيستنى الشبكة)،
              وخط Cairo وملفات Firebase SDK بيتحفظوا من أي أصل مسموح، عشان
              الجلسة تفتح من غير نت. طلبات السيرفر (Firestore / الدخول) مش بتتحفظ.
    ============================================================================ */
-const SW_VERSION = 'v9';
-const CACHE_NAME = 'me-surveying-' + SW_VERSION;
+const SW_VERSION = 'v10';
+const CACHE_PREFIX = 'me-surveying-';
+const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
 /* الملفات اللي بتتحفظ مع التثبيت */
 const PRECACHE = [
@@ -71,10 +74,14 @@ self.addEventListener('install', function (event) {
 
 self.addEventListener('activate', function (event) {
   event.waitUntil((async function () {
+    /* بنمسح كاشاتنا إحنا بس (me-surveying-*). الموقع فيه تطبيق تاني
+       (moaz-academy) على نفس الأصل، وكاشه مالوش علاقة بينا — كان بيتمسح معانا غلط. */
     try {
       const keys = await caches.keys();
       await Promise.all(keys.map(function (k) {
-        return k === CACHE_NAME ? null : caches.delete(k);
+        if (k.indexOf(CACHE_PREFIX) !== 0) return null;   /* مش بتاعنا */
+        if (k === CACHE_NAME) return null;                /* الكاش الحالي */
+        return caches.delete(k);
       }));
     } catch (e) {}
     try { await self.clients.claim(); } catch (e) {}
