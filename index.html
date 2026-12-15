@@ -5056,13 +5056,13 @@ P4,1.245,,1.860</textarea></label>
   function ensureDrawerRows() {
     var list = document.getElementById('mobileNavList');
     if (!list) return;
-    function row(id, label, cls, onTap) {
+    function row(id, icon, label, onTap) {
       if (document.getElementById(id)) return;
       var b = document.createElement('button');
       b.type = 'button';
       b.id = id;
-      b.className = 'w-full p-2.5 rounded-xl border font-extrabold text-sm flex items-center justify-between ' + cls;
-      b.innerHTML = '<span>' + label + '</span><span>\u2190</span>';
+      b.className = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-right text-xs font-bold text-slate-200 bg-slate-900/70 border border-slate-800 hover:bg-slate-800 transition';
+      b.innerHTML = '<span class="text-base">' + icon + '</span><span class="flex-1 leading-snug">' + label + '</span>';
       b.addEventListener('click', function (e) {
         e.preventDefault();
         try {
@@ -5073,8 +5073,8 @@ P4,1.245,,1.860</textarea></label>
       });
       list.appendChild(b);
     }
-    row('gmDrawerToolsBtn', '\uD83E\uDDF0 الأدوات الهندسية', 'bg-slate-900/70 border-slate-800 text-slate-200', function () { openPanel(); });
-    row('gmDrawerAzkarBtn', '\uD83E\uDD32 الأذكار', 'bg-slate-900/70 border-slate-800 text-slate-200', function () {
+    row('gmDrawerToolsBtn', '\uD83E\uDDF0', 'الأدوات الهندسية', function () { openPanel(); });
+    row('gmDrawerAzkarBtn', '\uD83E\uDD32', 'الأذكار', function () {
       var t = document.getElementById('gmAzkarHeaderBtn');
       if (t) t.click();
     });
