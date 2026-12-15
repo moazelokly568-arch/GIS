@@ -5293,4 +5293,81 @@ P4,1.245,,1.860</textarea></label>
 })();
 </script>
 
+<script id="gmNavSettleJs">
+/* Drawer rows are rebuilt from the hidden tab list whenever the app refreshes them, and
+   the rebuild drops the adhkar and tools rows and puts the adhkar row above home. This
+   re-applies the order he asked for (home, then adhkar, then tools, then the sections)
+   after every rebuild, and keeps the phone bar out of the drawer while it is open. */
+(function () {
+  'use strict';
+  function list() { return document.getElementById('mobileNavList'); }
+
+  function order() {
+    try { if (typeof window.gmToolsDrawerRows === 'function') window.gmToolsDrawerRows(); } catch (e) {}
+    try { if (typeof window.gmToolsOrderDrawer === 'function') window.gmToolsOrderDrawer(); } catch (e) {}
+  }
+
+  function drawerOpen() {
+    var d = document.getElementById('mobileNavDrawer');
+    var b = document.getElementById('mobileNavBackdrop');
+    if (!d) return false;
+    var hidden = d.classList.contains('hidden') || (b && b.classList.contains('hidden'));
+    return !hidden;
+  }
+
+  function syncBar() {
+    var bar = document.getElementById('gmTabBar');
+    if (!bar) return;
+    var gate = document.body.classList.contains('gm-gate-open');
+    bar.style.display = (drawerOpen() || gate) ? 'none' : '';
+  }
+
+  var observed = null;
+  function observe() {
+    var l = list();
+    if (!l || !window.MutationObserver || l === observed) return;
+    if (observed) { try { window.__gmNavObserver.disconnect(); } catch (e) {} }
+    observed = l;
+    try {
+      window.__gmNavObserver = new MutationObserver(function () { order(); });
+      window.__gmNavObserver.observe(l, { childList: true });
+    } catch (e) {}
+  }
+
+  function settle() { order(); observe(); syncBar(); }
+
+  function boot() {
+    settle();
+    [80, 400, 1200].forEach(function (t) { setTimeout(settle, t); });
+
+    if (!window.__gmNavSettleHooked && typeof window.openMobileNav === 'function') {
+      var open = window.openMobileNav;
+      window.openMobileNav = function () {
+        var r = open.apply(this, arguments);
+        [0, 60, 250, 700, 1500].forEach(function (t) { setTimeout(settle, t); });
+        return r;
+      };
+      window.__gmNavSettleHooked = true;
+    }
+    if (!window.__gmNavCloseHooked && typeof window.closeMobileNav === 'function') {
+      var close = window.closeMobileNav;
+      window.closeMobileNav = function () {
+        var r = close.apply(this, arguments);
+        setTimeout(syncBar, 0);
+        setTimeout(syncBar, 350);
+        return r;
+      };
+      window.__gmNavCloseHooked = true;
+    }
+    var d = document.getElementById('mobileNavDrawer');
+    if (d && window.MutationObserver) {
+      try { new MutationObserver(function () { order(); syncBar(); }).observe(d, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
 </body></html>
