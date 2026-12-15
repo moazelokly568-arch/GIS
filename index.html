@@ -1109,6 +1109,9 @@ service cloud.firestore {
     if (realHideGate) return realHideGate.apply(this, arguments);
   };
   window.logoutStudent = function () {
+    /* تسجيل الخروج بيمسح الحساب المحفوظ، وإلا المنصة كانت هتدخّل حد خرج بنفسه */
+    try { localStorage.removeItem(OFFLINE_KEY); } catch (e) {}
+    try { provisionalSession = false; } catch (e) {}
     if (authReady && auth && auth.currentUser) {
       try { M.auth.signOut(auth).catch(function () {}); } catch (e) {}
     }
@@ -1682,6 +1685,7 @@ service cloud.firestore {
     serverAuthReady = true;
     try { await applyLoggedInStudent(rec); } catch (e) {}
     saveOfflineSession(rec, 'student');
+    provisionalSession = false;
     /* سجل الطالب على Firestore بيتكتب في handleAuthUser قبل قرار القفل */
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     hideSignupGate();
@@ -1714,8 +1718,12 @@ service cloud.firestore {
       return s;
     } catch (e) { return null; }
   }
-  function offlineRestore() {
-    if (navigator.onLine) return false;
+  var provisionalSession = false;
+  function offlineRestore(force) {
+    /* force = من الإقلاع: بندخل بالحساب المحفوظ على طول بدل ما البوابة تظهر
+       لحد ما Firebase يرد (ده اللي كان بيخليه يقول "سجل من جديد" كل مرة).
+       في مسارات المصادقة بنستخدمه بس لما النت مقطوع. */
+    if (!force && navigator.onLine) return false;
     var s = offlineSession();
     if (!s) return false;
     try {
@@ -1723,10 +1731,13 @@ service cloud.firestore {
       if (typeof applyLoggedInStudent === 'function') applyLoggedInStudent(s.rec);
     } catch (e) {}
     serverAuthReady = true;
+    provisionalSession = true;
     try { if (typeof gmApplyAdminOnlyVisibility === 'function') gmApplyAdminOnlyVisibility(); } catch (e) {}
     try { if (window.gmBootDone) window.gmBootDone(false, true); } catch (e) {}
     try { hideSignupGate(); } catch (e) {}
-    toast('مفيش إنترنت — دخلت بالنسخة المحفوظة على الجهاز. أي حاجة محتاجة السيرفر هتشتغل أول ما النت يرجع.', 'info');
+    if (!navigator.onLine) {
+      toast('مفيش إنترنت — دخلت بالنسخة المحفوظة على الجهاز. أي حاجة محتاجة السيرفر هتشتغل أول ما النت يرجع.', 'info');
+    }
     return true;
   }
 
@@ -1735,7 +1746,15 @@ service cloud.firestore {
     lastAuthUser = user || null;
     if (!user) {
       serverAuthReady = false;
-      if (offlineRestore()) return;
+      /* السيرفر قال مفيش حساب مسجل: الحساب المحفوظ بيتشال والبوابة بتظهر */
+      if (provisionalSession) {
+        provisionalSession = false;
+        try { localStorage.removeItem(OFFLINE_KEY); } catch (e) {}
+        if (window.gmBootDone) window.gmBootDone(true, true);
+        gateOpen();
+        return;
+      }
+      if (offlineRestore(false)) return;
       if (window.gmBootDone) window.gmBootDone(true, true);
       gateOpen();
       return;   /* منسيبش التاب الافتراضي بتاع المنصة (حساب جديد) زي ما هو */
@@ -1765,8 +1784,12 @@ service cloud.firestore {
       gateTab('login');
       fb('الإيميل (' + email + ') مش متضاف في قائمة المسموح لهم. كلم إدارة المنصة تفعّله.', true);
     } catch (err) {
-      /* الشبكة قطعت أو السيرفر مش راد: الجلسة المحفوظة على الجهاز هي اللي بتدخل */
-      if (offlineRestore()) return;
+      /* السيرفر مش راد أو الشبكة قطعت: منسيبش الطالب بره، بنكمل بالجلسة المحفوظة */
+      if (provisionalSession) {
+        toast('تعذر التحقق من السيرفر دلوقتي — كملت بالحساب المحفوظ على الجهاز.', 'info');
+        return;
+      }
+      if (offlineRestore(false)) return;
       try { await M.auth.signOut(auth); } catch (e) {}
       serverAuthReady = false;
       gateOpen();
@@ -2487,7 +2510,7 @@ service cloud.firestore {
   } catch (e) {}
 
   /* offline: البوابة ما تظهرش لو فيه جلسة محفوظة والنت مقطوع */
-  try { offlineRestore(); } catch (e) {}
+  try { offlineRestore(true); } catch (e) {}
   applyServerCopy();
   try { stuWrapDb(); } catch (e) {}
   document.addEventListener('submit', onFormSubmit, true);

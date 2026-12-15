@@ -1,31 +1,22 @@
 /* ============================================================================
-   ME Surveying - service worker (النسخة اللي بتشتغل من غير نت)
-
-   بيحفظ هيكل المنصة على الجهاز: index.html + simulator.html + track.html +
-   manifest.json، وكمان خط Cairo وملفات Firebase SDK أول ما تتحمّل، عشان
-   المنصة تفتح وتشتغل والنت مقطوع.
+   ME Surveying - service worker (يفتح فورًا من الكاش، ويحدّث نفسه في الخلفية)
 
    مهم: كل مرة ترفع نسخة جديدة من index.html، غيّر رقم SW_VERSION تحت
-   (v7 -> v8 -> v9 ...) عشان المتصفح ينزّل النسخة الجديدة ويحذف الكاش القديم.
+   (v10 -> v11 -> v12 ...) عشان المتصفح ينزّل النسخة الجديدة.
 
-   نسخة v2: بتحفظ كل صفحة بمفتاحها.
-   نسخة v3: بتحفظ track.html مع التثبيت.
-   نسخة v4: تحديث مركز ملفات التدريب.
-   نسخة v6: أيقونة صف الأدوات الهندسية في درج الأقسام.
-   نسخة v7: تنزيل الـAPK بقى بيعدي على الشبكة (كان بياخد index.html ويتحفظ باسم .apk).
-   نسخة v10: التنضيف في activate بقى على كاشات me-surveying-* بس. الموقع فيه تطبيق
-              تاني (moaz-academy) على نفس الأصل، وكان كاشه بيتمسح مع كل نشر هنا.
-   نسخة v9: الهيكل بقى الشبكة الأول بمهلة 2 ثانية وبعدها الكاش، عشان أول فتحة بعد
-             أي نشر تاخد النسخة الجديدة بدل النسخة المحفوظة.
-   نسخة v8: أوفلاين حقيقي — الهيكل بيتقدّم من الكاش فورًا (مش بيستنى الشبكة)،
-             وخط Cairo وملفات Firebase SDK بيتحفظوا من أي أصل مسموح، عشان
-             الجلسة تفتح من غير نت. طلبات السيرفر (Firestore / الدخول) مش بتتحفظ.
+   نسخة v11:
+   - الهيكل بيتقدّم من الكاش فورًا (first paint سريع)، والتحديث من الشبكة بيحصل
+     في الخلفية. ?refresh=1 بيفضّل الشبكة الأول.
+   - التثبيت بيبني الكاش الجديد جنب القديم، ولو index.html مش موجود جواه التثبيت
+     بيفشل فالعامل القديم بيفضل شغال (مفيش شاشة سوداء).
+   - التنضيف في activate على كاشات me-surveying-* بس، ولو البيلد الجديد ملوش هيكل
+     الكاشات القديمة بتفضل.
+   - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v10';
+const SW_VERSION = 'v11';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
-/* الملفات اللي بتتحفظ مع التثبيت */
 const PRECACHE = [
   './index.html',
   './simulator.html',
@@ -33,11 +24,8 @@ const PRECACHE = [
   './manifest.json'
 ];
 
-/* خط Cairo: بيتحفظ مع التثبيت، وملفات الخط نفسه بتتحفظ أول ما تتحمّل */
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap';
 
-/* الأصول اللي مسموح تتحفظ: نفس الموقع + الخط + Firebase SDK.
-   أي أصل تاني (Firestore / identitytoolkit / أي API) بيعدي للشبكة زي ما هو. */
 function cacheableAsset(url) {
   if (url.origin === self.location.origin) return true;
   const h = url.hostname;
@@ -45,42 +33,58 @@ function cacheableAsset(url) {
 }
 
 function looksLikePage(pathname) {
-  /* أي مسار من غير امتداد، أو بينتهي بـ/ أو .html = صفحة من هيكل المنصة.
-     أي ملف بامتداد تاني (.apk، .zip، .png) مش صفحة ومش بيتعامل معاملة الهيكل. */
   if (/\.[a-z0-9]{2,5}$/i.test(pathname)) return /\.html?$/i.test(pathname);
   return true;
 }
 
-const OFFLINE_HTML =
-  '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-  '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<body style="background:#020617;color:#e2e8f0;font-family:system-ui;text-align:center;padding:48px 24px">' +
-  '<h1 style="color:#10b981">ME Surveying</h1>' +
-  '<p>مفيش اتصال بالإنترنت، والنسخة المحفوظة على الجهاز لسه مش جاهزة.</p>' +
-  '<p>اتصل بالنت وافتح المنصة مرة واحدة، وبعدها هتفتح offline.</p></body></html>';
+const RETRY_HTML =
+  '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1"><title>ME Surveying</title>' +
+  '<style>body{background:#020617;color:#e2e8f0;font-family:system-ui,Tahoma,Arial;text-align:center;' +
+  'padding:56px 24px;line-height:1.9}h1{color:#10b981;font-size:22px;margin:0 0 12px}' +
+  'p{color:#94a3b8;font-size:14px;margin:0 0 22px}' +
+  'button{background:#10b981;color:#04120c;border:0;border-radius:14px;padding:14px 26px;' +
+  'font:800 15px/1 system-ui,Tahoma,Arial;cursor:pointer}</style></head><body>' +
+  '<h1>ME Surveying</h1>' +
+  '<p>مفيش اتصال بالإنترنت، والنسخة المحفوظة على الجهاز لسه مش جاهزة.<br>' +
+  'جرّب تفتح النت وتضغط إعادة المحاولة.</p>' +
+  '<button onclick="location.reload()">إعادة المحاولة</button></body></html>';
 
+function retryPage() {
+  return new Response(RETRY_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+/* ---------------- install: ابني الكاش الجديد جنب القديم ---------------- */
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
-    try {
-      const cache = await caches.open(CACHE_NAME);
-      await Promise.all(PRECACHE.map(function (url) {
-        return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
-      }));
-      await cache.add(new Request(FONT_CSS, { cache: 'reload' })).catch(function () {});
-    } catch (e) {}
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(PRECACHE.map(function (url) {
+      return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+    }));
+    try { await cache.add(new Request(FONT_CSS, { cache: 'reload' })); } catch (e) {}
+
+    /* لو الهيكل مش جوه الكاش الجديد، منسيبش العامل الجديد ياخد السيطرة:
+       التثبيت بيفشل، والعامل القديم بيفضل شغال، والمستخدم مش هيشوف شاشة سوداء. */
+    const shell = (await cache.match('./index.html')) || (await cache.match('./'));
+    if (!shell) {
+      try { await caches.delete(CACHE_NAME); } catch (e) {}
+      throw new Error('shell-not-cached');
+    }
     try { await self.skipWaiting(); } catch (e) {}
   })());
 });
 
+/* ---------------- activate: نظّف كاشاتنا القديمة بس ---------------- */
 self.addEventListener('activate', function (event) {
   event.waitUntil((async function () {
-    /* بنمسح كاشاتنا إحنا بس (me-surveying-*). الموقع فيه تطبيق تاني
-       (moaz-academy) على نفس الأصل، وكاشه مالوش علاقة بينا — كان بيتمسح معانا غلط. */
     try {
+      const current = await caches.open(CACHE_NAME);
+      const shell = (await current.match('./index.html')) || (await current.match('./'));
       const keys = await caches.keys();
       await Promise.all(keys.map(function (k) {
-        if (k.indexOf(CACHE_PREFIX) !== 0) return null;   /* مش بتاعنا */
+        if (k.indexOf(CACHE_PREFIX) !== 0) return null;   /* مش بتاعنا: متلمسوش */
         if (k === CACHE_NAME) return null;                /* الكاش الحالي */
+        if (!shell) return null;                          /* البيلد الجديد ملوش هيكل: سيب القديم */
         return caches.delete(k);
       }));
     } catch (e) {}
@@ -88,6 +92,7 @@ self.addEventListener('activate', function (event) {
   })());
 });
 
+/* ---------------- fetch ---------------- */
 self.addEventListener('fetch', function (event) {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -95,64 +100,56 @@ self.addEventListener('fetch', function (event) {
   let url;
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
-
-  /* الأصول اللي مسموح تتحفظ بس */
   if (!cacheableAsset(url)) return;
-  /* الـAPK بيتنزّل من الشبكة ومش بيتحفظ */
   if (/\.apk$/i.test(url.pathname)) return;
 
+  const forceRefresh = url.searchParams.get('refresh') === '1';
   const isShell = looksLikePage(url.pathname) &&
                   (request.mode === 'navigate' || url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname));
 
+  async function putInCache(cache, req, res) {
+    if (res && (res.ok || res.type === 'opaque')) {
+      try { await cache.put(req, res.clone()); } catch (e) {}
+      if (isShell && !url.search) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
+    }
+    return res;
+  }
+
   if (isShell) {
-    /* الهيكل: الشبكة الأول بمهلة قصيرة (2 ثانية) وبعدها الكاش.
-       الكاش-الأول كان بيخلي أول فتحة بعد كل نشر تفتح النسخة القديمة، وده اللي رجّع
-       صف الأقسام في وضع الكمبيوتر. أوفلاين الشبكة بتفشل فورًا فالكاش بياخد دوره. */
     event.respondWith((async function () {
       const cache = await caches.open(CACHE_NAME);
       const cached = (await cache.match(request)) || (await cache.match('./index.html'));
-      const net = fetch(request, { cache: 'no-store' }).then(function (fresh) {
-        if (fresh && fresh.ok) {
-          cache.put(request, fresh.clone()).catch(function () {});
-          /* نفس الصفحة كمان بمفتاح index.html، عشان أول فتحة أوفلاين من أي لينك */
-          if (!url.search) cache.put('./index.html', fresh.clone()).catch(function () {});
-        }
-        return fresh;
-      }).catch(function () { return null; });
 
-      if (!cached) {
-        const fresh = await net;
+      const fromNetwork = fetch(request, { cache: 'no-store' })
+        .then(function (fresh) { return putInCache(cache, request, fresh); })
+        .catch(function () { return null; });
+
+      /* ?refresh=1 أو مفيش كاش: الشبكة الأول */
+      if (forceRefresh || !cached) {
+        const fresh = await fromNetwork;
         if (fresh) return fresh;
-        return new Response(OFFLINE_HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        return cached || retryPage();
       }
-      const quick = await Promise.race([
-        net,
-        new Promise(function (res) { setTimeout(function () { res(null); }, 2000); })
-      ]);
-      if (quick) return quick;
-      /* الكاش موجود: بنرجّعه على طول، والتحديث بيكمل في الخلفية */
-      event.waitUntil(net.catch(function () {}));
+
+      /* الكاش فورًا، والتحديث بيحصل في الخلفية */
+      event.waitUntil(fromNetwork.catch(function () {}));
       return cached;
     })());
     return;
   }
 
-  /* أصول تانية (خط، Firebase SDK، manifest، صفحات تانية): الكاش الأول مع تحديث في الخلفية */
   event.respondWith((async function () {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    const net = fetch(request).then(function (fresh) {
-      if (fresh && (fresh.ok || fresh.type === 'opaque')) {
-        cache.put(request, fresh.clone()).catch(function () {});
-      }
-      return fresh;
-    }).catch(function () { return null; });
+    const fromNetwork = fetch(request)
+      .then(function (fresh) { return putInCache(cache, request, fresh); })
+      .catch(function () { return null; });
 
     if (cached) {
-      event.waitUntil(net.catch(function () {}));
+      event.waitUntil(fromNetwork.catch(function () {}));
       return cached;
     }
-    const fresh = await net;
+    const fresh = await fromNetwork;
     if (fresh) return fresh;
     return new Response('', { status: 504, statusText: 'offline' });
   })());
