@@ -4564,11 +4564,50 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     });
   }
 
+  /* The header entry sits in a desktop-only chip row, so on a phone it was invisible.
+     Add a phone entry: an icon in the user-actions row, plus a row at the top of the drawer. */
+  function ensureMobileEntries() {
+    var host = el('headerUserActions');
+    if (host && !el('gmAzkarMobileBtn')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'gmAzkarMobileBtn';
+      b.title = 'الأذكار';
+      b.setAttribute('aria-label', 'الأذكار');
+      b.className = 'md:hidden px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500 hover:text-slate-950 text-rose-200 border border-rose-500/40 text-xs font-extrabold shrink-0 transition';
+      b.textContent = '\ud83e\udd32';
+      b.addEventListener('click', function (e) { e.preventDefault(); openPanel(); });
+      host.insertBefore(b, host.firstChild);
+    }
+    if (!window.__gmAzkarDrawerHooked && typeof window.buildMobileNavDrawer === 'function') {
+      var orig = window.buildMobileNavDrawer;
+      window.buildMobileNavDrawer = function () {
+        var out = orig.apply(this, arguments);
+        var list = el('mobileNavList');
+        if (list && !el('gmAzkarDrawerBtn')) {
+          var it = document.createElement('button');
+          it.type = 'button';
+          it.id = 'gmAzkarDrawerBtn';
+          it.className = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-right text-xs font-bold text-slate-200 bg-slate-900/70 border border-slate-800 hover:bg-slate-800 transition';
+          it.innerHTML = '<span class="text-base">\ud83e\udd32</span><span class="flex-1 leading-snug">الأذكار — حصن المسلم</span>';
+          it.addEventListener('click', function () {
+            if (typeof window.closeMobileNav === 'function') window.closeMobileNav();
+            openPanel();
+          });
+          list.insertBefore(it, list.firstChild);
+        }
+        return out;
+      };
+      window.__gmAzkarDrawerHooked = true;
+    }
+  }
+
   function wire() {
     var modal = el('gmAzkarModal');
     if (!modal) return;
     loadCounts();
     ensureHeaderButton();
+    ensureMobileEntries();
 
     el('gmAzkarClose').addEventListener('click', closePanel);
     el('gmAzkarBackdrop').addEventListener('click', closePanel);
