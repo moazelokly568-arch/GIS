@@ -3457,7 +3457,18 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   function widthPx() { return WIDTHS[storedWidth()]; }
 
-  function desktopMeta() { return 'width=' + widthPx(); }
+  /* لما الـlayout يبقى أعرض من شاشة الموبايل، Chrome بيسيب فراغ على الجنب وبيسمح
+     بالسحب الأفقي. بنحدد initial-scale عشان العرض المختار يملأ الشاشة بالظبط. */
+  function deviceWidth() {
+    var dev = 412;
+    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
+    return dev;
+  }
+  function desktopMeta() {
+    var w = widthPx();
+    var k = Math.min(1, Math.max(0.25, deviceWidth() / w));
+    return 'width=' + w + ',initial-scale=' + k.toFixed(4);
+  }
 
   function current() {
     var s = stored();
@@ -3495,6 +3506,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     }
     var want = (v === 'desktop') ? desktopMeta() : M_MOBILE;
     if (m.getAttribute('content') !== want) m.setAttribute('content', want);
+    try { document.documentElement.classList.toggle('gm-wide', v === 'desktop'); } catch (e) {}
     paint(v);
     fit();
     setTimeout(fit, 150);
@@ -4441,6 +4453,30 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     left:50% !important;right:auto !important;transform:translateX(-50%) !important;
     width:min(560px, calc(100vw - 24px)) !important;max-width:none !important;z-index:420 !important}
   #gmAzkarBanner.hidden{display:none !important}
+  /* وضع الكمبيوتر على الموبايل: هيدر واحد بس.
+     اللي بيتشال: صف الشرائح (مجتمع/الأدوات/الأذكار/تحقق شهادة/السحابة/المدير العام/مجلد المنصة/نسبة إنجازك/الخروج)
+     وصندوق البحث وصف أقسام المنصة — كله موجود في درج ☰.
+     وبنكبّر ☰ والدرج بمقياس الشاشة عشان يفضلوا بحجم إصبع في الوضع ده. */
+  html.gm-wide #headerDesktopChips{display:none !important}
+  html.gm-wide #mainTabNav{display:none !important}
+  html.gm-wide #headerTools > .relative{display:none !important}
+  /* الهيدر سطر واحد: اللوجو + ☰. الباقي (تحميل التطبيق، حسابي/خروج) في الدرج */
+  html.gm-wide #headerGuestActions{display:none !important}
+  html.gm-wide #headerUserActions{display:none !important}
+  html.gm-wide #gmInstallHeaderBtn{display:none !important}
+  html.gm-wide header{padding-top:.45rem !important;padding-bottom:.35rem !important}
+  html.gm-wide #mobileMenuBtn{display:inline-flex !important;
+    width:calc(42px * var(--gm-s)) !important;height:calc(42px * var(--gm-s)) !important;
+    font-size:calc(19px * var(--gm-s)) !important;min-height:0 !important}
+  html.gm-wide #mobileNavDrawer:not(.hidden){display:flex !important;
+    width:calc(86vw) !important;max-width:none !important}
+  html.gm-wide #mobileNavBackdrop:not(.hidden){display:block !important}
+  html.gm-wide #mobileNavList{padding:calc(10px * var(--gm-s)) !important}
+  html.gm-wide #mobileNavList button{font-size:calc(12px * var(--gm-s)) !important;
+    padding:calc(10px * var(--gm-s)) !important;border-radius:calc(12px * var(--gm-s)) !important}
+  html.gm-wide #mobileNavList button span.text-base{font-size:calc(16px * var(--gm-s)) !important}
+  html.gm-wide #mobileNavDrawer .text-sm,html.gm-wide #mobileNavDrawer .text-\[10px\]{
+    font-size:calc(12px * var(--gm-s)) !important}
   #gmAzkarHeaderBtn{white-space:nowrap}
 </style>
 
