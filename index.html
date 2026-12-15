@@ -4658,4 +4658,422 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 })();
 </script>
 
+<style id="gmToolsCss">
+  #gmToolsModal .gmt-in{width:100%;padding:.45rem .55rem;border-radius:.6rem;border:1px solid #475569;background:#020617;color:#f8fafc;font-size:.78rem;font-weight:700;outline:none;direction:ltr;text-align:left}
+  #gmToolsModal .gmt-in:focus{border-color:#34d399}
+  #gmToolsModal textarea.gmt-in{min-height:5.5rem;direction:ltr;text-align:left;line-height:1.7}
+  #gmToolsModal .gmt-out{margin-top:.35rem;font-size:.78rem;font-weight:800;line-height:1.9;color:#6ee7b7;word-break:break-word}
+  #gmToolsModal .gmt-lbl{display:block;font-size:.62rem;font-weight:800;color:#94a3b8;margin-bottom:.15rem}
+  #gmToolsModal .gmt-btn{width:100%;margin-top:.4rem;padding:.5rem;border-radius:.65rem;background:#059669;color:#04120c;font-weight:900;font-size:.75rem;border:0}
+  html.light #gmToolsModal .gmt-in{background:#fff;color:#0f172a;border-color:#cbd5e1}
+  html.light #gmToolsModal .gmt-out{color:#065f46}
+  html.light #gmToolsModal .gmt-lbl{color:#475569}
+  html.light #gmToolsModal .gmt-btn{background:#047857;color:#fff}
+</style>
+
+<!-- ==================== ENGINEERING TOOLS (الأدوات الهندسية) ==================== -->
+<div id="gmToolsModal" dir="rtl" class="fixed inset-0 z-[86] hidden">
+  <div id="gmToolsBackdrop" class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
+  <div class="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center">
+    <div class="gmz-panel w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl border shadow-2xl overflow-hidden">
+      <div class="gmz-head shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🧰</span>
+          <div>
+            <div class="gmz-title text-sm font-black">الأدوات الهندسية</div>
+            <div class="gmz-sub text-[11px] font-bold">حاسبات مساحية شغالة — الأرقام بتتحسب هنا على الجهاز</div>
+          </div>
+        </div>
+        <button type="button" id="gmToolsClose" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 border border-emerald-400 text-xs font-extrabold">إغلاق ✕</button>
+      </div>
+      <div id="gmToolsBody" class="flex-1 overflow-y-auto custom-scroll px-3 py-3 space-y-2.5">
+
+        <!-- 1 + 2: coordinate conversion / UTM -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">🌐 تحويل الإحداثيات و UTM Converter</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><span class="gmt-lbl">خط العرض Lat (DD)</span><input id="gmtLat" class="gmt-in" value="30.5877"></label>
+            <label><span class="gmt-lbl">خط الطول Lon (DD)</span><input id="gmtLon" class="gmt-in" value="31.5020"></label>
+          </div>
+          <div class="gmt-out" id="gmtUtmFwdOut"></div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <label><span class="gmt-lbl">Easting E</span><input id="gmtE" class="gmt-in" value="355000.000"></label>
+            <label><span class="gmt-lbl">Northing N</span><input id="gmtN" class="gmt-in" value="3385000.000"></label>
+            <label><span class="gmt-lbl">Zone</span><input id="gmtZone" class="gmt-in" value="36"></label>
+          </div>
+          <div class="gmt-out" id="gmtUtmInvOut"></div>
+        </div>
+
+        <!-- 3: DMS -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">🧭 DMS ⇄ Decimal Degrees</div>
+          <div class="grid grid-cols-3 gap-2">
+            <label><span class="gmt-lbl">درجة °</span><input id="gmtD" class="gmt-in" value="30"></label>
+            <label><span class="gmt-lbl">دقيقة ′</span><input id="gmtM" class="gmt-in" value="35"></label>
+            <label><span class="gmt-lbl">ثانية ″</span><input id="gmtS" class="gmt-in" value="15.72"></label>
+          </div>
+          <div class="gmt-out" id="gmtDmsOut"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label><span class="gmt-lbl">Decimal ← يرجع DMS</span><input id="gmtDd" class="gmt-in" value="30.587700"></label>
+            <label><span class="gmt-lbl">النصف (N/S أو E/W)</span><input id="gmtHem" class="gmt-in" value="N"></label>
+          </div>
+          <div class="gmt-out" id="gmtDdOut"></div>
+        </div>
+
+        <!-- 4: area -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">📐 حساب المساحات (قائمة نقاط E,N)</div>
+          <label><span class="gmt-lbl">نقطة في كل سطر: E,N</span><textarea id="gmtAreaPts" class="gmt-in">355000,3385000
+355120,3385000
+355120,3385110
+355000,3385110</textarea></label>
+          <div class="gmt-out" id="gmtAreaOut"></div>
+        </div>
+
+        <!-- 5 + 6: distance and azimuth -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">📏 المسافة بين نقطتين والاتجاه Azimuth</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <label><span class="gmt-lbl">E1</span><input id="gmtE1" class="gmt-in" value="355000"></label>
+            <label><span class="gmt-lbl">N1</span><input id="gmtN1" class="gmt-in" value="3385000"></label>
+            <label><span class="gmt-lbl">E2</span><input id="gmtE2" class="gmt-in" value="355120"></label>
+            <label><span class="gmt-lbl">N2</span><input id="gmtN2" class="gmt-in" value="3385110"></label>
+          </div>
+          <div class="gmt-out" id="gmtDistOut"></div>
+          <div class="gmt-out" id="gmtAzOut"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label><span class="gmt-lbl">Lat1, Lon1 (للمسافة الجغرافية)</span><input id="gmtGeo1" class="gmt-in" value="30.5877,31.5020"></label>
+            <label><span class="gmt-lbl">Lat2, Lon2</span><input id="gmtGeo2" class="gmt-in" value="30.5980,31.5250"></label>
+          </div>
+          <div class="gmt-out" id="gmtGeoOut"></div>
+        </div>
+
+        <!-- 7: units -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">📦 تحويل المتر والفدان والهكتار والقيراط</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><span class="gmt-lbl">القيمة</span><input id="gmtUnitVal" class="gmt-in" value="4200.8333"></label>
+            <label><span class="gmt-lbl">الوحدة</span>
+              <select id="gmtUnitFrom" class="gmt-in">
+                <option value="m2">متر مربع (m²)</option>
+                <option value="feddan">فدان</option>
+                <option value="ha">هكتار</option>
+                <option value="qirat">قيراط</option>
+                <option value="km2">كيلومتر مربع</option>
+              </select>
+            </label>
+          </div>
+          <div class="gmt-out" id="gmtUnitOut"></div>
+        </div>
+
+        <!-- 8: leveling -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">📊 حساب المناسيب Leveling (طريقة سطح الميزان)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label><span class="gmt-lbl">منسوب البداية RL</span><input id="gmtRl0" class="gmt-in" value="12.450"></label>
+            <label><span class="gmt-lbl">نقطة البداية</span><input id="gmtPt0" class="gmt-in" value="BM1"></label>
+          </div>
+          <label><span class="gmt-lbl">سطر لكل قراءة: الاسم, BS, IS, FS (فراغ لو مش موجود)</span><textarea id="gmtLevelRows" class="gmt-in">P1,1.420,,2.180
+P2,1.380,,1.905
+P3,1.510,,2.045
+P4,1.245,,1.860</textarea></label>
+          <div class="gmt-out" id="gmtLevelOut"></div>
+        </div>
+
+        <!-- 9: surveying calculators -->
+        <div class="gmz-item rounded-2xl border p-3 space-y-2">
+          <div class="gmz-text text-[13px] font-extrabold">🧮 حاسبات مساحية: إغلاق الترافرس ونقطة من مسافة واتجاه</div>
+          <label><span class="gmt-lbl">أضلاع الترافرس: الطول, الاتجاه (درجة) في كل سطر</span><textarea id="gmtTravRows" class="gmt-in">120.500,63.435
+98.250,141.340
+110.750,223.600
+95.400,300.960
+105.600,15.255</textarea></label>
+          <div class="gmt-out" id="gmtTravOut"></div>
+          <div class="grid grid-cols-4 gap-1.5 pt-1">
+            <label><span class="gmt-lbl">E</span><input id="gmtPcE" class="gmt-in" value="355000"></label>
+            <label><span class="gmt-lbl">N</span><input id="gmtPcN" class="gmt-in" value="3385000"></label>
+            <label><span class="gmt-lbl">مسافة</span><input id="gmtPcD" class="gmt-in" value="120.5"></label>
+            <label><span class="gmt-lbl">اتجاه °</span><input id="gmtPcAz" class="gmt-in" value="63.435"></label>
+          </div>
+          <div class="gmt-out" id="gmtPcOut"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label><span class="gmt-lbl">مسافة مائلة</span><input id="gmtSlopeD" class="gmt-in" value="125.000"></label>
+            <label><span class="gmt-lbl">زاوية رأسية °</span><input id="gmtSlopeA" class="gmt-in" value="12.5"></label>
+          </div>
+          <div class="gmt-out" id="gmtSlopeOut"></div>
+        </div>
+
+      </div>
+      <div class="gmz-foot shrink-0 px-4 py-2 border-t text-[10px] font-bold text-center">الحسابات كلها محلية: مفيش أي بيانات بتطلع من الجهاز. WGS84 / UTM، والفدان = ٤٢٠٠٫٨٣٣٣ م² = ٢٤ قيراط.</div>
+    </div>
+  </div>
+</div>
+
+<script id="gmToolsJs">
+(function () {
+  'use strict';
+  var A = 6378137, F = 1 / 298.257223563, K0 = 0.9996;
+  var E2 = F * (2 - F), EP2 = E2 / (1 - E2);
+  var FEDDAN = 4200.8333, QIRAT = FEDDAN / 24, HA = 10000;
+  function $(id) { return document.getElementById(id); }
+  function num(id) { var v = $(id) ? String($(id).value).trim() : ''; var n = parseFloat(v); return isFinite(n) ? n : NaN; }
+  function n3(v) { return (Math.round(v * 1000) / 1000).toFixed(3); }
+  function n4(v) { return (Math.round(v * 10000) / 10000).toFixed(4); }
+  function n6(v) { return (Math.round(v * 1e6) / 1e6).toFixed(6); }
+  function rad(d) { return d * Math.PI / 180; }
+  function deg(r) { return r * 180 / Math.PI; }
+  function zoneOf(lon) { return Math.floor((lon + 180) / 6) + 1; }
+  function bandOf(lat) {
+    var bands = 'CDEFGHJKLMNPQRSTUVWX';
+    if (lat < -80 || lat > 84) return '?';
+    return bands.charAt(Math.floor((lat + 80) / 8));
+  }
+  function toUTM(lat, lon, zone) {
+    zone = zone || zoneOf(lon);
+    var lon0 = (zone - 1) * 6 - 180 + 3;
+    var phi = rad(lat), lam = rad(lon), lam0 = rad(lon0);
+    var N = A / Math.sqrt(1 - E2 * Math.sin(phi) * Math.sin(phi));
+    var T = Math.pow(Math.tan(phi), 2);
+    var C = EP2 * Math.pow(Math.cos(phi), 2);
+    var Aa = Math.cos(phi) * (lam - lam0);
+    var M = A * ((1 - E2 / 4 - 3 * E2 * E2 / 64 - 5 * E2 * E2 * E2 / 256) * phi
+      - (3 * E2 / 8 + 3 * E2 * E2 / 32 + 45 * E2 * E2 * E2 / 1024) * Math.sin(2 * phi)
+      + (15 * E2 * E2 / 256 + 45 * E2 * E2 * E2 / 1024) * Math.sin(4 * phi)
+      - (35 * E2 * E2 * E2 / 3072) * Math.sin(6 * phi));
+    var E = 500000 + K0 * N * (Aa + (1 - T + C) * Math.pow(Aa, 3) / 6
+      + (5 - 18 * T + T * T + 72 * C - 58 * EP2) * Math.pow(Aa, 5) / 120);
+    var Nn = K0 * (M + N * Math.tan(phi) * (Aa * Aa / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(Aa, 4) / 24
+      + (61 - 58 * T + T * T + 600 * C - 330 * EP2) * Math.pow(Aa, 6) / 720));
+    if (lat < 0) Nn += 10000000;
+    return { e: E, n: Nn, zone: zone, lon0: lon0, band: bandOf(lat) };
+  }
+  function fromUTM(E, Nn, zone, south) {
+    var lon0 = (zone - 1) * 6 - 180 + 3;
+    var x = E - 500000, y = south ? Nn - 10000000 : Nn;
+    var M = y / K0;
+    var mu = M / (A * (1 - E2 / 4 - 3 * E2 * E2 / 64 - 5 * E2 * E2 * E2 / 256));
+    var e1 = (1 - Math.sqrt(1 - E2)) / (1 + Math.sqrt(1 - E2));
+    var phi1 = mu + (3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32) * Math.sin(2 * mu)
+      + (21 * e1 * e1 / 16 - 55 * Math.pow(e1, 4) / 32) * Math.sin(4 * mu)
+      + (151 * Math.pow(e1, 3) / 96) * Math.sin(6 * mu);
+    var N1 = A / Math.sqrt(1 - E2 * Math.sin(phi1) * Math.sin(phi1));
+    var T1 = Math.pow(Math.tan(phi1), 2);
+    var C1 = EP2 * Math.pow(Math.cos(phi1), 2);
+    var R1 = A * (1 - E2) / Math.pow(1 - E2 * Math.sin(phi1) * Math.sin(phi1), 1.5);
+    var D = x / (N1 * K0);
+    var lat = phi1 - (N1 * Math.tan(phi1) / R1) * (D * D / 2
+      - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * EP2) * Math.pow(D, 4) / 24
+      + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * EP2 - 3 * C1 * C1) * Math.pow(D, 6) / 720);
+    var lon = rad(lon0) + (D - (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6
+      + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * EP2 + 24 * T1 * T1) * Math.pow(D, 5) / 120) / Math.cos(phi1);
+    return { lat: deg(lat), lon: deg(lon) };
+  }
+  function ddToDms(v, hem) {
+    var sgn = v < 0 ? -1 : 1, a = Math.abs(v);
+    var d = Math.floor(a), m = Math.floor((a - d) * 60);
+    var s = ((a - d) * 60 - m) * 60;
+    var h = hem || (v < 0 ? '-' : '');
+    return d + '\u00b0 ' + m + '\u2032 ' + (Math.round(s * 100) / 100) + '\u2033 ' + (hem || '');
+  }
+  function rowsOf(id) {
+    var t = $(id) ? String($(id).value) : '';
+    return t.split(/\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== '#'; });
+  }
+
+  function out(id, html) { var e = $(id); if (e) e.innerHTML = html; }
+
+  function calcUtmForward() {
+    var lat = num('gmtLat'), lon = num('gmtLon');
+    if (!isFinite(lat) || !isFinite(lon)) { out('gmtUtmFwdOut', ''); return; }
+    var r = toUTM(lat, lon);
+    out('gmtUtmFwdOut', 'UTM: <b>E ' + n3(r.e) + '</b> , <b>N ' + n3(r.n) + '</b> — Zone ' + r.zone + r.band +
+      ' (central meridian ' + r.lon0 + '\u00b0)');
+    var zi = $('gmtZone'); if (zi && !zi.dataset.touched) zi.value = r.zone;
+  }
+  function calcUtmInverse() {
+    var e = num('gmtE'), n = num('gmtN'), z = num('gmtZone');
+    if (!isFinite(e) || !isFinite(n) || !isFinite(z)) { out('gmtUtmInvOut', ''); return; }
+    var r = fromUTM(e, n, z, n > 5000000 && false);
+    out('gmtUtmInvOut', 'Lat <b>' + n6(r.lat) + '</b>\u00b0 , Lon <b>' + n6(r.lon) + '</b>\u00b0 (' +
+      ddToDms(r.lat) + ' , ' + ddToDms(r.lon) + ')');
+  }
+  function calcDms() {
+    var d = num('gmtD'), m = num('gmtM'), s = num('gmtS');
+    if (!isFinite(d) || !isFinite(m) || !isFinite(s)) { out('gmtDmsOut', ''); return; }
+    var sign = (d < 0) ? -1 : 1;
+    var dd = sign * (Math.abs(d) + m / 60 + s / 3600);
+    out('gmtDmsOut', 'Decimal: <b>' + n6(dd) + '</b>\u00b0');
+  }
+  function calcDd() {
+    var v = num('gmtDd'), hem = ($('gmtHem') ? String($('gmtHem').value).trim().toUpperCase() : '');
+    if (!isFinite(v)) { out('gmtDdOut', ''); return; }
+    if (hem === 'S' || hem === 'W') v = -Math.abs(v);
+    out('gmtDdOut', 'DMS: <b>' + ddToDms(v, hem) + '</b>');
+  }
+  function calcArea() {
+    var pts = rowsOf('gmtAreaPts').map(function (l) {
+      var p = l.split(/[,\s]+/).map(parseFloat);
+      return (p.length >= 2 && isFinite(p[0]) && isFinite(p[1])) ? { e: p[0], n: p[1] } : null;
+    }).filter(Boolean);
+    if (pts.length < 3) { out('gmtAreaOut', 'محتاج ٣ نقاط على الأقل.'); return; }
+    var s = 0, per = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      s += a.e * b.n - b.e * a.n;
+      per += Math.sqrt(Math.pow(b.e - a.e, 2) + Math.pow(b.n - a.n, 2));
+    }
+    var area = Math.abs(s) / 2;
+    out('gmtAreaOut', 'المساحة: <b>' + n3(area) + ' م²</b> = ' + n4(area / FEDDAN) + ' فدان = ' +
+      n4(area / HA) + ' هكتار = ' + n3(area / QIRAT) + ' قيراط<br>المحيط: <b>' + n3(per) + ' م</b> (' + pts.length + ' نقطة)');
+  }
+  function calcDist() {
+    var e1 = num('gmtE1'), n1 = num('gmtN1'), e2 = num('gmtE2'), n2 = num('gmtN2');
+    if (![e1, n1, e2, n2].every(isFinite)) { out('gmtDistOut', ''); return; }
+    var de = e2 - e1, dn = n2 - n1, d = Math.sqrt(de * de + dn * dn);
+    out('gmtDistOut', 'ΔE <b>' + n3(de) + '</b> ، ΔN <b>' + n3(dn) + '</b><br>المسافة الأفقية: <b>' + n3(d) + ' م</b>');
+  }
+  function calcAz() {
+    var e1 = num('gmtE1'), n1 = num('gmtN1'), e2 = num('gmtE2'), n2 = num('gmtN2');
+    if (![e1, n1, e2, n2].every(isFinite)) { out('gmtAzOut', ''); return; }
+    var de = e2 - e1, dn = n2 - n1;
+    var az = (deg(Math.atan2(de, dn)) + 360) % 360;
+    var back = (az + 180) % 360;
+    out('gmtAzOut', 'الانحراف (Azimuth من الشمال مع عقارب الساعة): <b>' + n4(az) + '°</b><br>الاتجاه العكسي: <b>' + n4(back) + '°</b>');
+  }
+  function calcGeo() {
+    var a = ($('gmtGeo1') ? String($('gmtGeo1').value) : '').split(/[,\s]+/).map(parseFloat);
+    var b = ($('gmtGeo2') ? String($('gmtGeo2').value) : '').split(/[,\s]+/).map(parseFloat);
+    if (a.length < 2 || b.length < 2 || !a.slice(0, 2).concat(b.slice(0, 2)).every(isFinite)) { out('gmtGeoOut', ''); return; }
+    var R = 6371008.8, p1 = rad(a[0]), p2 = rad(b[0]), dp = p2 - p1, dl = rad(b[1] - a[1]);
+    var h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    var d = 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+    out('gmtGeoOut', 'المسافة الجغرافية (haversine): <b>' + n3(d) + ' م</b> = ' + n3(d / 1000) + ' كم');
+  }
+  function calcUnits() {
+    var v = num('gmtUnitVal'), u = $('gmtUnitFrom') ? $('gmtUnitFrom').value : 'm2';
+    if (!isFinite(v)) { out('gmtUnitOut', ''); return; }
+    var m2 = u === 'feddan' ? v * FEDDAN : u === 'ha' ? v * HA : u === 'qirat' ? v * QIRAT : u === 'km2' ? v * 1e6 : v;
+    out('gmtUnitOut', '<b>' + n3(m2) + ' م²</b><br>' + n4(m2 / FEDDAN) + ' فدان &nbsp;•&nbsp; ' +
+      n4(m2 / HA) + ' هكتار &nbsp;•&nbsp; ' + n3(m2 / QIRAT) + ' قيراط &nbsp;•&nbsp; ' + n6(m2 / 1e6) + ' كم²');
+  }
+  function calcLevel() {
+    var rl = num('gmtRl0');
+    if (!isFinite(rl)) { out('gmtLevelOut', ''); return; }
+    var rows = rowsOf('gmtLevelRows'), html = '', hi = null, lastRl = rl;
+    html += '<div>بداية: <b>' + ($('gmtPt0') ? $('gmtPt0').value : '') + '</b> — RL <b>' + n3(rl) + '</b></div>';
+    var sumBs = 0, sumFs = 0, sumIs = 0;
+    rows.forEach(function (l) {
+      var p = l.split(/[,\t]+/).map(function (x) { return x.trim(); });
+      var name = p[0] || '-';
+      var bs = parseFloat(p[1]), isv = parseFloat(p[2]), fs = parseFloat(p[3]);
+      if (isFinite(bs)) { hi = lastRl + bs; sumBs += bs; }
+      if (!isFinite(hi)) { html += '<div>' + name + ': محتاج قراءة مؤخرة (BS) قبلها</div>'; return; }
+      var r;
+      if (isFinite(fs)) { r = hi - fs; sumFs += fs; }
+      else if (isFinite(isv)) { r = hi - isv; sumIs += isv; }
+      else { r = lastRl; }
+      lastRl = r;
+      html += '<div>' + name + ': HI <b>' + n3(hi) + '</b> — RL <b>' + n3(r) + '</b></div>';
+    });
+    html += '<div>التحقيق: ΣBS ' + n3(sumBs) + ' − ΣFS ' + n3(sumFs) + ' − ΣIS ' + n3(sumIs) + ' = <b>' +
+      n3(sumBs - sumFs - sumIs) + '</b> ، وفرق المنسوب الفعلي = <b>' + n3(lastRl - rl) + '</b></div>';
+    out('gmtLevelOut', html);
+  }
+  function calcTraverse() {
+    var rows = rowsOf('gmtTravRows'), sde = 0, sdn = 0, per = 0, n = 0;
+    rows.forEach(function (l) {
+      var p = l.split(/[,\s]+/).map(parseFloat);
+      if (p.length < 2 || !isFinite(p[0]) || !isFinite(p[1])) return;
+      sde += p[0] * Math.sin(rad(p[1]));
+      sdn += p[0] * Math.cos(rad(p[1]));
+      per += p[0]; n++;
+    });
+    if (!n) { out('gmtTravOut', ''); return; }
+    var mis = Math.sqrt(sde * sde + sdn * sdn);
+    var prec = mis > 0 ? Math.round(per / mis) : 0;
+    out('gmtTravOut', 'ΣΔE <b>' + n3(sde) + '</b> ، ΣΔN <b>' + n3(sdn) + '</b><br>' +
+      'خطأ الإغلاق الخطي: <b>' + n3(mis) + ' م</b> — الدقة 1:' + prec + ' (طول ' + n3(per) + ' م، ' + n + ' ضلع)');
+  }
+  function calcPoint() {
+    var e = num('gmtPcE'), n = num('gmtPcN'), d = num('gmtPcD'), az = num('gmtPcAz');
+    if (![e, n, d, az].every(isFinite)) { out('gmtPcOut', ''); return; }
+    var e2 = e + d * Math.sin(rad(az)), n2 = n + d * Math.cos(rad(az));
+    out('gmtPcOut', 'النقطة الجديدة: E <b>' + n3(e2) + '</b> ، N <b>' + n3(n2) + '</b>');
+  }
+  function calcSlope() {
+    var d = num('gmtSlopeD'), a = num('gmtSlopeA');
+    if (!isFinite(d) || !isFinite(a)) { out('gmtSlopeOut', ''); return; }
+    var hd = d * Math.cos(rad(a)), vd = d * Math.sin(rad(a));
+    out('gmtSlopeOut', 'المسافة الأفقية: <b>' + n3(hd) + ' م</b> — فرق المنسوب: <b>' + n3(vd) + ' م</b> — الميل: <b>' + n4(vd / hd * 100) + '%</b>');
+  }
+
+  var ALL = [
+    ['gmtLat', 'gmtLon', 'gmtUtmFwdOut', calcUtmForward],
+    ['gmtE', 'gmtN', 'gmtZone', 'gmtUtmInvOut', calcUtmInverse],
+    ['gmtD', 'gmtM', 'gmtS', 'gmtDmsOut', calcDms],
+    ['gmtDd', 'gmtHem', 'gmtDdOut', calcDd],
+    ['gmtAreaPts', 'gmtAreaOut', calcArea],
+    ['gmtE1', 'gmtN1', 'gmtE2', 'gmtN2', 'gmtDistOut', calcDist],
+    ['gmtE1', 'gmtN1', 'gmtE2', 'gmtN2', 'gmtAzOut', calcAz],
+    ['gmtGeo1', 'gmtGeo2', 'gmtGeoOut', calcGeo],
+    ['gmtUnitVal', 'gmtUnitFrom', 'gmtUnitOut', calcUnits],
+    ['gmtRl0', 'gmtPt0', 'gmtLevelRows', 'gmtLevelOut', calcLevel],
+    ['gmtTravRows', 'gmtTravOut', calcTraverse],
+    ['gmtPcE', 'gmtPcN', 'gmtPcD', 'gmtPcAz', 'gmtPcOut', calcPoint],
+    ['gmtSlopeD', 'gmtSlopeA', 'gmtSlopeOut', calcSlope]
+  ];
+
+  function recomputeAll() {
+    ALL.forEach(function (row) { try { row[row.length - 1](); } catch (e) {} });
+  }
+
+  function ensureHeaderButton() {
+    if ($('gmToolsHeaderBtn')) return;
+    var host = $('gmAzkarHeaderBtn') || $('headerVerifyCertBtn');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gmToolsHeaderBtn';
+    btn.title = 'الأدوات الهندسية';
+    btn.className = 'px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500 hover:text-slate-950 text-sky-200 border border-sky-500/40 text-xs font-extrabold transition';
+    btn.textContent = (window.innerWidth >= 640) ? '🧰 الأدوات' : '🧰';
+    btn.addEventListener('click', function (e) { e.preventDefault(); openPanel(); });
+    if (host && host.parentNode) host.parentNode.insertBefore(btn, host);
+    window.addEventListener('resize', function () { btn.textContent = (window.innerWidth >= 640) ? '🧰 الأدوات' : '🧰'; });
+  }
+
+  function openPanel() {
+    var m = $('gmToolsModal');
+    if (!m) return;
+    recomputeAll();
+    m.classList.remove('hidden');
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
+  }
+  function closePanel() {
+    var m = $('gmToolsModal');
+    if (m) m.classList.add('hidden');
+    try { document.body.style.overflow = ''; } catch (e) {}
+  }
+
+  function wire() {
+    if (!$('gmToolsModal')) return;
+    ensureHeaderButton();
+    $('gmToolsClose').addEventListener('click', closePanel);
+    $('gmToolsBackdrop').addEventListener('click', closePanel);
+    document.addEventListener('keydown', function (e) {
+      var m = $('gmToolsModal');
+      if (e.key === 'Escape' && m && !m.classList.contains('hidden')) closePanel();
+    });
+    var body = $('gmToolsBody');
+    body.addEventListener('input', recomputeAll);
+    body.addEventListener('change', recomputeAll);
+    $('gmtZone').addEventListener('input', function () { $('gmtZone').dataset.touched = '1'; });
+    recomputeAll();
+    window.gmToolsRecompute = recomputeAll;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+</script>
+
 </body></html>
