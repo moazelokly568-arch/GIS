@@ -5073,8 +5073,8 @@ P4,1.245,,1.860</textarea></label>
       });
       list.appendChild(b);
     }
-    row('gmDrawerToolsBtn', '\uD83E\uDDF0 الأدوات الهندسية', 'bg-sky-500/10 border-sky-500/30 text-sky-200', function () { openPanel(); });
-    row('gmDrawerAzkarBtn', '\uD83E\uDD32 الأذكار', 'bg-rose-500/10 border-rose-500/30 text-rose-200', function () {
+    row('gmDrawerToolsBtn', '\uD83E\uDDF0 الأدوات الهندسية', 'bg-slate-900/70 border-slate-800 text-slate-200', function () { openPanel(); });
+    row('gmDrawerAzkarBtn', '\uD83E\uDD32 الأذكار', 'bg-slate-900/70 border-slate-800 text-slate-200', function () {
       var t = document.getElementById('gmAzkarHeaderBtn');
       if (t) t.click();
     });
@@ -5322,16 +5322,27 @@ P4,1.245,,1.860</textarea></label>
 /* Drawer rows are rebuilt from the hidden tab list whenever the app refreshes them, and
    that rebuild drops the adhkar and tools rows and puts the adhkar row above home. This
    re-applies the order he asked for (home, then adhkar, then tools, then the sections)
-   on load and whenever the drawer opens, and keeps the phone bar out of the drawer.
-   It runs on those explicit moments only: no observer on the list, because a reorder that
-   watches its own list re-enters itself and freezes the page. */
+   on load and whenever the drawer opens, keeps the phone bar out of the drawer, and makes
+   the drawer's highlighted row follow the section that is actually on screen instead of
+   the app's own tab list.
+   It runs on those explicit moments only: no observer on the row list, because a reorder
+   that watches its own list re-enters itself and freezes the page. */
 (function () {
   'use strict';
+  var ACTIVE = ['bg-emerald-500/15', 'border-emerald-500/50', 'text-emerald-200'];
+
   function drawerOpen() {
     var d = document.getElementById('mobileNavDrawer');
     var b = document.getElementById('mobileNavBackdrop');
     if (!d) return false;
     return !(d.classList.contains('hidden') || (b && b.classList.contains('hidden')));
+  }
+
+  function panelOpen(id) {
+    var m = document.getElementById(id);
+    if (!m) return false;
+    if (m.classList.contains('hidden')) return false;
+    return getComputedStyle(m).display !== 'none';
   }
 
   function syncBar() {
@@ -5341,12 +5352,39 @@ P4,1.245,,1.860</textarea></label>
     bar.style.display = (drawerOpen() || gate) ? 'none' : '';
   }
 
+  /* the section actually on screen, not a remembered tab */
+  function currentView() {
+    var views = [].slice.call(document.querySelectorAll('[id^="view-"]'));
+    for (var i = 0; i < views.length; i++) {
+      if (getComputedStyle(views[i]).display !== 'none' && views[i].getBoundingClientRect().height > 40) {
+        return views[i].id.replace('view-', '');
+      }
+    }
+    return '';
+  }
+
+  function syncRows() {
+    var list = document.getElementById('mobileNavList');
+    if (!list) return;
+    var view = currentView();
+    var toolsOn = panelOpen('gmToolsModal');
+    var azkarOn = panelOpen('gmAzkarModal');
+    [].slice.call(list.children).forEach(function (row) {
+      var key = row.getAttribute('data-drawer-tab');
+      var on = false;
+      if (key) on = (key === view) && !toolsOn && !azkarOn;
+      else if (row.id === 'gmDrawerToolsBtn') on = toolsOn;
+      else if (row.id === 'gmDrawerAzkarBtn' || row.id === 'gmAzkarDrawerBtn') on = azkarOn;
+      ACTIVE.forEach(function (c) { row.classList.toggle(c, on); });
+    });
+  }
+
   function order() {
     try { if (typeof window.gmToolsDrawerRows === 'function') window.gmToolsDrawerRows(); } catch (e) {}
     try { if (typeof window.gmToolsOrderDrawer === 'function') window.gmToolsOrderDrawer(); } catch (e) {}
   }
 
-  function settle() { order(); syncBar(); }
+  function settle() { order(); syncRows(); syncBar(); }
 
   function boot() {
     settle();
@@ -5371,6 +5409,24 @@ P4,1.245,,1.860</textarea></label>
       };
       window.__gmNavCloseHooked = true;
     }
+    /* follow the real section when it changes */
+    if (!window.__gmNavSwitchHooked && typeof window.switchTab === 'function') {
+      var sw = window.switchTab;
+      window.switchTab = function () {
+        var r = sw.apply(this, arguments);
+        [30, 150, 400].forEach(function (t) { setTimeout(settle, t); });
+        return r;
+      };
+      window.__gmNavSwitchHooked = true;
+    }
+    /* and when a panel opens or closes over a section */
+    ['gmToolsModal', 'gmAzkarModal'].forEach(function (id) {
+      var m = document.getElementById(id);
+      if (!m || !window.MutationObserver) return;
+      try {
+        new MutationObserver(function () { syncRows(); }).observe(m, { attributes: true, attributeFilter: ['class', 'style'] });
+      } catch (e) {}
+    });
     /* only the drawer's own open/closed class is watched here, never the row list */
     var d = document.getElementById('mobileNavDrawer');
     if (d && window.MutationObserver) {
