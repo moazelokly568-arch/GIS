@@ -4193,7 +4193,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   }
   function pinLeft(el, x) {
     if (!el) return;
-    el.style.setProperty('left', Math.round(x) + 'px', 'important');
+    /* في وضع الكمبيوتر الصفحة أعرض من الشاشة، والـfixed بيتزح مع الـscroll الأفقي
+       (شفته بنفسي: left:8px طلع -134 على الشاشة). بنطرح الـscrollX عشان يفضل مكانه. */
+    var sx = window.scrollX || 0;
+    el.style.setProperty('left', Math.round(x - sx) + 'px', 'important');
     el.style.setProperty('right', 'auto', 'important');
   }
 
