@@ -4,6 +4,7 @@
    مهم: كل مرة ترفع نسخة جديدة من index.html، غيّر رقم SW_VERSION تحت
    (v10 -> v11 -> v12 ...) عشان المتصفح ينزّل النسخة الجديدة.
 
+   نسخة v12: التحديث في الخلفية بيبعت طلب جديد من اللينك، وبيحفظ ./index.html دايمًا.
    نسخة v11:
    - الهيكل بيتقدّم من الكاش فورًا (first paint سريع)، والتحديث من الشبكة بيحصل
      في الخلفية. ?refresh=1 بيفضّل الشبكة الأول.
@@ -13,7 +14,7 @@
      الكاشات القديمة بتفضل.
    - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v11';
+const SW_VERSION = 'v12';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
@@ -107,10 +108,17 @@ self.addEventListener('fetch', function (event) {
   const isShell = looksLikePage(url.pathname) &&
                   (request.mode === 'navigate' || url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname));
 
+  /* طلب جديد من اللينك بدل ما نعيد استخدام طلب التنقل نفسه: طلب الـnavigate
+     مش بيتبعت من fetch() في كل الحالات، وده كان بيخلي التحديث في الخلفية ميحصلش. */
+  function freshRequest(target) {
+    try { return new Request(target.href, { cache: 'no-store', credentials: 'same-origin', redirect: 'follow' }); }
+    catch (e) { return new Request(target.href); }
+  }
+
   async function putInCache(cache, req, res) {
     if (res && (res.ok || res.type === 'opaque')) {
       try { await cache.put(req, res.clone()); } catch (e) {}
-      if (isShell && !url.search) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
+      if (isShell) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
     }
     return res;
   }
@@ -120,7 +128,7 @@ self.addEventListener('fetch', function (event) {
       const cache = await caches.open(CACHE_NAME);
       const cached = (await cache.match(request)) || (await cache.match('./index.html'));
 
-      const fromNetwork = fetch(request, { cache: 'no-store' })
+      const fromNetwork = fetch(freshRequest(url))
         .then(function (fresh) { return putInCache(cache, request, fresh); })
         .catch(function () { return null; });
 
