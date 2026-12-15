@@ -4180,10 +4180,31 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     return false;
   }
 
+  /* في وضع الكمبيوتر الصفحة بتبقى أعرض من الشاشة، والـfixed بيتحسب على الـlayout
+     viewport فالأزرار كانت بتطلع بره الشاشة. بنحسب المكان من الـvisual viewport
+     عشان تفضل في الشاشة في الوضعين. */
+  function vvBox() {
+    var vv = window.visualViewport;
+    return {
+      left: vv ? vv.offsetLeft : 0,
+      top: vv ? vv.offsetTop : 0,
+      height: vv ? vv.height : window.innerHeight
+    };
+  }
+  function pinLeft(el, x) {
+    if (!el) return;
+    el.style.setProperty('left', Math.round(x) + 'px', 'important');
+    el.style.setProperty('right', 'auto', 'important');
+  }
+
   function place() {
     var gate = document.body.classList.contains('gm-gate-open');
+    var vb = vvBox();
     if (gate) {
-      if (viewBtn) viewBtn.style.removeProperty('bottom');
+      pinLeft(viewBtn, vb.left + EDGE);
+      pinLeft(themeBtn, vb.left + EDGE);
+      if (viewBtn) { viewBtn.style.setProperty('top', Math.round(vb.top + 12) + 'px', 'important'); viewBtn.style.removeProperty('bottom'); }
+      themeBtn.style.setProperty('top', Math.round(vb.top + 58) + 'px', 'important');
       themeBtn.style.removeProperty('bottom');
       window.gmDockDebug = { mode: 'gate', bottom: null, view: viewName(), hard: [], soft: [] };
       return;
@@ -4191,8 +4212,15 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     geomCache = null;
     var pick = choose();
     var g = geom();
-    if (viewBtn) viewBtn.style.setProperty('bottom', pick.bottom + 'px', 'important');
-    themeBtn.style.setProperty('bottom', (pick.bottom + g.hPill + g.gap) + 'px', 'important');
+    var gapBottom = Math.max(0, Math.round(window.innerHeight - vb.top - vb.height));
+    pinLeft(viewBtn, vb.left + EDGE);
+    pinLeft(themeBtn, vb.left + EDGE);
+    if (viewBtn) {
+      viewBtn.style.setProperty('top', 'auto', 'important');
+      viewBtn.style.setProperty('bottom', (gapBottom + pick.bottom) + 'px', 'important');
+    }
+    themeBtn.style.setProperty('top', 'auto', 'important');
+    themeBtn.style.setProperty('bottom', (gapBottom + pick.bottom + g.hPill + g.gap) + 'px', 'important');
     var info = {
       mode: pick.mode,
       bottom: pick.bottom,
@@ -4255,6 +4283,12 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   window.addEventListener('hashchange', function () { show(); });
   window.addEventListener('resize', function () { geomCache = null; show(true); });
+  try {
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () { geomCache = null; show(true); });
+      window.visualViewport.addEventListener('scroll', function () { show(true); });
+    }
+  } catch (e) {}
   window.addEventListener('scroll', function () { if (isHidden() && !modalOpen()) show(true); }, { passive: true });
 
   /* a tab switch starts the new view at the top */
@@ -4399,6 +4433,11 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   #gmAzkarCard #gmAzkarNext{background:rgba(251,191,36,.18) !important;border:1px solid #fbbf24 !important;color:#fde68a !important}
   #gmAzkarCard #gmAzkarDismiss{background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.35) !important;color:#f8fafc !important}
   html.light #gmAzkarCard{box-shadow:0 18px 44px rgba(2,6,23,.35),0 1px 0 rgba(255,255,255,.08) inset !important}
+  /* مكان البانر بالأرقام: في النص فوق الشاشة، زي ME Learning */
+  #gmAzkarBanner{position:fixed !important;top:calc(12px + env(safe-area-inset-top, 0px)) !important;
+    left:50% !important;right:auto !important;transform:translateX(-50%) !important;
+    width:min(560px, calc(100vw - 24px)) !important;max-width:none !important;z-index:420 !important}
+  #gmAzkarBanner.hidden{display:none !important}
   #gmAzkarHeaderBtn{white-space:nowrap}
 </style>
 
