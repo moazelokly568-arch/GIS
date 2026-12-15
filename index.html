@@ -4496,7 +4496,43 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
      وصندوق البحث وصف أقسام المنصة — كله موجود في درج ☰.
      وبنكبّر ☰ والدرج بمقياس الشاشة عشان يفضلوا بحجم إصبع في الوضع ده. */
   html.gm-wide #headerDesktopChips{display:none !important}
-  html.gm-wide #mainTabNav{display:none !important}
+  /* صف أقسام المنصة في وضع الكمبيوتر: سطر واحد بيتزحلق بهدوء، بمقاسات الجهاز الحقيقية.
+     17 قسم مش هيدخلوا في سطر واحد على شاشة موبايل، فالسطر بيتزحلق بدل ما يبقى خمسة سطور. */
+  html.gm-wide header{flex-wrap:wrap !important;row-gap:calc(4px * var(--gm-s)) !important}
+  html.gm-wide #mainTabNav{
+    display:flex !important;flex:1 1 100% !important;width:100% !important;
+    flex-wrap:nowrap !important;align-items:stretch !important;
+    overflow-x:auto !important;overflow-y:hidden !important;
+    -webkit-overflow-scrolling:touch !important;
+    scroll-snap-type:x proximity !important;
+    gap:calc(7px * var(--gm-s)) !important;
+    padding:calc(2px * var(--gm-s)) calc(10px * var(--gm-s)) calc(8px * var(--gm-s)) !important;
+    background:transparent !important;scrollbar-width:none !important;
+    /* تلاشي هادي على الطرفين بدل ما القسم يتقطع فجأة */
+    -webkit-mask-image:linear-gradient(to right, transparent 0, #000 calc(16px * var(--gm-s)), #000 calc(100% - 16px * var(--gm-s)), transparent 100%);
+    mask-image:linear-gradient(to right, transparent 0, #000 calc(16px * var(--gm-s)), #000 calc(100% - 16px * var(--gm-s)), transparent 100%);
+  }
+  html.gm-wide #mainTabNav::-webkit-scrollbar{display:none !important}
+  html.gm-wide #mainTabNav .tab-btn{
+    flex:0 0 auto !important;scroll-snap-align:center !important;
+    display:flex !important;align-items:center !important;justify-content:center !important;
+    gap:calc(5px * var(--gm-s)) !important;
+    min-height:calc(38px * var(--gm-s)) !important;
+    padding:calc(7px * var(--gm-s)) calc(12px * var(--gm-s)) !important;
+    border-radius:calc(19px * var(--gm-s)) !important;
+    font-size:calc(11px * var(--gm-s)) !important;font-weight:800 !important;line-height:1 !important;
+    white-space:nowrap !important;
+    background:rgba(15, 23, 42, .6) !important;
+    border:1px solid rgba(51, 65, 85, .9) !important;
+    color:#cbd5e1 !important;box-shadow:none !important;
+  }
+  html.gm-wide #mainTabNav .tab-btn.gm-sec-active{
+    background:rgba(16, 185, 129, .2) !important;
+    border-color:rgba(16, 185, 129, .65) !important;
+    color:#a7f3d0 !important;
+  }
+  html.light.gm-wide #mainTabNav .tab-btn{background:#f1f5f9 !important;border-color:#e2e8f0 !important;color:#334155 !important}
+  html.light.gm-wide #mainTabNav .tab-btn.gm-sec-active{background:#ecfdf5 !important;border-color:#059669 !important;color:#065f46 !important}
   html.gm-wide #headerTools > .relative{display:none !important}
   /* الهيدر سطر واحد: اللوجو + ☰. الباقي (تحميل التطبيق، حسابي/خروج) في الدرج */
   html.gm-wide #headerGuestActions{display:none !important}
@@ -5567,7 +5603,7 @@ P4,1.245,,1.860</textarea></label>
     /* وضع الكمبيوتر: صف الشرائح وصف الأقسام بيتشالوا من الشاشة كل مرة الصفحة بتبني
        حاجة جديدة، مش مرة واحدة عند التحميل بس. */
     if (wide) {
-      ['headerDesktopChips', 'mainTabNav'].forEach(function (id) {
+      ['headerDesktopChips'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el && el.style.display !== 'none') el.style.setProperty('display', 'none', 'important');
       });
@@ -5592,6 +5628,23 @@ P4,1.245,,1.860</textarea></label>
     var toolsOn = panelOpen('gmToolsModal');
     var azkarOn = panelOpen('gmAzkarModal');
     var active = null;
+    /* صف الأقسام في وضع الكمبيوتر: علامة واضحة على القسم اللي انت واقف فيه */
+    var secNav = document.getElementById('mainTabNav');
+    if (secNav) {
+      var actChip = null;
+      [].slice.call(secNav.querySelectorAll('.tab-btn')).forEach(function (b) {
+        var on = (b.getAttribute('data-tab') === view) && !toolsOn && !azkarOn;
+        b.classList.toggle('gm-sec-active', on);
+        if (on) actChip = b;
+      });
+      /* بنوّدي السطر على القسم اللي انت واقف فيه بهدوء، من غير ما الصفحة تتزحزح */
+      if (actChip && secNav.scrollWidth > secNav.clientWidth + 4) {
+        try {
+          var target = actChip.offsetLeft - Math.round((secNav.clientWidth - actChip.offsetWidth) / 2);
+          secNav.scrollLeft = Math.max(0, Math.min(target, secNav.scrollWidth - secNav.clientWidth));
+        } catch (e) {}
+      }
+    }
     [].slice.call(list.children).forEach(function (row) {
       var key = row.getAttribute('data-drawer-tab');
       var on = false;
