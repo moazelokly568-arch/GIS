@@ -2105,7 +2105,7 @@ service cloud.firestore {
           if (!r.stu.ok) { if (!firstErr) firstErr = { code: r.stu.code, err: r.stu.err, step: STU_COLL + '/' + r.c }; return; }
           if (!r.sub.ok) { if (!firstErr) firstErr = { code: r.sub.code, err: r.sub.err, step: SUB_COLL + '/' + r.c }; return; }
           if (r.stu.exists) targets.push({ coll: STU_COLL, id: r.c });
-          if (r.sub.exists) subsToClose.push({ coll: SUB_COLL, id: r.c });
+          if (r.sub.exists) targets.push({ coll: SUB_COLL, id: r.c });
         });
         if (firstErr) return stuNote(stuFail(firstErr.code, 'القراءة الأولية فشلت (' + firstErr.step + '): ' + firstErr.err, label), label);
         if (!targets.length) {
@@ -2113,7 +2113,7 @@ service cloud.firestore {
           return stuNote({ ok: true, verdict: 'local', deleted: 0, localOnly: true, verified: true, email: label,
                            diag: 'مفيش مستند على السيرفر بالاسم ده (القراءة رجعت 404 للاتنين)' }, label);
         }
-        return Promise.all(subsToClose.map(function (t) { return stuCloseSub(tok, t.id); })).then(function (tombs) { try { window.__gmTomb = tombs; } catch (x) {} return Promise.all(targets.map(function (t) { return stuDeleteOne(tok, t.coll, t.id); })); }).then(function (dels) {
+        return Promise.all(targets.map(function (t) { return stuDeleteOne(tok, t.coll, t.id); })).then(function (dels) { try { window.__gmTomb = dels; } catch (x) {} return dels; }).then(function (dels) {
           var byDel = {};
           dels.forEach(function (d) { byDel[d.coll + '/' + d.id] = d; });
           function attempt(left) {
@@ -2166,7 +2166,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'del-2026-12-11-a';
+  window.GM_BUILD = 'susp-confirm-2026-12-16';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -2794,7 +2794,7 @@ service cloud.firestore {
         'هتحذف الحساب ده من قاعدة البيانات:' +
         '<div dir="ltr" style="direction:ltr;text-align:left;margin:.55rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#020617;border:1px solid #1e293b;color:#fff;font-weight:800;word-break:break-all;unicode-bidi:isolate">' + esc(shown) + '</div>' +
         '• سجل الطالب نفسه' +
-        '<br>• الاشتراك المرتبط بيه' +
+        '<br>• مستند الاشتراك المرتبط بيه (بيتشال من قاعدة البيانات)' +
         '<br>• بياناته المحفوظة على الجهاز' +
         (st.label
           ? '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-weight:800">⚠️ الطالب ده ' + esc(st.label) + ' حالياً. حذف السجل بيشيل الإيقاف معاه، ولو دخل تاني هيبدأ من جديد بفترة مجانية جديدة. لو عايز تمنعه فعلاً: «إلغاء» هنا واستخدم «إيقاف» بدل الحذف.</div>'
@@ -3056,7 +3056,17 @@ service cloud.firestore {
       (async function () {
         var rec = await dbGetStudent(em);
         var nowSusp = rec ? !!rec.isSuspended : false;
-        await applyAction(em, nowSusp ? 'active' : 'suspended', nowSusp ? 0 : null);
+        var who = (rec && rec.name) ? rec.name : em;
+        var doIt = function () { applyAction(em, nowSusp ? 'active' : 'suspended', nowSusp ? 0 : null); };
+        if (typeof requestAdminConfirmation === 'function') {
+          requestAdminConfirmation(
+            nowSusp ? 'تأكيد إعادة تفعيل حساب الطالب' : 'تأكيد إيقاف حساب الطالب',
+            'هل أنت متأكد من ' + (nowSusp ? 'إعادة تفعيل' : 'إيقاف') + ' حساب «' + who + '» (' + em + ')؟' +
+              (nowSusp ? '' : ' الحساب هيتقفل على الطالب فوراً، وتقدر ترجّعه في أي وقت بزر «✓ تفعيل».'),
+            doIt
+          );
+          setTimeout(function () { try { var cb = document.getElementById('adminConfirmCancelBtn'); if (cb) cb.focus(); } catch (x) {} }, 0);
+        } else { doIt(); }
       })();
       return;
     }
