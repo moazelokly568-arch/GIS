@@ -395,7 +395,7 @@ html.light #gmPlayer [style*="color:#a7f3d0"]{color:#065f46 !important}
 html.light #gmPlayer [style*="color: rgb(167, 243, 208)"]{color:#065f46 !important}
 </style>
 <style id="gmDockCss">
-  html.gm-iv-dock #gmThemeBtn, html.gm-iv-dock #gmViewBtn { position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; box-shadow: none !important; opacity: 1 !important; transform: none !important; }
+  html.gm-iv-dock #gmThemeBtn, html.gm-iv-dock #gmViewBtn { position: static !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; z-index: auto !important; box-shadow: none !important; opacity: 1 !important; transform: none !important; }
   html.light.gm-iv-dock #gmThemeBtn { background: #f1f5f9 !important; color: #065f46 !important; }
   #ivDockSlot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #ivDockSlot .iv-dock-label { font-size: 11px; font-weight: 800; color: #94a3b8; }
@@ -2172,7 +2172,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'iv-dock-2026-12-19';
+  window.GM_BUILD = 'iv-dock2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
