@@ -2172,7 +2172,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'iv-bank2-2026-12-19';
+  window.GM_BUILD = 'tools-fit-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6076,6 +6076,71 @@ window.INTERVIEW_BANK = [
   else wireDock();
   window.gmRenderInterviewBank = render;
   window.gmIvSyncDock = syncDock;
+})();
+
+</script>
+<script id="gmToolsFitJs">
+/* ME Surveying: the engineering-tools sheet must never open inside the scaled desktop layout. */
+(function () {
+  'use strict';
+  var WIDTHS = { large: 860, medium: 1000, small: 1280 };
+  var M_MOBILE = 'width=device-width,initial-scale=1';
+  var wasDesktop = false;
+  function metaEl() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'viewport'); document.head.insertBefore(m, document.head.firstChild); }
+    return m;
+  }
+  function deviceW() {
+    var d = 412;
+    try { if (window.screen && screen.width) d = Math.min(screen.width, screen.height) || d; } catch (e) {}
+    return d;
+  }
+  function fitScale() {
+    var lw = document.documentElement.clientWidth || window.innerWidth || deviceW();
+    var k = Math.min(4, Math.max(1, lw / deviceW()));
+    document.documentElement.style.setProperty('--gm-s', k.toFixed(4));
+  }
+  function toPhone() {
+    var m = metaEl();
+    if (m.getAttribute('content') !== M_MOBILE) m.setAttribute('content', M_MOBILE);
+    document.documentElement.classList.remove('gm-wide');
+    fitScale();
+    setTimeout(fitScale, 120);
+    setTimeout(fitScale, 400);
+  }
+  function toDesktop() {
+    var w = WIDTHS[(function () { try { return localStorage.getItem('gm_view_width'); } catch (e) { return null; } })() || 'large'] || 860;
+    var k = Math.min(1, Math.max(0.25, deviceW() / w));
+    var m = metaEl();
+    m.setAttribute('content', 'width=' + w + ',initial-scale=' + k.toFixed(4));
+    document.documentElement.classList.add('gm-wide');
+    fitScale();
+    setTimeout(fitScale, 120);
+    setTimeout(fitScale, 400);
+  }
+  function sync() {
+    var m = document.getElementById('gmToolsModal');
+    if (!m) return;
+    var open = !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none';
+    var wide = document.documentElement.classList.contains('gm-wide');
+    if (open && wide && !wasDesktop) { wasDesktop = true; toPhone(); }
+    else if (!open && wasDesktop) { wasDesktop = false; toDesktop(); }
+  }
+  function init() {
+    var m = document.getElementById('gmToolsModal');
+    if (!m) return;
+    try { new MutationObserver(sync).observe(m, { attributes: true, attributeFilter: ['class', 'style'] }); } catch (e) {}
+    var bd = document.getElementById('gmToolsBackdrop');
+    if (bd && !bd.getAttribute('data-gmBdWired')) {
+      bd.setAttribute('data-gmBdWired', '1');
+      bd.addEventListener('click', function () { var c = document.getElementById('gmToolsClose'); if (c) c.click(); });
+    }
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.gmToolsFitSync = sync;
 })();
 
 </script>
