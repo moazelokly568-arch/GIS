@@ -2201,7 +2201,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examresume4-2026-12-19';
+  window.GM_BUILD = 'examresume5-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6312,7 +6312,9 @@ window.INTERVIEW_BANK = [
     var left = mmss(o.remainingSeconds);
     var qn = Math.min((o.currentIndex || 0) + 1, (o.questions || []).length);
     txtEl.textContent = 'فيه محاولة لم تكتمل في «' + (o.title || 'اختبار') + '» — باقي ' + left + ' — كنت عند السؤال ' + qn + '.';
-    if (examListVisible() && !runnerOpen()) banner.classList.add('gm-on'); else banner.classList.remove('gm-on');
+    var gateUp = false;
+    try { gateUp = document.body.classList.contains('gm-gate-open'); } catch (e) {}
+    if (examListVisible() && !runnerOpen() && !gateUp) banner.classList.add('gm-on'); else banner.classList.remove('gm-on');
   }
   window.gmExamResumeBannerSync = syncBanner;
 
