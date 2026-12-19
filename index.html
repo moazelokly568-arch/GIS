@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examdom2-2026-12-19';
+  window.GM_BUILD = 'examdock-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6270,7 +6270,8 @@ window.INTERVIEW_BANK = [
     '#gmExamResumeBanner .gm-rb-text{flex:1 1 160px !important;font-weight:700 !important;line-height:1.5 !important}' +
     '#gmExamResumeBanner button{border:0 !important;border-radius:12px !important;padding:8px 12px !important;font-weight:800 !important;font-size:12px !important}' +
     '#gmExamResumeGo{background:#34d399 !important;color:#04120c !important}' +
-    '#gmExamResumeDrop{background:#1e293b !important;color:#cbd5e1 !important}';
+    '#gmExamResumeDrop{background:#1e293b !important;color:#cbd5e1 !important}' +
+    'body.gm-exam-on #gmViewBtn,body.gm-exam-on #gmThemeBtn{display:none !important}';
   var chip = null, banner = null, txtEl = null;
 
   function ensureStyle() {
@@ -6287,6 +6288,7 @@ window.INTERVIEW_BANK = [
       if (!b) return;
       if (on) b.classList.add('gm-dock-hidden'); else b.classList.remove('gm-dock-hidden');
     });
+    try { document.body.classList.toggle('gm-exam-on', !!on); } catch (e) {}
   }
   function mmss(sec) {
     sec = Math.max(0, sec | 0);
