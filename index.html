@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockback3-2026-12-19';
+  window.GM_BUILD = 'dockback4-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6976,6 +6976,9 @@ window.INTERVIEW_BANK = [
     '#gmThemeBtn .gm-theme-icon{font-size:24px !important;line-height:1 !important}' +
     '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}' +
     'body{padding-bottom:236px !important}' +
+    /* حارة فاضية على الشمال عشان الكلام ميجيش تحت الزرارين */
+    '@media (max-width:520px){ main{ padding-left:132px !important } }' +
+    '@media (min-width:521px){ main{ padding-left:20px !important } }' +
     'body.gm-gate-open #gmViewBtn#gmViewBtn{top:auto !important;bottom:128px !important;left:14px !important;height:52px !important;min-height:52px !important;font-size:15px !important}' +
     'body.gm-gate-open #gmThemeBtn#gmThemeBtn{top:auto !important;bottom:192px !important;left:14px !important;width:52px !important;height:52px !important}' +
     'html.gm-wide{overflow-x:hidden !important}' +
