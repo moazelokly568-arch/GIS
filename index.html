@@ -2220,7 +2220,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certsafe-2026-12-19';
+  window.GM_BUILD = 'certfmt-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6574,6 +6574,7 @@ window.INTERVIEW_BANK = [
             orig.apply(null, [code, box]);
             try {
               if (box && box.innerHTML) box.innerHTML = box.innerHTML
+                .replace(/GMP-YYYY-NNNN(?!-XXXXXX)/g, 'GMP-YYYY-NNNN-XXXXXX')
                 .replace(/ملحوظة: سجل الشهادات لسه محفوظ في ذاكرة المتصفح[^<]*/,
                   'ملحوظة: الرقم ده مش موجود على سيرفر المنصة، وبنرجع لسجل الجهاز كنسخة احتياطية للشهادات القديمة.');
             } catch (e3) {}
@@ -6676,7 +6677,28 @@ window.INTERVIEW_BANK = [
       (host ? host.parentElement : gate).appendChild(b);
     } catch (e) {}
   }
-  function loop() { try { wrapVerify(); syncAll(); fixCopy(); codeWrap(); gateVerify(); } catch (e) {} }
+  function formatCopy() {
+    try {
+      var FULLFMT = 'GMP-YYYY-NNNN-XXXXXX';
+      var els = document.querySelectorAll('p,div,span,label,li,small,b,strong,td,th,h1,h2,h3,h4,h5,h6');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.children && el.children.length) continue;
+        var t = el.textContent || '';
+        if (t.indexOf('GMP-YYYY-NNNN') >= 0 && t.indexOf(FULLFMT) < 0) {
+          el.textContent = t.replace(/GMP-YYYY-NNNN(?!-XXXXXX)/g, FULLFMT);
+        }
+      }
+      var ins = document.querySelectorAll('input[placeholder]');
+      for (var j = 0; j < ins.length; j++) {
+        var ph = ins[j].getAttribute('placeholder') || '';
+        if (/GMP-(YYYY-NNNN|2026-XXXX)/.test(ph) && ph.indexOf(FULLFMT) < 0) {
+          ins[j].setAttribute('placeholder', ph.replace(/GMP-(YYYY-NNNN|2026-XXXX)/g, FULLFMT));
+        }
+      }
+    } catch (e) {}
+  }
+  function loop() { try { wrapVerify(); syncAll(); fixCopy(); codeWrap(); gateVerify(); formatCopy(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loop); else loop();
   setInterval(loop, 1500);
 })();
