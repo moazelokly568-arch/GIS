@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincards2-2026-12-19';
+  window.GM_BUILD = 'admincert-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7238,6 +7238,137 @@ window.INTERVIEW_BANK = [
   function tick() { try { addTab(); bindProfileBtn(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
   setInterval(tick, 2000);
+})();
+</script>
+
+<script>
+/* gm-admin-cert: إصدار شهادة لطالب من صفّه في جدول الإدارة، بكود التحقق نفسه اللي صفحة التحقق بتقراه */
+(function () {
+  'use strict';
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  function token() { try { if (typeof window.gmSubToken === 'function') return window.gmSubToken(); if (typeof subToken === 'function') return subToken(); } catch (e) {} return Promise.resolve(null); }
+  function isAdmin() { try { return !!(window.gmAdmin && window.gmAdmin.isAdmin()); } catch (e) { return false; } }
+  function adminEmail() { try { return window.gmAdmin ? window.gmAdmin.myEmail() : ''; } catch (e) { return ''; } }
+  function req(path, opt) {
+    return token().then(function (t) {
+      if (!t) return null;
+      opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.body ? { 'Content-Type': 'application/json' } : {}); opt.cache = 'no-store';
+      return fetch(BASE + path, opt).then(function (r) { return r.ok ? (r.status === 204 ? {} : r.json().catch(function () { return {}; })) : null; });
+    }).catch(function () { return null; });
+  }
+  function sval(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function genCode() {
+    var y = new Date().getFullYear();
+    var a = new Uint32Array(2); (window.crypto || window.msCrypto).getRandomValues(a);
+    var num = String(1000 + (a[0] % 9000));
+    var AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', suf = '';
+    var b = new Uint8Array(6); (window.crypto || window.msCrypto).getRandomValues(b);
+    for (var i = 0; i < 6; i++) suf += AB[b[i] % AB.length];
+    return 'GMP-' + y + '-' + num + '-' + suf;
+  }
+  function titles() {
+    var out = [];
+    try { (eval('COURSES_DATA') || []).forEach(function (c) { if (c && c.title) out.push(c.title); }); } catch (e) {}
+    try { (eval('EXAMS_DATA') || []).forEach(function (x) { if (x && x.title) out.push('اختبار: ' + x.title); }); } catch (e) {}
+    return out;
+  }
+  function modal() {
+    var m = document.getElementById('gmCertModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'gmCertModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:900;background:rgba(2,6,23,.92);display:none;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    m.innerHTML = '<div style="background:#0f172a;border:1px solid #334155;border-radius:20px;max-width:420px;width:100%;padding:16px;color:#e2e8f0;font-size:13px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b id="gmCertTitle" style="font-size:14px">إصدار شهادة</b>' +
+      '<button type="button" id="gmCertClose" style="background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:10px;padding:4px 10px;font-weight:800">✕</button></div>' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">اسم الطالب على الشهادة</label>' +
+      '<input id="gmCertName" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:8px">' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">الكورس أو الاختبار</label>' +
+      '<select id="gmCertCourse" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:8px"></select>' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">النتيجة %</label>' +
+      '<input id="gmCertScore" type="number" min="50" max="100" value="95" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:8px">' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">تاريخ الإصدار</label>' +
+      '<input id="gmCertDate" type="date" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:10px">' +
+      '<button type="button" id="gmCertIssue" style="width:100%;background:#f59e0b;color:#1c1917;border:0;border-radius:12px;padding:11px;font-weight:800">➕ إصدار الشهادة وتوليد كود التحقق</button>' +
+      '<div id="gmCertOut" style="margin-top:10px;font-size:12px;font-weight:800;line-height:1.9"></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#gmCertClose').onclick = function () { m.style.display = 'none'; };
+    return m;
+  }
+  var CUR = { email: '' };
+  function open(email, name) {
+    if (!isAdmin()) return;
+    CUR.email = email;
+    var m = modal();
+    m.style.display = 'flex';
+    m.querySelector('#gmCertTitle').textContent = 'إصدار شهادة: ' + email;
+    m.querySelector('#gmCertName').value = name || email;
+    var sel = m.querySelector('#gmCertCourse');
+    var list = titles();
+    sel.innerHTML = list.length ? list.map(function (t) { return '<option>' + t.replace(/</g, '&lt;') + '</option>'; }).join('') : '<option>مسار أخصائي GIS</option>';
+    m.querySelector('#gmCertDate').value = new Date().toISOString().slice(0, 10);
+    m.querySelector('#gmCertOut').textContent = '';
+    m.querySelector('#gmCertIssue').onclick = function () {
+      var out = m.querySelector('#gmCertOut');
+      out.textContent = 'بيتم الإصدار…';
+      var code = genCode();
+      var cert = {
+        id: code, studentName: m.querySelector('#gmCertName').value.trim() || email,
+        title: sel.value, score: Number(m.querySelector('#gmCertScore').value) || 95,
+        issuedAt: m.querySelector('#gmCertDate').value, issuedBy: 'ME Surveying', certType: 'track',
+        certTypeLabel: 'شهادة معتمدة', studentEmail: email, issuedByAdmin: adminEmail()
+      };
+      var fields = {
+        code: sval(code), payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
+        title: sval(cert.title), issuedAt: sval(cert.issuedAt), status: sval('verified'),
+        studentEmail: sval(email), syncedAt: sval(new Date().toISOString())
+      };
+      var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+      req('certificates/' + encodeURIComponent(code) + '?' + mask, { method: 'PATCH', body: JSON.stringify({ fields: fields }) }).then(function (ok) {
+        if (!ok) { out.innerHTML = '<span style="color:#fda4af">⚠️ فشل حفظ الشهادة على السيرفر — جرّب تاني.</span>'; return; }
+        try {
+          var arr = (eval('ISSUED_CERTIFICATES_DATA') || []);
+          if (Array.isArray(arr) && !arr.some(function (c) { return c.id === code; })) {
+            arr.unshift(cert);
+            try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(arr)); } catch (e) {}
+            if (typeof renderAdminCertificatesSection === 'function') renderAdminCertificatesSection();
+          }
+        } catch (e) {}
+        req('subscription_audit', { method: 'POST', body: JSON.stringify({ fields: {
+          email: sval(email), action: sval('issue_certificate'), plan: sval(''), endsAt: sval(''),
+          actor: sval(adminEmail()), at: sval(new Date().toISOString()), code: sval(code)
+        } }) });
+        out.innerHTML = '<div style="background:rgba(6,78,59,.5);border:1px solid #34d399;border-radius:12px;padding:10px;color:#d1fae5">' +
+          '✅ تم إصدار الشهادة وحفظها في سجل الشهادات<br>كود التحقق: <b class="ltr-num">' + code + '</b><br>' +
+          '<span style="font-size:11px">سلّمه للطالب، وهو يتأكد منه من «تحقق من شهادة» في أي جهاز.</span></div>';
+      });
+    };
+  }
+  window.gmIssueCert = open;
+
+  function decorate() {
+    if (!isAdmin()) return;
+    var body = document.getElementById('adminStudentsTableBody');
+    if (!body) return;
+    [].slice.call(body.querySelectorAll('tr')).forEach(function (tr) {
+      if (tr.querySelector('[data-gm-cert-btn]')) return;
+      var cells = tr.querySelectorAll('td');
+      if (cells.length < 2) return;
+      var email = (cells[1].textContent || '').trim().toLowerCase();
+      var name = (cells[0].textContent || '').trim();
+      if (!email || email.indexOf('@') < 0) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-gm-cert-btn', email);
+      b.textContent = '🎓 إصدار شهادة';
+      b.style.cssText = 'background:#f59e0b;border:0;color:#1c1917;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:800;white-space:nowrap;margin-inline-start:6px';
+      b.onclick = function () { open(email, name); };
+      var host = tr.querySelector('[data-gm-sub-btn]');
+      (host ? host.parentElement : tr).appendChild(b);
+    });
+  }
+  setInterval(function () { try { decorate(); } catch (e) {} }, 3000);
 })();
 </script>
 
