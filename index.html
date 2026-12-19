@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certclean4-2026-12-19';
+  window.GM_BUILD = 'certclean5-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7128,30 +7128,34 @@ window.INTERVIEW_BANK = [
   }
 
   /* طابور الطلبات */
+  function gmReqHost() {
+    var kpi = document.getElementById('gmKpiRow');
+    if (kpi && kpi.parentElement && kpi.getBoundingClientRect().height > 0) return { host: kpi.parentElement, before: kpi.nextSibling };
+    var ids = ['adminOverviewSubView', 'adminStudentsSubView'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && el.getBoundingClientRect().height > 0) return { host: el, before: el.firstChild };
+    }
+    return null;
+  }
   function ensureReqBox() {
     var live = document.getElementById('gmReqBox');
     if (live) {
-      /* لو الصندوق اتحط في حتة مخفية، بننقله للعرض الظاهر عشان المدير يشوفه */
+      /* لو الصندوق اتحط في حتة مخفية، بننقله لأول مكان ظاهر في اللوحة */
       try {
         if (live.getBoundingClientRect().height > 0) return live;
-        var sv = document.getElementById('adminStudentsSubView');
-        if (sv && sv.getBoundingClientRect().height > 0 && !sv.contains(live)) sv.insertBefore(live, sv.firstChild);
+        var spot = gmReqHost();
+        if (spot && spot.host && !spot.host.contains(live)) spot.host.insertBefore(live, spot.before);
       } catch (e) {}
       return live;
     }
-    var anchor = document.getElementById('gmKpiRow') || document.getElementById('adminKpiStudentsCount');
-    var host = null, before = null;
-    if (anchor && anchor.parentElement && anchor.getBoundingClientRect().height > 0) { host = anchor.parentElement; before = anchor.nextSibling; }
-    else {
-      var sv2 = document.getElementById('adminStudentsSubView');
-      if (sv2) { host = sv2; before = sv2.firstChild; }
-    }
-    if (!host) return null;
+    var spot0 = gmReqHost();
+    if (!spot0) return null;
     var box = document.createElement('div');
     box.id = 'gmReqBox';
     box.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-4 mt-2.5 text-xs';
     box.innerHTML = '<div class="font-extrabold text-white mb-2">📥 الطلبات الواردة: تسجيل، ترقية باقة، وشهادات (من سيرفر المنصة)</div><div id="gmReqList" class="space-y-2 text-slate-300">—</div>';
-    host.insertBefore(box, before);
+    spot0.host.insertBefore(box, spot0.before);
     return box;
   }
   function renderRequests() {
