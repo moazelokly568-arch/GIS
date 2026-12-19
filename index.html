@@ -2220,7 +2220,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certfix-2026-12-19';
+  window.GM_BUILD = 'certdbg-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6529,6 +6529,7 @@ window.INTERVIEW_BANK = [
   }
   function fetchCert(code) {
     return fetch(certUrl(code), { cache: 'no-store' }).then(function (r) {
+      try { window.__gmCertDbg = window.__gmCertDbg || {}; window.__gmCertDbg['http_' + code] = r.status; } catch (e0) {}
       if (!r.ok) return null;
       return r.json().then(function (j) {
         var p = j && j.fields && j.fields.payload && j.fields.payload.stringValue;
@@ -6554,10 +6555,13 @@ window.INTERVIEW_BANK = [
         box.classList.remove('hidden');
         box.innerHTML = '<div class="text-xs text-slate-300 font-bold">بيدوّر على رقم التحقق في سجل المنصة…</div>';
         var short = String(n).split('-').slice(0, 3).join('-');
+        window.__gmCertDbg = { code: n, short: short, step: 'start' };
         fetchCert(n).then(function (cert) {
-          if (!cert && short && short !== n) return fetchCert(short);
+          window.__gmCertDbg.first = cert ? 'hit' : 'miss';
+          if (!cert && short && short !== n) { window.__gmCertDbg.step = 'retry-short'; return fetchCert(short); }
           return cert;
         }).then(function (cert) {
+          window.__gmCertDbg.got = cert ? 'cert' : 'null';
           if (!cert) { orig.apply(null, [code, box]); return; }
           try {
             if (!certs().some(function (c) { return String(c.id).toUpperCase() === n; })) {
