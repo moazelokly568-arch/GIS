@@ -2215,7 +2215,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certcode2-2026-12-19';
+  window.GM_BUILD = 'certcode3-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6548,6 +6548,14 @@ window.INTERVIEW_BANK = [
             }
           } catch (e) {}
           orig.apply(null, [code, box]);
+          /* الرقم جه من السيرفر: نقول الحقيقة بدل «مسجلة على هذا الجهاز» */
+          try {
+            if (box && box.innerHTML) {
+              box.innerHTML = box.innerHTML
+                .replace('شهادة مسجلة على هذا الجهاز', 'شهادة مسجلة على سيرفر المنصة')
+                .replace('مسجلة على هذا الجهاز', 'مسجلة على سيرفر المنصة');
+            }
+          } catch (e2) {}
         });
       } catch (e) {}
       return res;
