@@ -2177,7 +2177,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'tools-fit3-2026-12-19';
+  window.GM_BUILD = 'phone-fallback-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3550,6 +3550,18 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   }
 
   function saveWidth(v) { try { localStorage.setItem(WIDTH_KEY, v); } catch (e) {} }
+  var FORCE_KEY = 'gm_view_phone_desktop';
+  function isPhoneDevice() {
+    var w = 0;
+    try { w = Math.min(screen.width || 0, screen.height || 0); } catch (e) {}
+    if (!w) { try { w = Math.min(window.innerWidth || 0, window.innerHeight || 0); } catch (e) {} }
+    if (w && w <= 430) return true;
+    var ua = navigator.userAgent || '';
+    return /;\s*wv[);]/i.test(ua) || /\bwv\b/i.test(ua);
+  }
+  function forcedDesktop() { try { return localStorage.getItem(FORCE_KEY) === '1'; } catch (e) { return false; } }
+  function setForcedDesktop(on) { try { if (on) localStorage.setItem(FORCE_KEY, '1'); else localStorage.removeItem(FORCE_KEY); } catch (e) {} }
+  function effective(v) { return (v === 'desktop' && isPhoneDevice() && !forcedDesktop()) ? 'mobile' : v; }
 
   function widthPx() { return WIDTHS[storedWidth()]; }
 
@@ -3568,7 +3580,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   function current() {
     var s = stored();
-    if (s) return s;
+    if (s) return effective(s);
     var m = meta();
     var c = m ? (m.getAttribute('content') || '') : '';
     return (c && c !== M_MOBILE) ? 'desktop' : 'mobile';
@@ -3657,6 +3669,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       }
       save(picked);
       saveWidth(pendingWidth);
+      setForcedDesktop(picked === 'desktop' && isPhoneDevice());
       apply(picked);
       close();
     });
@@ -3776,7 +3789,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   // on load: honour a saved choice; if there is none, leave the page exactly as it shipped
   var saved = stored();
-  if (saved) apply(saved);
+  if (saved) apply(effective(saved));
   else paint(current());
   fit();
 })();
