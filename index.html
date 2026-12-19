@@ -2201,7 +2201,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'recover1-2026-12-19';
+  window.GM_BUILD = 'fitwide-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3585,9 +3585,9 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     return dev;
   }
   function desktopMeta() {
-    var w = widthPx();
-    var k = Math.min(1, Math.max(0.25, deviceWidth() / w));
-    return 'width=' + w + ',initial-scale=' + k.toFixed(4);
+    /* width=w بس من غير initial-scale: المتصفح بيصغّر الـ860 كلها على عرض الشاشة،
+       فمفيش قص ولا شريحة. أي scale محسوب من screen.width بيكسر ده في الـWebView. */
+    return 'width=' + widthPx();
   }
 
   function current() {
@@ -3603,7 +3603,12 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   // real width instead, which keeps the pill and the dialog the same size on screen in both modes.
   function fit() {
     var dev = 412;
-    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
+    try {
+      var vv = window.visualViewport;
+      if (vv && vv.width) dev = vv.width;                       /* CSS px اللي شايفها المستخدم */
+      else if (window.innerWidth) dev = window.innerWidth;
+      else if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev;
+    } catch (e) {}
     var lw = document.documentElement.clientWidth || window.innerWidth || dev;
     var k = Math.min(4, Math.max(1, lw / dev));
     document.documentElement.style.setProperty('--gm-s', k.toFixed(4));
@@ -4321,7 +4326,12 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   function scaleK() {
     if (!document.documentElement.classList.contains('gm-wide')) return 1;
     var dev = 412;
-    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
+    try {
+      var vv2 = window.visualViewport;
+      if (vv2 && vv2.width) dev = vv2.width;
+      else if (window.innerWidth) dev = window.innerWidth;
+      else if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev;
+    } catch (e) {}
     var lw = document.documentElement.clientWidth || window.innerWidth || dev;
     return Math.min(4, Math.max(1, lw / dev));
   }
@@ -6158,9 +6168,8 @@ window.INTERVIEW_BANK = [
   }
   function toDesktop() {
     var w = WIDTHS[(function () { try { return localStorage.getItem('gm_view_width'); } catch (e) { return null; } })() || 'large'] || 860;
-    var k = Math.min(1, Math.max(0.25, deviceW() / w));
     var m = metaEl();
-    m.setAttribute('content', 'width=' + w + ',initial-scale=' + k.toFixed(4));
+    m.setAttribute('content', 'width=' + w);
     document.documentElement.classList.add('gm-wide');
     fitScale();
     setTimeout(fitScale, 120);
