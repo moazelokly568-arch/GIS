@@ -2201,7 +2201,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'fitwide-2026-12-19';
+  window.GM_BUILD = 'certcloud-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6456,6 +6456,105 @@ window.INTERVIEW_BANK = [
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   setInterval(function () { try { wire(); } catch (e) {} }, 900);
+})();
+</script>
+<script>
+/* gm-cert-cloud: سجل الشهادات على Firestore — الإصدار يرفع، والتحقق يقرأ من السيرفر */
+(function () {
+  var UP_KEY = 'gm_cert_uploaded_v1';
+  function uploaded() { try { return JSON.parse(localStorage.getItem(UP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function markUploaded(id) { try { var u = uploaded(); u[String(id).toUpperCase()] = 1; localStorage.setItem(UP_KEY, JSON.stringify(u)); } catch (e) {} }
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  function certUrl(code) {
+    return 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/certificates/' +
+      encodeURIComponent(String(code || '').trim().toUpperCase());
+  }
+  function token() { try { return (typeof subToken === 'function') ? subToken() : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
+  function isAdminNow() { try { return (typeof isCurrentUserAdmin === 'function') && !!isCurrentUserAdmin(); } catch (e) { return false; } }
+  function certs() { try { return (typeof ISSUED_CERTIFICATES_DATA !== 'undefined') ? ISSUED_CERTIFICATES_DATA : []; } catch (e) { return []; } }
+
+  function upload(cert) {
+    if (!cert || !cert.id || !isAdminNow()) return Promise.resolve(false);
+    return token().then(function (t) {
+      if (!t) return false;
+      var body = { fields: {
+        code: { stringValue: String(cert.id).toUpperCase() },
+        payload: { stringValue: JSON.stringify(cert) },
+        studentName: { stringValue: String(cert.studentName || '') },
+        title: { stringValue: String(cert.title || '') },
+        issuedAt: { stringValue: String(cert.issuedAt || '') },
+        status: { stringValue: String(cert.status || 'verified') },
+        syncedAt: { stringValue: new Date().toISOString() }
+      } };
+      var mask = 'updateMask.fieldPaths=code&updateMask.fieldPaths=payload&updateMask.fieldPaths=studentName&updateMask.fieldPaths=title&updateMask.fieldPaths=issuedAt&updateMask.fieldPaths=status&updateMask.fieldPaths=syncedAt';
+      return fetch(certUrl(cert.id) + '?' + mask, {
+        method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      }).then(function (r) { if (r.ok) { markUploaded(cert.id); return true; } return false; });
+    }).catch(function () { return false; });
+  }
+  function fetchCert(code) {
+    return fetch(certUrl(code), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json().then(function (j) {
+        var p = j && j.fields && j.fields.payload && j.fields.payload.stringValue;
+        if (!p) return null;
+        try { return JSON.parse(p); } catch (e) { return null; }
+      });
+    }).catch(function () { return null; });
+  }
+  function syncAll() {
+    if (!isAdminNow()) return;
+    var up = uploaded();
+    certs().forEach(function (c) { if (c && c.id && !up[String(c.id).toUpperCase()]) upload(c); });
+  }
+  function wrapVerify() {
+    if (typeof window.verifyCertificateByCode !== 'function' || window.verifyCertificateByCode.__gmCloud) return;
+    var orig = window.verifyCertificateByCode;
+    var wrapped = function (code, box) {
+      var res = orig.apply(this, arguments);
+      try {
+        var n = String(code || '').trim().toUpperCase();
+        var local = certs().some(function (c) { return String(c.id).toUpperCase() === n; });
+        if (local || !box) return res;
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="text-xs text-slate-300 font-bold">بيدوّر على رقم التحقق في سجل المنصة…</div>';
+        fetchCert(n).then(function (cert) {
+          if (!cert) { orig.apply(null, [code, box]); return; }
+          try {
+            if (!certs().some(function (c) { return String(c.id).toUpperCase() === n; })) {
+              ISSUED_CERTIFICATES_DATA.unshift(cert);
+              try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(ISSUED_CERTIFICATES_DATA)); } catch (e) {}
+              markUploaded(cert.id);
+            }
+          } catch (e) {}
+          orig.apply(null, [code, box]);
+        });
+      } catch (e) {}
+      return res;
+    };
+    wrapped.__gmCloud = 1;
+    window.verifyCertificateByCode = wrapped;
+  }
+  function fixCopy() {
+    var bad = 'التحقق بيشتغل على الجهاز اللي اتصدرت عليه الشهادة بس، لأن سجل الشهادات لسه مش على السيرفر.';
+    var good = 'التحقق بيقرأ سجل الشهادات من سيرفر المنصة، فأي حد معاه رقم التحقق يقدر يتأكد منه من أي جهاز.';
+    var bad2 = '⚠️ التحقق بيتم على هذا الجهاز فقط: سجل الشهادات محفوظ في ذاكرة المتصفح (IndexedDB) وليس على خادم، فالشهادة مش هتتحقق من موبايل أو جهاز تاني إلا لو نقلت بياناتك بكود المزامنة من إعدادات السحابة.';
+    var good2 = '✅ التحقق بيتم من سجل الشهادات على سيرفر المنصة: أي جهاز فيه رقم التحقق يقدر يتأكد من الشهادة، ومن غير ما تحتاج تنقل بياناتك.';
+    var bad3 = 'ملحوظة: سجل الشهادات لسه محفوظ في ذاكرة المتصفح ومفيش نسخة على السيرفر، فالتحقق بيشتغل على الجهاز اللي اتصدرت عليه الشهادة بس — شهادة اتصدرت على جهاز تاني مش هتتحقق هنا.';
+    var good3 = 'ملحوظة: لو الرقم مش موجود على سيرفر المنصة، بنرجع لسجل الجهاز — الشهادات القديمة اللي على الجهاز لسه بتتحقق.';
+    try {
+      document.querySelectorAll('p,div,span').forEach(function (el) {
+        if (el.children && el.children.length) return;
+        var t = el.textContent || '';
+        if (t.indexOf(bad) >= 0) el.textContent = t.replace(bad, good);
+        else if (t.indexOf(bad2) >= 0) el.textContent = t.replace(bad2, good2);
+        else if (t.indexOf(bad3) >= 0) el.textContent = t.replace(bad3, good3);
+      });
+    } catch (e) {}
+  }
+  function loop() { try { wrapVerify(); syncAll(); fixCopy(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loop); else loop();
+  setInterval(loop, 1500);
 })();
 </script>
 </body></html>
