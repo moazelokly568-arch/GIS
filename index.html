@@ -2201,7 +2201,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examresume6-2026-12-19';
+  window.GM_BUILD = 'recover1-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6314,7 +6314,7 @@ window.INTERVIEW_BANK = [
     txtEl.textContent = 'فيه محاولة لم تكتمل في «' + (o.title || 'اختبار') + '» — باقي ' + left + ' — كنت عند السؤال ' + qn + '.';
     var gateUp = false;
     try { gateUp = document.body.classList.contains('gm-gate-open'); } catch (e) {}
-    if (examListVisible() && !runnerOpen() && !gateUp) banner.classList.add('gm-on'); else banner.classList.remove('gm-on');
+    if (!runnerOpen() && !gateUp) banner.classList.add('gm-on'); else banner.classList.remove('gm-on');
   }
   window.gmExamResumeBannerSync = syncBanner;
 
@@ -6355,6 +6355,98 @@ window.INTERVIEW_BANK = [
   else loop();
   setInterval(loop, 500);
   window.gmExamNav = loop;
+})();
+</script>
+<script>
+/* gm-recover-server: استعادة كلمة السر لحسابات السيرفر عن طريق لينك على الإيميل (مش PIN) */
+(function () {
+  var CSS = '#gmForgotBtn{background:none;border:0;padding:0;font:inherit;cursor:pointer;color:#fbbf24;font-weight:800;font-size:11px;text-decoration:underline}' +
+    '#gmForgotBox{margin-top:8px;display:none;gap:6px;flex-direction:column}' +
+    '#gmForgotBox.gm-on{display:flex}' +
+    '#gmForgotEmail{width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:10px 12px;color:#e2e8f0;font-size:13px;direction:ltr}' +
+    '#gmForgotSend{width:100%;background:#f59e0b;color:#1c1917;border:0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13px}' +
+    '#gmForgotMsg{font-size:11px;font-weight:800;line-height:1.6;margin:0}' +
+    '#gmForgotMsg.gm-ok{color:#34d399}#gmForgotMsg.gm-err{color:#fca5a5}' +
+    '#gmRecoverNote{margin-top:10px;padding:10px 12px;border:1px solid #334155;border-radius:12px;background:#020617;color:#cbd5e1;font-size:11px;line-height:1.7}' +
+    '#gmRecoverNote b{color:#fbbf24}' +
+    '#gmRecoverMailBtn{margin-top:8px;background:#f59e0b;color:#1c1917;border:0;border-radius:12px;padding:9px 12px;font-weight:800;font-size:12px}';
+  function apiKey() { try { return String((window.GM_FIREBASE_CONFIG || {}).apiKey || ''); } catch (e) { return ''; } }
+  function sendReset(email) {
+    var k = apiKey();
+    if (!k) return Promise.resolve({ ok: false, msg: 'إعدادات السيرفر ناقصة، مش ممكن نبعت اللينك.' });
+    return fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=' + k, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestType: 'PASSWORD_RESET', email: String(email || '').trim().toLowerCase() })
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (r.ok) return { ok: true };
+        var c = String((j && j.error && j.error.message) || '');
+        if (c.indexOf('EMAIL_NOT_FOUND') >= 0) return { ok: false, msg: 'مفيش حساب على السيرفر بالإيميل ده. راجع الإيميل أو اعمل حساب جديد.' };
+        if (c.indexOf('INVALID_EMAIL') >= 0) return { ok: false, msg: 'الإيميل مش مكتوب صح.' };
+        return { ok: false, msg: 'السيرفر رفض الطلب (' + c.slice(0, 40) + ').' };
+      });
+    }).catch(function () { return { ok: false, msg: 'مش قادر أوصل للسيرفر. جرّب تاني.' }; });
+  }
+  function msg(el, text, ok) {
+    el.textContent = text;
+    el.className = ok ? 'gm-ok' : 'gm-err';
+    el.classList.remove('hidden');
+  }
+  function wire() {
+    if (!document.getElementById('gmRecoverCss')) {
+      var st = document.createElement('style'); st.id = 'gmRecoverCss'; st.textContent = CSS; document.head.appendChild(st);
+    }
+    var login = document.getElementById('gmLoginForm');
+    if (login && !document.getElementById('gmForgotBtn')) {
+      var box = document.createElement('div');
+      box.id = 'gmForgotWrap';
+      box.innerHTML = '<button type="button" id="gmForgotBtn">نسيت كلمة السر؟ ابعتلي لينك تغييرها على الإيميل</button>' +
+        '<div id="gmForgotBox"><input id="gmForgotEmail" type="email" placeholder="الإيميل اللي عملت بيه الحساب" autocomplete="email">' +
+        '<button type="button" id="gmForgotSend">ابعت لينك تغيير كلمة السر</button>' +
+        '<p id="gmForgotMsg" class="hidden"></p></div>';
+      login.appendChild(box);
+      var open = function () {
+        var b = document.getElementById('gmForgotBox');
+        b.classList.toggle('gm-on');
+        var em = document.getElementById('gmForgotEmail');
+        var ident = document.getElementById('gmLoginIdent');
+        if (b.classList.contains('gm-on') && em && !em.value && ident && /@/.test(ident.value)) em.value = ident.value.trim();
+      };
+      document.getElementById('gmForgotBtn').addEventListener('click', open);
+      document.getElementById('gmForgotSend').addEventListener('click', function () {
+        var em = document.getElementById('gmForgotEmail'), out = document.getElementById('gmForgotMsg'), btn = this;
+        if (!em || !em.value || em.value.indexOf('@') < 0) { msg(out, 'اكتب الإيميل اللي عملت بيه الحساب.', false); return; }
+        btn.disabled = true; btn.textContent = 'بيتبعت…';
+        sendReset(em.value).then(function (r) {
+          btn.disabled = false; btn.textContent = 'ابعت لينك تغيير كلمة السر';
+          if (r.ok) msg(out, 'بعتنالك لينك على ' + em.value.trim().toLowerCase() + ' — افتحه وحدّد كلمة سر جديدة، وبعدها ادخل بيها من هنا. (شوف الـ Spam لو مش لاقيه)', true);
+          else msg(out, r.msg, false);
+        });
+      });
+    }
+    var rec = document.getElementById('recoverForm');
+    if (rec && !document.getElementById('gmRecoverNote')) {
+      var note = document.createElement('div');
+      note.id = 'gmRecoverNote';
+      note.innerHTML = 'حسابك معمول من <b>شاشة الدخول</b> (حساب على سيرفر المنصة)؟ مالوش PIN — استخدم <b>لينك على إيميلك</b>:<br>' +
+        '<button type="button" id="gmRecoverMailBtn">ابعت لينك تغيير كلمة السر</button>' +
+        '<p id="gmForgotMsg2" class="hidden"></p>';
+      rec.appendChild(note);
+      document.getElementById('gmRecoverMailBtn').addEventListener('click', function () {
+        var em = document.getElementById('recEmail');
+        var out = document.getElementById('gmForgotMsg2');
+        if (!em || !em.value || em.value.indexOf('@') < 0) { msg(out, 'اكتب الإيميل المسجل فوق الأول.', false); return; }
+        this.disabled = true; var btn = this; btn.textContent = 'بيتبعت…';
+        sendReset(em.value).then(function (r) {
+          btn.disabled = false; btn.textContent = 'ابعت لينك تغيير كلمة السر';
+          if (r.ok) msg(out, 'بعتنالك لينك على ' + em.value.trim().toLowerCase() + ' — افتحه وحدّد كلمة سر جديدة.', true);
+          else msg(out, r.msg, false);
+        });
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  setInterval(function () { try { wire(); } catch (e) {} }, 900);
 })();
 </script>
 </body></html>
