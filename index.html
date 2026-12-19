@@ -514,6 +514,11 @@ function gmResumeExam(){var o=gmAttemptRead();if(!o){return;}var t=EXAMS_DATA.fi
   updateRunnerTimerDisplay();
   activeExamSession.timerInterval=setInterval(function(){activeExamSession.isSubmitted?clearActiveExamTimer():(activeExamSession.remainingSeconds--,updateRunnerTimerDisplay(),
     activeExamSession.remainingSeconds<=0&&(clearActiveExamTimer(),gmAttemptClear(),showToast('⏰ انتهى وقت الاختبار! تم تسليم إجاباتك وتصحيحها تلقائياً.','info'),submitActiveExam()));},1e3);
+  /* لازم نروح لتاب الاختبارات الأول، وإلا الرنر بيتفتح جوه تاب مش ظاهر */
+  try {
+    if (typeof switchTab === 'function') switchTab('exams');
+    else { var tb = document.querySelector('#gmTabBar .gmtb[data-gmtb="exams"]'); if (tb) tb.click(); }
+  } catch (e) {}
   showExamSubView('runner');renderActiveQuestion();scrollExamViewIntoView('examRunnerSubView');
   if(window.gmExamResumeBannerSync)try{window.gmExamResumeBannerSync();}catch(e){}}
 window.gmAttemptRead=gmAttemptRead;window.gmAttemptClear=gmAttemptClear;window.gmResumeExam=gmResumeExam;
@@ -2215,7 +2220,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certcode4-2026-12-19';
+  window.GM_BUILD = 'certfix-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6507,9 +6512,19 @@ window.INTERVIEW_BANK = [
         syncedAt: { stringValue: new Date().toISOString() }
       } };
       var mask = 'updateMask.fieldPaths=code&updateMask.fieldPaths=payload&updateMask.fieldPaths=studentName&updateMask.fieldPaths=title&updateMask.fieldPaths=issuedAt&updateMask.fieldPaths=status&updateMask.fieldPaths=syncedAt';
-      return fetch(certUrl(cert.id) + '?' + mask, {
-        method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-      }).then(function (r) { if (r.ok) { markUploaded(cert.id); return true; } return false; });
+      var shortCode = String(cert.id).split('-').slice(0, 3).join('-');
+      var writes = [cert.id];
+      if (shortCode && shortCode !== String(cert.id)) writes.push(shortCode);
+      return Promise.all(writes.map(function (id) {
+        var b2 = JSON.parse(JSON.stringify(body));
+        b2.fields.code = { stringValue: String(cert.id).toUpperCase() };
+        return fetch(certUrl(id) + '?' + mask, {
+          method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(b2)
+        }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      })).then(function (res) {
+        if (res[0]) { markUploaded(cert.id); return true; }
+        return false;
+      });
     }).catch(function () { return false; });
   }
   function fetchCert(code) {
@@ -6538,7 +6553,11 @@ window.INTERVIEW_BANK = [
         if (local || !box) return res;
         box.classList.remove('hidden');
         box.innerHTML = '<div class="text-xs text-slate-300 font-bold">بيدوّر على رقم التحقق في سجل المنصة…</div>';
+        var short = String(n).split('-').slice(0, 3).join('-');
         fetchCert(n).then(function (cert) {
+          if (!cert && short && short !== n) return fetchCert(short);
+          return cert;
+        }).then(function (cert) {
           if (!cert) { orig.apply(null, [code, box]); return; }
           try {
             if (!certs().some(function (c) { return String(c.id).toUpperCase() === n; })) {
@@ -6563,6 +6582,22 @@ window.INTERVIEW_BANK = [
     wrapped.__gmCloud = 1;
     window.verifyCertificateByCode = wrapped;
   }
+  function codeWrap() {
+    try {
+      var els = document.querySelectorAll('span,div,b,strong,code,td');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.children && el.children.length) continue;
+        var t = (el.textContent || '').trim();
+        if (/^GMP-\d{4}-/.test(t)) {
+          el.style.whiteSpace = 'normal';
+          el.style.overflow = 'visible';
+          el.style.textOverflow = 'clip';
+          el.style.wordBreak = 'break-all';
+        }
+      }
+    } catch (e) {}
+  }
   function fixCopy() {
     var bad = 'التحقق بيشتغل على الجهاز اللي اتصدرت عليه الشهادة بس، لأن سجل الشهادات لسه مش على السيرفر.';
     var good = 'التحقق بيقرأ سجل الشهادات من سيرفر المنصة، فأي حد معاه رقم التحقق يقدر يتأكد منه من أي جهاز.';
@@ -6575,6 +6610,10 @@ window.INTERVIEW_BANK = [
         if (el.children && el.children.length) return;
         var t = el.textContent || '';
         if (t.indexOf(bad) >= 0) el.textContent = t.replace(bad, good);
+        else if (t.indexOf('التحقق بيشتغل على الجهاز اللي اتصدرت عليه الشهادة بس') >= 0)
+          el.textContent = t.replace('التحقق بيشتغل على الجهاز اللي اتصدرت عليه الشهادة بس، لأن سجل الشهادات لسه مش على السيرفر.', 'التحقق بيقرأ سجل الشهادات من سيرفر المنصة، فأي حد معاه رقم التحقق يقدر يتأكد منه من أي جهاز.');
+        else if (t.indexOf('سجل الشهادات لسه محفوظ في ذاكرة المتصفح') >= 0 && t.indexOf('التحقق') >= 0)
+          el.textContent = 'التحقق بيتم من سجل الشهادات على سيرفر المنصة، فأي جهاز فيه رقم التحقق يقدر يتأكد من الشهادة.';
         else if (t.indexOf(bad2) >= 0) el.textContent = t.replace(bad2, good2);
         else if (t.indexOf(bad3) >= 0) el.textContent = t.replace(bad3, good3);
       });
@@ -6601,7 +6640,7 @@ window.INTERVIEW_BANK = [
       (host ? host.parentElement : gate).appendChild(b);
     } catch (e) {}
   }
-  function loop() { try { wrapVerify(); syncAll(); fixCopy(); gateVerify(); } catch (e) {} }
+  function loop() { try { wrapVerify(); syncAll(); fixCopy(); codeWrap(); gateVerify(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loop); else loop();
   setInterval(loop, 1500);
 })();
