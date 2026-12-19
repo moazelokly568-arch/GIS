@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincore2-2026-12-19';
+  window.GM_BUILD = 'admindock-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6825,6 +6825,125 @@ window.INTERVIEW_BANK = [
 
   window.gmAdmin = { reload: loadIdentity, isAdmin: function () { return ADMIN === true; }, myEmail: function () { return MY_EMAIL; }, admins: function () { return Object.keys(ADMIN_EMAILS); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+</script>
+
+<script>
+/* gm-admin-kpi: أرقام لوحة الإدارة كلها من سيرفر المنصة، وكل رقم جنبه معناه في سطر */
+(function () {
+  'use strict';
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  function token() {
+    try {
+      if (typeof window.gmSubToken === 'function') return window.gmSubToken();
+      if (typeof subToken === 'function') return subToken();
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function listCol(col) {
+    return token().then(function (t) {
+      if (!t) return [];
+      return fetch(BASE + col + '?pageSize=300', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
+        .then(function (j) { return j.documents || []; });
+    }).catch(function () { return []; });
+  }
+  function docId(d) { return (d.name || '').split('/').pop(); }
+  function fs(d, k) { try { return (d.fields && d.fields[k]) || {}; } catch (e) { return {}; } }
+  function s(d, k) { var f = fs(d, k); return f.stringValue || ''; }
+  function tsMs(d, k) {
+    var f = fs(d, k);
+    if (f.integerValue !== undefined) return Number(f.integerValue) || 0;
+    if (f.timestampValue) return Date.parse(f.timestampValue) || 0;
+    if (f.doubleValue !== undefined) return Number(f.doubleValue) || 0;
+    return 0;
+  }
+  function endsMs(d) { return tsMs(d, 'expiresAtMs') || tsMs(d, 'expiresAt') || tsMs(d, 'trialEndsAt'); }
+  var CARDS = [
+    { id: 'gmKpiStudents', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
+    { id: 'gmKpiActiveSubs', label: 'اشتراكات سارية', color: 'text-teal-400', def: 'اشتراك حالته active وتاريخ انتهائه لسه مجاش' },
+    { id: 'gmKpiExpiredSubs', label: 'اشتراكات منتهية', color: 'text-rose-400', def: 'اشتراك حالته expired أو تاريخ انتهائه عدّى' },
+    { id: 'gmKpiCerts', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
+    { id: 'gmKpiRegReq', label: 'طلبات تسجيل', color: 'text-sky-400', def: 'طلبات تسجيل لسه محتاجة قرار (pending)' },
+    { id: 'gmKpiUpReq', label: 'طلبات ترقية', color: 'text-indigo-400', def: 'طلبات ترقية باقة لسه محتاجة قرار (pending)' }
+  ];
+  function cardHtml(c) {
+    return '<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">' +
+      '<div class="text-[11px] text-slate-400 font-bold">' + c.label + '</div>' +
+      '<div id="' + c.id + '" class="text-xl sm:text-2xl font-extrabold ' + c.color + ' mt-1 ltr-num">—</div>' +
+      '<div class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">' + c.def + '</div></div>';
+  }
+  function ensureRow() {
+    if (document.getElementById('gmKpiRow')) return true;
+    var anchor = document.getElementById('adminKpiStudentsCount');
+    if (!anchor) return false;
+    var grid = anchor.closest('.grid');
+    if (!grid || !grid.parentElement) return false;
+    var row = document.createElement('div');
+    row.id = 'gmKpiRow';
+    row.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-2.5';
+    row.innerHTML = CARDS.map(cardHtml).join('');
+    grid.parentElement.insertBefore(row, grid.nextSibling);
+    return true;
+  }
+  function set(id, v) { var e = document.getElementById(id); if (e) e.textContent = String(v); }
+  function refresh() {
+    if (!ensureRow()) return;
+    if (!(window.gmAdmin && window.gmAdmin.isAdmin())) return;
+    Promise.all([listCol('students'), listCol('subscriptions'), listCol('certificates'), listCol('requests'), listCol('admins')]).then(function (res) {
+      var admins = {}; res[4].forEach(function (d) { var e = docId(d).toLowerCase(); if (e) admins[e] = 1; });
+      if (window.gmAdmin && window.gmAdmin.myEmail) admins[String(window.gmAdmin.myEmail()).toLowerCase()] = 1;
+      var students = res[0].filter(function (d) { return !admins[(s(d, 'email') || docId(d)).toLowerCase()]; });
+      var now = Date.now(), act = 0, exp = 0;
+      res[1].forEach(function (d) {
+        var st = (s(d, 'status') || '').toLowerCase();
+        var end = endsMs(d);
+        if (st === 'expired' || (end && end < now)) exp++; else if (st === 'active' || st === 'trial') act++;
+      });
+      var regReq = 0, upReq = 0;
+      res[3].forEach(function (d) {
+        var st = (s(d, 'status') || 'pending').toLowerCase();
+        if (st !== 'pending') return;
+        if ((s(d, 'type') || '').toLowerCase() === 'upgrade') upReq++; else regReq++;
+      });
+      set('gmKpiStudents', students.length);
+      set('gmKpiActiveSubs', act);
+      set('gmKpiExpiredSubs', exp);
+      set('gmKpiCerts', res[2].length);
+      set('gmKpiRegReq', regReq);
+      set('gmKpiUpReq', upReq);
+      var oldStudents = document.getElementById('adminKpiStudentsCount');
+      if (oldStudents) oldStudents.textContent = String(students.length);
+    }).catch(function () {});
+  }
+  window.gmAdminKpi = refresh;
+  setInterval(function () { try { refresh(); } catch (e) {} }, 4000);
+})();
+</script>
+
+<script>
+/* gm-dock-slot: زر العرض والوضع في الهيدر في مكان محجوز، مش عايم فوق الكروت */
+(function () {
+  'use strict';
+  var CSS = '#gmViewBtn,#gmThemeBtn{position:static !important;inset:auto !important;transform:none !important;opacity:1 !important;pointer-events:auto !important;margin-inline-start:6px !important;width:38px !important;height:38px !important;border-radius:12px !important;box-shadow:none !important}' +
+    '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{display:none !important}';
+  function ensureCss() {
+    if (document.getElementById('gmDockSlotCss')) return;
+    var st = document.createElement('style'); st.id = 'gmDockSlotCss'; st.textContent = CSS; document.head.appendChild(st);
+  }
+  function move() {
+    ensureCss();
+    var host = document.getElementById('headerTools');
+    var v = document.getElementById('gmViewBtn'), t = document.getElementById('gmThemeBtn');
+    if (!host || !v || !t) return false;
+    if (v.parentElement === host && t.parentElement === host) return true;
+    try { host.appendChild(v); host.appendChild(t); } catch (e) { return false; }
+    return true;
+  }
+  window.gmDockSlot = move;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', move); else move();
+  setInterval(function () { try { move(); } catch (e) {} }, 1500);
 })();
 </script>
 
