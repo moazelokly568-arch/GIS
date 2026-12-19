@@ -2220,7 +2220,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certdbg-2026-12-19';
+  window.GM_BUILD = 'certfix2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6529,7 +6529,6 @@ window.INTERVIEW_BANK = [
   }
   function fetchCert(code) {
     return fetch(certUrl(code), { cache: 'no-store' }).then(function (r) {
-      try { window.__gmCertDbg = window.__gmCertDbg || {}; window.__gmCertDbg['http_' + code] = r.status; } catch (e0) {}
       if (!r.ok) return null;
       return r.json().then(function (j) {
         var p = j && j.fields && j.fields.payload && j.fields.payload.stringValue;
@@ -6543,6 +6542,22 @@ window.INTERVIEW_BANK = [
     var up = uploaded();
     certs().forEach(function (c) { if (c && c.id && !up[String(c.id).toUpperCase()]) upload(c); });
   }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function renderServerCert(box, cert) {
+    if (!box) return;
+    box.classList.remove('hidden');
+    box.innerHTML =
+      '<div style="background:rgba(6,78,59,.45);border:1px solid #34d399;border-radius:16px;padding:14px;color:#e2e8f0;font-size:12px;line-height:1.9">' +
+      '<div style="font-weight:800;color:#34d399;margin-bottom:8px">✅ شهادة مسجلة على سيرفر المنصة</div>' +
+      '<div>رقم التحقق: <b class="ltr-num">' + esc(cert.id) + '</b></div>' +
+      '<div>اسم المهندس / الطالب: <b>' + esc(cert.studentName) + '</b></div>' +
+      '<div>نوع الشهادة: ' + esc(cert.certTypeLabel || '') + '</div>' +
+      '<div>المسار / الاختبار: <b>' + esc(cert.title) + '</b></div>' +
+      '<div>النتيجة المعتمدة: <b>' + esc(cert.score) + '%</b></div>' +
+      '<div>الجهة المانحة: ME Surveying للهندسة المساحية ونظم المعلومات الجغرافية GIS</div>' +
+      '<div>تاريخ الإصدار: <span class="ltr-num">' + esc(cert.issuedAt) + '</span></div>' +
+      '</div>';
+  }
   function wrapVerify() {
     if (typeof window.verifyCertificateByCode !== 'function' || window.verifyCertificateByCode.__gmCloud) return;
     var orig = window.verifyCertificateByCode;
@@ -6555,30 +6570,29 @@ window.INTERVIEW_BANK = [
         box.classList.remove('hidden');
         box.innerHTML = '<div class="text-xs text-slate-300 font-bold">بيدوّر على رقم التحقق في سجل المنصة…</div>';
         var short = String(n).split('-').slice(0, 3).join('-');
-        window.__gmCertDbg = { code: n, short: short, step: 'start' };
         fetchCert(n).then(function (cert) {
-          window.__gmCertDbg.first = cert ? 'hit' : 'miss';
           if (!cert && short && short !== n) { window.__gmCertDbg.step = 'retry-short'; return fetchCert(short); }
           return cert;
         }).then(function (cert) {
-          window.__gmCertDbg.got = cert ? 'cert' : 'null';
-          if (!cert) { orig.apply(null, [code, box]); return; }
+          if (!cert) {
+            orig.apply(null, [code, box]);
+            try {
+              if (box && box.innerHTML) box.innerHTML = box.innerHTML
+                .replace(/ملحوظة: سجل الشهادات لسه محفوظ في ذاكرة المتصفح[^<]*/,
+                  'ملحوظة: الرقم ده مش موجود على سيرفر المنصة، وبنرجع لسجل الجهاز كنسخة احتياطية للشهادات القديمة.');
+            } catch (e3) {}
+            return;
+          }
+          /* جه من السيرفر: بنرسمه هنا، وبنحفظ نسخة محلية عشان يفضل متاح بعدين */
+          try { renderServerCert(box, cert); } catch (e4) { orig.apply(null, [code, box]); }
           try {
-            if (!certs().some(function (c) { return String(c.id).toUpperCase() === n; })) {
-              ISSUED_CERTIFICATES_DATA.unshift(cert);
-              try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(ISSUED_CERTIFICATES_DATA)); } catch (e) {}
+            var arr = certs();
+            if (Array.isArray(arr) && !arr.some(function (c) { return String(c.id).toUpperCase() === n; })) {
+              arr.unshift(cert);
+              try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(arr)); } catch (e) {}
               markUploaded(cert.id);
             }
           } catch (e) {}
-          orig.apply(null, [code, box]);
-          /* الرقم جه من السيرفر: نقول الحقيقة بدل «مسجلة على هذا الجهاز» */
-          try {
-            if (box && box.innerHTML) {
-              box.innerHTML = box.innerHTML
-                .replace('شهادة مسجلة على هذا الجهاز', 'شهادة مسجلة على سيرفر المنصة')
-                .replace('مسجلة على هذا الجهاز', 'مسجلة على سيرفر المنصة');
-            }
-          } catch (e2) {}
         });
       } catch (e) {}
       return res;
