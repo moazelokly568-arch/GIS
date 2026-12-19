@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certclean3-2026-12-19';
+  window.GM_BUILD = 'certclean4-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7129,14 +7129,29 @@ window.INTERVIEW_BANK = [
 
   /* طابور الطلبات */
   function ensureReqBox() {
-    if (document.getElementById('gmReqBox')) return document.getElementById('gmReqBox');
+    var live = document.getElementById('gmReqBox');
+    if (live) {
+      /* لو الصندوق اتحط في حتة مخفية، بننقله للعرض الظاهر عشان المدير يشوفه */
+      try {
+        if (live.getBoundingClientRect().height > 0) return live;
+        var sv = document.getElementById('adminStudentsSubView');
+        if (sv && sv.getBoundingClientRect().height > 0 && !sv.contains(live)) sv.insertBefore(live, sv.firstChild);
+      } catch (e) {}
+      return live;
+    }
     var anchor = document.getElementById('gmKpiRow') || document.getElementById('adminKpiStudentsCount');
-    if (!anchor || !anchor.parentElement) return null;
+    var host = null, before = null;
+    if (anchor && anchor.parentElement && anchor.getBoundingClientRect().height > 0) { host = anchor.parentElement; before = anchor.nextSibling; }
+    else {
+      var sv2 = document.getElementById('adminStudentsSubView');
+      if (sv2) { host = sv2; before = sv2.firstChild; }
+    }
+    if (!host) return null;
     var box = document.createElement('div');
     box.id = 'gmReqBox';
     box.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-4 mt-2.5 text-xs';
     box.innerHTML = '<div class="font-extrabold text-white mb-2">📥 الطلبات الواردة: تسجيل، ترقية باقة، وشهادات (من سيرفر المنصة)</div><div id="gmReqList" class="space-y-2 text-slate-300">—</div>';
-    anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    host.insertBefore(box, before);
     return box;
   }
   function renderRequests() {
