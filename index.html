@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certclean-2026-12-19';
+  window.GM_BUILD = 'certclean2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7419,8 +7419,9 @@ window.INTERVIEW_BANK = [
       id: id, studentName: o.name || o.email, studentEmail: o.email, title: o.title || '',
       score: o.score == null ? null : Number(o.score), issuedAt: o.date || new Date().toISOString().slice(0, 10),
       issuedBy: 'ME Surveying', certType: o.type || 'exam', certTypeLabel: 'شهادة معتمدة',
-      issuedByAdmin: adminEmail(), source: o.source || 'admin', verifyCode: GM_CERT_CODES ? id : null
+      issuedByAdmin: adminEmail(), source: o.source || 'admin'
     };
+    if (!GM_CERT_CODES) { try { delete cert.verifyCode; } catch (e) {} }
     var fields = {
       payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
       title: sval(cert.title), issuedAt: sval(cert.issuedAt), status: sval('issued'),
