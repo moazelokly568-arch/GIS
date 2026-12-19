@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'nocodes2-2026-12-19';
+  window.GM_BUILD = 'serverstate-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7513,6 +7513,93 @@ window.INTERVIEW_BANK = [
   }
   window.gmRecordAttempt = recordAttempt;
   setInterval(function () { try { recordAttempt(); } catch (e) {} }, 4000);
+})();
+</script>
+
+<script>
+/* gm-server-state: حالة الاشتراك والطالب من سيرفر المنصة، والمتصفح كاش فقط */
+(function () {
+  'use strict';
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  function token() {
+    try { if (typeof window.gmSubToken === 'function') return window.gmSubToken(); if (typeof subToken === 'function') return subToken(); } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function emailFromToken(t) {
+    try {
+      var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return String(JSON.parse(decodeURIComponent(escape(atob(p)))).email || '').toLowerCase();
+    } catch (e) { return ''; }
+  }
+  function tsMs(f) {
+    if (!f) return 0;
+    if (f.integerValue !== undefined) return Number(f.integerValue) || 0;
+    if (f.timestampValue) return Date.parse(f.timestampValue) || 0;
+    if (f.doubleValue !== undefined) return Number(f.doubleValue) || 0;
+    return 0;
+  }
+  function refresh() {
+    return token().then(function (t) {
+      if (!t) { window.__gmServerSub = { state: 'anon', checkedAt: Date.now(), email: '' }; return window.__gmServerSub; }
+      var email = emailFromToken(t);
+      return fetch(BASE + 'subscriptions/' + encodeURIComponent(email), { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) {
+          if (r.status === 404) { window.__gmServerSub = { state: 'inactive', checkedAt: Date.now(), email: email, plan: '' }; return window.__gmServerSub; }
+          if (!r.ok) { window.__gmServerSub = { state: 'error', checkedAt: Date.now(), email: email }; return window.__gmServerSub; }
+          return r.json().then(function (j) {
+            var f = (j && j.fields) || {};
+            var st = String((f.status || {}).stringValue || '').toLowerCase();
+            var end = tsMs(f.expiresAtMs) || tsMs(f.expiresAt) || tsMs(f.trialEndsAt);
+            var plan = String((f.plan || {}).stringValue || '');
+            var state = 'inactive';
+            if (st === 'active' || st === 'trial') state = (end && end < Date.now()) ? 'expired' : 'active';
+            else if (st === 'expired' || st === 'ended') state = 'expired';
+            window.__gmServerSub = { state: state, checkedAt: Date.now(), email: email, plan: plan, endsAt: end };
+            return window.__gmServerSub;
+          });
+        })
+        .catch(function () { window.__gmServerSub = { state: 'error', checkedAt: Date.now(), email: email }; return window.__gmServerSub; });
+    }).catch(function () { window.__gmServerSub = { state: 'error', checkedAt: Date.now(), email: '' }; return window.__gmServerSub; });
+  }
+  window.gmServerSubscription = refresh;
+  window.gmServerState = function () { return window.__gmServerSub || {}; };
+
+  /* اشتراك: السيرفر هو الحكم. لو قال inactive/expired → خارج، ولو فشل → إغلاق أمين */
+  function gate() {
+    try {
+      if (typeof window.isCurrentUserSubscribed === 'function') {
+        var orig = window.isCurrentUserSubscribed;
+        if (!orig.__gmServer) {
+          var w = function () {
+            if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) return true;
+            var sv = window.__gmServerSub || {};
+            if (sv.state === 'active') return true;
+            if (sv.state === 'inactive' || sv.state === 'expired') return false;
+            return false;   /* مش عارفين الحالة → مقفول */
+          };
+          w.__gmServer = 1;
+          window.isCurrentUserSubscribed = w;
+        }
+      }
+    } catch (e) {}
+  }
+  function tick() { try { gate(); } catch (e) {} }
+  refresh();
+  setInterval(function () { refresh(); tick(); }, 12000);
+  setInterval(tick, 1500);
+
+  /* إخفاء مودال تأكيد الإدارة لو مفتوح من غير سبب (كان بيبلع الدوسات) */
+  setInterval(function () {
+    try {
+      var m = document.getElementById('adminConfirmDeleteModal');
+      if (!m) return;
+      var visible = getComputedStyle(m).display !== 'none';
+      var pend = null;
+      try { pend = eval('pendingConfirmActionCallback'); } catch (e) { pend = null; }
+      if (visible && !pend) m.classList.add('hidden');
+    } catch (e) {}
+  }, 2000);
 })();
 </script>
 
