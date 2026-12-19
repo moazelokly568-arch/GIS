@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examcert-2026-12-19';
+  window.GM_BUILD = 'nocodes-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7383,7 +7383,7 @@ window.INTERVIEW_BANK = [
 /* gm-exam-cert: نتيجة الاختبار على السيرفر + طلب شهادة + إصدار بموافقة. الكود بيتولد من دالة واحدة. */
 (function () {
   'use strict';
-  var GM_CERT_CODES = true;   /* فلاج واحد: لو اتقفل، الشهادة بتتصدر من غير كود تحقق */
+  var GM_CERT_CODES = false;  /* فلاج واحد: الشهادة بتتصدر من غير كود تحقق (قرار المستخدم) */
   var PASS_DEFAULT = 80;      /* نسبة النجاح الافتراضية */
 
   function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
@@ -7420,7 +7420,7 @@ window.INTERVIEW_BANK = [
       issuedByAdmin: adminEmail(), source: o.source || 'admin', verifyCode: GM_CERT_CODES ? id : null
     };
     var fields = {
-      code: sval(id), payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
+      payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
       title: sval(cert.title), issuedAt: sval(cert.issuedAt), status: sval('verified'),
       studentEmail: sval(o.email), syncedAt: sval(new Date().toISOString())
     };
@@ -7444,6 +7444,32 @@ window.INTERVIEW_BANK = [
   }
   window.gmMintCertificate = mintCertificate;
   window.gmCertCodesEnabled = function () { return GM_CERT_CODES; };
+
+  /* مفيش أكواد تحقق: بنشيل صفحة التحقق وكل مداخلها */
+  function removeVerifyUi() {
+    try {
+      if (!document.getElementById('gmNoCodesCss')) {
+        var st = document.createElement('style'); st.id = 'gmNoCodesCss';
+        st.textContent = '#certVerificationModal,#gmGateVerifyBtn,#adminOpenVerifyCertModalBtn{display:none !important}';
+        document.head.appendChild(st);
+      }
+      var gate = document.getElementById('gmGateVerifyBtn'); if (gate && gate.parentElement) gate.remove();
+      var m = document.getElementById('certVerificationModal'); if (m) m.remove();
+      var b = document.getElementById('adminOpenVerifyCertModalBtn'); if (b) b.remove();
+      var box = document.getElementById('adminInlineVerifyInput');
+      if (box) {
+        var wrap = box.closest('div.bg-slate-950') || box.closest('div');
+        if (wrap && wrap.parentElement) wrap.style.display = 'none';
+      }
+      var links = [].slice.call(document.querySelectorAll('button,a'));
+      links.forEach(function (el) {
+        var t = (el.textContent || '');
+        if (/بوابة التحقق من الشهادات|تحقق من شهادة برقم التحقق/.test(t) && el.offsetParent !== null) el.style.display = 'none';
+      });
+    } catch (e) {}
+  }
+  removeVerifyUi();
+  setInterval(removeVerifyUi, 1500);
 
   /* نسبة النجاح الافتراضية 80% في كل اختبار مالوش نسبة خاصة */
   function fixPassMark() {
