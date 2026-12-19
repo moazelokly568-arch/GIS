@@ -2215,7 +2215,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certcode3-2026-12-19';
+  window.GM_BUILD = 'certcode4-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6580,7 +6580,28 @@ window.INTERVIEW_BANK = [
       });
     } catch (e) {}
   }
-  function loop() { try { wrapVerify(); syncAll(); fixCopy(); } catch (e) {} }
+  function gateVerify() {
+    try {
+      if (!document.getElementById('gmGateVerifyCss')) {
+        var st = document.createElement('style'); st.id = 'gmGateVerifyCss';
+        st.textContent = '#certVerificationModal{z-index:650 !important}' +
+          '#gmGateVerifyBtn{width:100%;margin-top:10px;background:#0b1220;border:1px solid #f59e0b;color:#fbbf24;border-radius:14px;padding:10px 12px;font-weight:800;font-size:12px}';
+        document.head.appendChild(st);
+      }
+      var gate = document.getElementById('gmSignupGate');
+      if (!gate || document.getElementById('gmGateVerifyBtn')) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'gmGateVerifyBtn';
+      b.textContent = '🎓 تحقق من شهادة برقم التحقق (من غير حساب)';
+      b.addEventListener('click', function () {
+        var m = document.getElementById('certVerificationModal');
+        if (m) m.classList.remove('hidden');
+      });
+      var host = document.getElementById('gmLoginForm') || gate.firstElementChild;
+      (host ? host.parentElement : gate).appendChild(b);
+    } catch (e) {}
+  }
+  function loop() { try { wrapVerify(); syncAll(); fixCopy(); gateVerify(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loop); else loop();
   setInterval(loop, 1500);
 })();
