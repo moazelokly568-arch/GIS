@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincert3-2026-12-19';
+  window.GM_BUILD = 'examcert-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7158,12 +7158,21 @@ window.INTERVIEW_BANK = [
         return '<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2.5">' +
           '<div><b class="ltr-num">' + email + '</b><div class="text-[10px] text-slate-400">' + (type === 'upgrade' ? 'ترقية باقة' : 'تسجيل جديد') + ' • ' + (PLANS[plan] ? PLANS[plan].label : plan) + '</div></div>' +
           '<div class="flex gap-1.5">' +
-          '<button data-gm-approve="' + id + '" data-email="' + email + '" data-plan="' + plan + '" style="background:#10b981;color:#04120c;border:0;border-radius:10px;padding:5px 9px;font-weight:800">✓ موافقة</button>' +
+          '<button data-gm-approve="' + id + '" data-email="' + email + '" data-plan="' + plan + '" data-type="' + type + '" data-title="' + (((f.examTitle || {}).stringValue) || '').replace(/"/g, '&quot;') + '" data-percent="' + (((f.percent || {}).integerValue) || '') + '" style="background:#10b981;color:#04120c;border:0;border-radius:10px;padding:5px 9px;font-weight:800">✓ موافقة</button>' +
           '<button data-gm-decline="' + id + '" style="background:#1e293b;color:#fda4af;border:1px solid #475569;border-radius:10px;padding:5px 9px;font-weight:800">✕ رفض</button></div></div>';
       }).join('');
       list.querySelectorAll('[data-gm-approve]').forEach(function (b) {
         b.onclick = function () {
           var email = b.getAttribute('data-email'), plan = b.getAttribute('data-plan') || 'monthly', id = b.getAttribute('data-gm-approve');
+          var rtype = b.getAttribute('data-type') || 'registration';
+          if (rtype === 'certificate') {
+            var ttl = b.getAttribute('data-title') || '', pct = Number(b.getAttribute('data-percent')) || 0;
+            (window.gmMintCertificate ? window.gmMintCertificate({ email: email, name: email, title: ttl, score: pct, type: 'exam', source: 'request' }) : Promise.resolve({ ok: false })).then(function (res) {
+              if (!res || !res.ok) return;
+              return req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy&updateMask.fieldPaths=certificateCode', { method: 'PATCH', body: JSON.stringify({ fields: { status: sval('approved'), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()), certificateCode: sval(res.id) } }) });
+            }).then(function () { renderRequests(); });
+            return;
+          }
           var endMs = Date.now() + ((PLANS[plan] || { days: 30 }).days) * 864e5;
           apply(email, plan, endMs, 'active', 'approve_' + id).then(function () {
             return req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy', { method: 'PATCH', body: JSON.stringify({ fields: { status: sval('approved'), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()) } }) });
@@ -7334,29 +7343,12 @@ window.INTERVIEW_BANK = [
         issuedAt: m.querySelector('#gmCertDate').value, issuedBy: 'ME Surveying', certType: 'track',
         certTypeLabel: 'شهادة معتمدة', studentEmail: email, issuedByAdmin: adminEmail()
       };
-      var fields = {
-        code: sval(code), payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
-        title: sval(cert.title), issuedAt: sval(cert.issuedAt), status: sval('verified'),
-        studentEmail: sval(email), syncedAt: sval(new Date().toISOString())
-      };
-      var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
-      req('certificates/' + encodeURIComponent(code) + '?' + mask, { method: 'PATCH', body: JSON.stringify({ fields: fields }) }).then(function (ok) {
-        if (!ok) { out.innerHTML = '<span style="color:#fda4af">⚠️ فشل حفظ الشهادة على السيرفر — جرّب تاني.</span>'; return; }
-        try {
-          var arr = (eval('ISSUED_CERTIFICATES_DATA') || []);
-          if (Array.isArray(arr) && !arr.some(function (c) { return c.id === code; })) {
-            arr.unshift(cert);
-            try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(arr)); } catch (e) {}
-            if (typeof renderAdminCertificatesSection === 'function') renderAdminCertificatesSection();
-          }
-        } catch (e) {}
-        req('subscription_audit', { method: 'POST', body: JSON.stringify({ fields: {
-          email: sval(email), action: sval('issue_certificate'), plan: sval(''), endsAt: sval(''),
-          actor: sval(adminEmail()), at: sval(new Date().toISOString()), code: sval(code)
-        } }) });
+      (window.gmMintCertificate ? window.gmMintCertificate({ email: email, name: cert.studentName, title: cert.title, score: cert.score, date: cert.issuedAt, type: 'track', source: 'row' }) : Promise.resolve({ ok: false })).then(function (res) {
+        if (!res || !res.ok) { out.innerHTML = '<span style="color:#fda4af">⚠️ فشل حفظ الشهادة على السيرفر — جرّب تاني.</span>'; return; }
         out.innerHTML = '<div style="background:rgba(6,78,59,.5);border:1px solid #34d399;border-radius:12px;padding:10px;color:#d1fae5">' +
-          '✅ تم إصدار الشهادة وحفظها في سجل الشهادات<br>كود التحقق: <b class="ltr-num">' + code + '</b><br>' +
-          '<span style="font-size:11px">سلّمه للطالب، وهو يتأكد منه من «تحقق من شهادة» في أي جهاز.</span></div>';
+          '✅ تم إصدار الشهادة وحفظها في سجل الشهادات<br>' +
+          (window.gmCertCodesEnabled && window.gmCertCodesEnabled() ? 'كود التحقق: <b class="ltr-num">' + res.id + '</b><br><span style="font-size:11px">سلّمه للطالب، وهو يتأكد منه من «تحقق من شهادة» في أي جهاز.</span>' : '<span style="font-size:11px">الشهادة مسجلة باسم الطالب والمسار والنتيجة والتاريخ.</span>') +
+          '</div>';
       });
     };
   }
@@ -7384,6 +7376,117 @@ window.INTERVIEW_BANK = [
     });
   }
   setInterval(function () { try { decorate(); } catch (e) {} }, 3000);
+})();
+</script>
+
+<script>
+/* gm-exam-cert: نتيجة الاختبار على السيرفر + طلب شهادة + إصدار بموافقة. الكود بيتولد من دالة واحدة. */
+(function () {
+  'use strict';
+  var GM_CERT_CODES = true;   /* فلاج واحد: لو اتقفل، الشهادة بتتصدر من غير كود تحقق */
+  var PASS_DEFAULT = 80;      /* نسبة النجاح الافتراضية */
+
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  function token() { try { if (typeof window.gmSubToken === 'function') return window.gmSubToken(); if (typeof subToken === 'function') return subToken(); } catch (e) {} return Promise.resolve(null); }
+  function req(path, opt) {
+    return token().then(function (t) {
+      if (!t) return null;
+      opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.body ? { 'Content-Type': 'application/json' } : {}); opt.cache = 'no-store';
+      return fetch(BASE + path, opt).then(function (r) { return r.ok ? (r.status === 204 ? {} : r.json().catch(function () { return {}; })) : null; });
+    }).catch(function () { return null; });
+  }
+  function sval(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function ival(v) { return { integerValue: String(Math.round(v)) }; }
+  function bval(v) { return { booleanValue: !!v }; }
+  function myEmail() { try { return window.gmAdmin ? String(window.gmAdmin.myEmail() || '') : ''; } catch (e) { return ''; } }
+  function adminEmail() { return myEmail(); }
+  function genCode() {
+    var y = new Date().getFullYear();
+    var a = new Uint32Array(2); (window.crypto || window.msCrypto).getRandomValues(a);
+    var AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', suf = '', b = new Uint8Array(6);
+    (window.crypto || window.msCrypto).getRandomValues(b);
+    for (var i = 0; i < 6; i++) suf += AB[b[i] % AB.length];
+    return 'GMP-' + y + '-' + String(1000 + (a[0] % 9000)) + '-' + suf;
+  }
+
+  /* الدالة الواحدة اللي بتصدر الشهادة: هي اللي بتقرر الكود من الفلاج */
+  function mintCertificate(o) {
+    var id = GM_CERT_CODES ? genCode() : ('CERT-' + Date.now());
+    var cert = {
+      id: id, studentName: o.name || o.email, studentEmail: o.email, title: o.title || '',
+      score: o.score == null ? null : Number(o.score), issuedAt: o.date || new Date().toISOString().slice(0, 10),
+      issuedBy: 'ME Surveying', certType: o.type || 'exam', certTypeLabel: 'شهادة معتمدة',
+      issuedByAdmin: adminEmail(), source: o.source || 'admin', verifyCode: GM_CERT_CODES ? id : null
+    };
+    var fields = {
+      code: sval(id), payload: sval(JSON.stringify(cert)), studentName: sval(cert.studentName),
+      title: sval(cert.title), issuedAt: sval(cert.issuedAt), status: sval('verified'),
+      studentEmail: sval(o.email), syncedAt: sval(new Date().toISOString())
+    };
+    var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+    return req('certificates/' + encodeURIComponent(id) + '?' + mask, { method: 'PATCH', body: JSON.stringify({ fields: fields }) }).then(function (ok) {
+      if (!ok) return { ok: false, id: id };
+      try {
+        var arr = eval('ISSUED_CERTIFICATES_DATA');
+        if (Array.isArray(arr) && !arr.some(function (c) { return c.id === id; })) {
+          arr.unshift(cert);
+          try { localStorage.setItem('geomasaha_issued_certs_v1', JSON.stringify(arr)); } catch (e) {}
+          if (typeof renderAdminCertificatesSection === 'function') renderAdminCertificatesSection();
+        }
+      } catch (e) {}
+      req('subscription_audit', { method: 'POST', body: JSON.stringify({ fields: {
+        email: sval(o.email), action: sval('issue_certificate'), plan: sval(''), endsAt: sval(''),
+        actor: sval(adminEmail()), at: sval(new Date().toISOString()), code: sval(id)
+      } }) });
+      return { ok: true, id: id };
+    });
+  }
+  window.gmMintCertificate = mintCertificate;
+  window.gmCertCodesEnabled = function () { return GM_CERT_CODES; };
+
+  /* نسبة النجاح الافتراضية 80% في كل اختبار مالوش نسبة خاصة */
+  function fixPassMark() {
+    try {
+      var ex = eval('EXAMS_DATA');
+      if (Array.isArray(ex)) ex.forEach(function (x) { if (x && !x.passingPercent) x.passingPercent = PASS_DEFAULT; });
+    } catch (e) {}
+  }
+  fixPassMark();
+  setInterval(fixPassMark, 3000);
+
+  /* تسجيل نتيجة الاختبار على السيرفر + طلب شهادة عند النجاح */
+  function recordAttempt() {
+    var st = null;
+    try { st = eval('appState'); } catch (e) { return; }
+    if (!st || !Array.isArray(st.examHistory) || !st.examHistory.length) return;
+    var last = st.examHistory[st.examHistory.length - 1];
+    if (!last || !last.attemptId) return;
+    var email = myEmail();
+    if (!email) return;
+    var doneKey = 'gm_attempt_sent_' + last.attemptId;
+    try { if (localStorage.getItem(doneKey)) return; } catch (e) {}
+    var passMark = last.passMark || PASS_DEFAULT;
+    var fields = {
+      email: sval(email), examId: sval(last.examId || ''), examTitle: sval(last.examTitle || ''),
+      score: ival(last.score || 0), total: ival(last.total || 0), percent: ival(last.percent || 0),
+      passMark: ival(passMark), passed: bval(!!last.passed), at: sval(new Date().toISOString()),
+      attemptId: sval(last.attemptId)
+    };
+    req('exam_attempts', { method: 'POST', body: JSON.stringify({ fields: fields }) }).then(function (ok) {
+      try { localStorage.setItem(doneKey, '1'); } catch (e) {}
+      if (!last.passed) return;
+      var rf = {
+        email: sval(email), type: sval('certificate'), status: sval('pending'),
+        examId: sval(last.examId || ''), examTitle: sval(last.examTitle || ''),
+        percent: ival(last.percent || 0), passMark: ival(passMark), attemptId: sval(last.attemptId),
+        createdAt: sval(new Date().toISOString())
+      };
+      req('requests', { method: 'POST', body: JSON.stringify({ fields: rf }) });
+    });
+  }
+  window.gmRecordAttempt = recordAttempt;
+  setInterval(function () { try { recordAttempt(); } catch (e) {} }, 4000);
 })();
 </script>
 
