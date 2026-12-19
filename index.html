@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockback11-2026-12-19';
+  window.GM_BUILD = 'dockbar-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6960,53 +6960,49 @@ window.INTERVIEW_BANK = [
 
 
 <script>
-/* gm-dock-restore: زر العرض والوضع عايمين تحت على الشمال، أكبر، وبعيد عن الكلام */
+/* gm-dock-bar: الزرارين جوه شريط التنقل تحت، على الشمال، بحجمهم الكبير */
 (function () {
   'use strict';
   var CSS =
-    '#gmViewBtn,#gmViewBtn#gmViewBtn{position:fixed !important;left:14px !important;right:auto !important;bottom:74px !important;top:auto !important;' +
-      'z-index:400 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;' +
-      'height:52px !important;min-height:52px !important;width:auto !important;min-width:0 !important;padding:0 18px !important;' +
-      'border-radius:26px !important;font-size:15px !important;font-weight:800 !important;gap:8px !important;' +
-      'box-shadow:0 6px 18px rgba(0,0,0,.5) !important;transform:none !important;margin:0 !important}' +
+    '#gmTabBar{flex-wrap:wrap !important;height:auto !important;padding:0 0 calc(4px + env(safe-area-inset-bottom,0px)) 0 !important;align-items:center !important}' +
+    '#gmDockBarRow{display:flex !important;width:100% !important;justify-content:flex-end !important;align-items:center !important;gap:10px !important;padding:6px 10px 2px 10px !important;order:-1}' +
+    '#gmTabBar .gmtb{flex:1 1 0 !important;min-width:0 !important}' +
+    '#gmViewBtn,#gmViewBtn#gmViewBtn{position:static !important;inset:auto !important;transform:none !important;margin:0 !important;' +
+      'display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;' +
+      'height:52px !important;min-height:52px !important;width:auto !important;padding:0 18px !important;border-radius:26px !important;' +
+      'font-size:15px !important;font-weight:800 !important;box-shadow:0 4px 14px rgba(0,0,0,.45) !important}' +
     '#gmViewBtn svg,#gmViewBtn#gmViewBtn svg{width:24px !important;height:24px !important}' +
-    '#gmThemeBtn,#gmThemeBtn#gmThemeBtn{position:fixed !important;left:141px !important;right:auto !important;bottom:74px !important;top:auto !important;' +
-      'z-index:400 !important;width:52px !important;height:52px !important;min-height:52px !important;' +
-      'border-radius:26px !important;transform:none !important;margin:0 !important;box-shadow:0 6px 18px rgba(0,0,0,.5) !important}' +
+    '#gmThemeBtn,#gmThemeBtn#gmThemeBtn{position:static !important;inset:auto !important;transform:none !important;margin:0 !important;' +
+      'display:inline-flex !important;align-items:center !important;justify-content:center !important;' +
+      'width:52px !important;height:52px !important;min-height:52px !important;border-radius:26px !important;' +
+      'box-shadow:0 4px 14px rgba(0,0,0,.45) !important}' +
     '#gmThemeBtn .gm-theme-icon{font-size:24px !important;line-height:1 !important}' +
     '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}' +
     'body{padding-bottom:150px !important}' +
-    'body.gm-gate-open #gmViewBtn#gmViewBtn{top:auto !important;bottom:74px !important;left:14px !important}' +
-    'body.gm-gate-open #gmThemeBtn#gmThemeBtn{top:auto !important;bottom:74px !important;left:141px !important}' +
-    '@media (max-width:520px){ main .rounded-3xl, main .rounded-2xl, main .rounded-xl { padding-bottom:70px !important } }' +
     'html.gm-wide{overflow-x:hidden !important}' +
-    'html.gm-wide body{overflow-x:hidden !important;max-width:100% !important}' +
-    'html.gm-wide #gmViewBtn,html.gm-wide #gmViewBtn#gmViewBtn{height:calc(52px * var(--gmdock-k,1)) !important;min-height:calc(52px * var(--gmdock-k,1)) !important;bottom:calc(74px * var(--gmdock-k,1)) !important;left:calc(14px * var(--gmdock-k,1)) !important;padding:0 calc(18px * var(--gmdock-k,1)) !important;border-radius:calc(26px * var(--gmdock-k,1)) !important;font-size:calc(15px * var(--gmdock-k,1)) !important;gap:calc(8px * var(--gmdock-k,1)) !important}' +
-    'html.gm-wide #gmViewBtn svg,html.gm-wide #gmViewBtn#gmViewBtn svg{width:calc(24px * var(--gmdock-k,1)) !important;height:calc(24px * var(--gmdock-k,1)) !important}' +
-    'html.gm-wide #gmThemeBtn,html.gm-wide #gmThemeBtn#gmThemeBtn{width:calc(52px * var(--gmdock-k,1)) !important;height:calc(52px * var(--gmdock-k,1)) !important;min-height:calc(52px * var(--gmdock-k,1)) !important;bottom:calc(74px * var(--gmdock-k,1)) !important;left:calc(141px * var(--gmdock-k,1)) !important;border-radius:calc(26px * var(--gmdock-k,1)) !important}' +
-    'html.gm-wide #gmThemeBtn .gm-theme-icon{font-size:calc(24px * var(--gmdock-k,1)) !important}';
+    'html.gm-wide body{overflow-x:hidden !important;max-width:100% !important}';
   function ensure() {
-    if (document.getElementById('gmDockRestoreCss')) return;
-    var st = document.createElement('style'); st.id = 'gmDockRestoreCss'; st.textContent = CSS; document.head.appendChild(st);
+    if (document.getElementById('gmDockBarCss')) return;
+    var st = document.createElement('style'); st.id = 'gmDockBarCss'; st.textContent = CSS; document.head.appendChild(st);
   }
-  function unstick() {
-    ['gmViewBtn', 'gmThemeBtn'].forEach(function (id) {
-      var b = document.getElementById(id);
-      if (b && b.parentElement && b.parentElement.id === 'headerTools') { try { document.body.appendChild(b); } catch (e) {} }
-    });
+  function place() {
+    var bar = document.getElementById('gmTabBar');
+    var v = document.getElementById('gmViewBtn'), t = document.getElementById('gmThemeBtn');
+    if (!bar || !v || !t) return;
+    var row = document.getElementById('gmDockBarRow');
+    if (!row) {
+      row = document.createElement('div');
+      row.id = 'gmDockBarRow';
+      bar.insertBefore(row, bar.firstChild);
+    }
+    if (v.parentElement !== row) row.appendChild(v);
+    if (t.parentElement !== row) row.appendChild(t);
+    var hidden = v.classList.contains('gm-dock-hidden') && t.classList.contains('gm-dock-hidden');
+    row.style.display = hidden ? 'none' : 'flex';
   }
-  function scale() {
-    try {
-      var wide = document.documentElement.classList.contains('gm-wide');
-      var vs = (window.visualViewport && window.visualViewport.scale) || 1;
-      var k = wide ? Math.max(1, Math.min(3, 1 / vs)) : 1;
-      document.documentElement.style.setProperty('--gmdock-k', k.toFixed(4));
-    } catch (e) {}
-  }
-  function boot() { ensure(); unstick(); scale(); }
-  window.addEventListener('resize', function () { try { scale(); } catch (e) {} });
+  function boot() { ensure(); place(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  setInterval(function () { try { boot(); } catch (e) {} }, 1200);
+  setInterval(function () { try { boot(); } catch (e) {} }, 1000);
 })();
 </script>
 
