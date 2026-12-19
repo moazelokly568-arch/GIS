@@ -2177,7 +2177,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examnav-2026-12-19';
+  window.GM_BUILD = 'examnav2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6194,17 +6194,22 @@ window.INTERVIEW_BANK = [
 })();
 </script>
 <script>
-/* gm-exam-actions: أزرار التنقل في الامتحان تفضل في الشاشة، والمؤقت كمان */
+/* gm-exam-actions: شريط أزرار الامتحان ثابت فوق شريط التابات، ومعاه المؤقت */
 (function () {
-  var CSS = 'html body #examRunnerSubView .gm-runner-actions{' +
-    'position:sticky !important;bottom:calc(60px + env(safe-area-inset-bottom)) !important;' +
-    'z-index:60 !important;background:#0f172a !important;border-top:1px solid #1e293b !important;' +
-    'padding:8px 2px !important;margin:0 !important;box-shadow:0 -10px 24px rgba(2,6,23,.55) !important}' +
-    'html body #examRunnerSubView .gm-runner-actions .gm-runner-submit{flex:1 1 auto}' +
-    '#runnerTimerBox.gm-timer-pin{position:sticky !important;top:6px !important;z-index:59 !important;' +
-    'background:#020617 !important;box-shadow:0 6px 18px rgba(2,6,23,.6) !important}' +
-    '@media (max-width:520px){html body #examRunnerSubView .gm-runner-actions{gap:6px !important}' +
-    'html body #examRunnerSubView .gm-runner-actions button{padding-left:10px !important;padding-right:10px !important}}';
+  var CSS = '#examRunnerSubView:not(.hidden) .gm-runner-actions{' +
+      'position:fixed !important;left:0 !important;right:0 !important;' +
+      'bottom:calc(60px + env(safe-area-inset-bottom)) !important;z-index:65 !important;' +
+      'background:#0f172a !important;border-top:1px solid #1e293b !important;' +
+      'padding:8px 10px !important;margin:0 !important;display:flex !important;flex-wrap:nowrap !important;' +
+      'align-items:center !important;gap:6px !important;box-shadow:0 -10px 24px rgba(2,6,23,.6) !important}' +
+    '#examRunnerSubView:not(.hidden) .gm-runner-actions button{' +
+      'flex:1 1 0 !important;min-width:0 !important;padding-left:8px !important;padding-right:8px !important;' +
+      'white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+    '#examRunnerSubView:not(.hidden){padding-bottom:140px !important}' +
+    '.gm-timer-chip{flex:0 0 auto !important;background:#020617 !important;border:1px solid rgba(251,191,36,.45) !important;' +
+      'color:#fbbf24 !important;font-weight:800 !important;border-radius:12px !important;padding:7px 9px !important;' +
+      'font-size:12px !important;line-height:1 !important;direction:ltr !important}';
+  var chip = null;
   function wire() {
     var st = document.getElementById('gmExamNavCss');
     if (!st) { st = document.createElement('style'); st.id = 'gmExamNavCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -6212,15 +6217,23 @@ window.INTERVIEW_BANK = [
     if (!prev) return;
     var row = prev.parentElement;
     if (row && !row.classList.contains('gm-runner-actions')) row.classList.add('gm-runner-actions');
-    var sub = document.getElementById('runnerSubmitExamBtn');
-    if (sub && !sub.classList.contains('gm-runner-submit')) sub.classList.add('gm-runner-submit');
-    var timer = document.getElementById('runnerTimerBox');
-    if (timer && !timer.classList.contains('gm-timer-pin')) timer.classList.add('gm-timer-pin');
+    if (row && !chip) {
+      chip = document.createElement('span');
+      chip.className = 'gm-timer-chip';
+      chip.id = 'gmRunnerTimerChip';
+      chip.textContent = '--:--';
+      row.insertBefore(chip, row.firstChild);
+    }
+    var src = document.getElementById('runnerTimerDisplay');
+    if (chip && src) {
+      var v = (src.textContent || '').trim();
+      if (v && chip.textContent !== v) chip.textContent = v;
+    }
   }
   function loop() { try { wire(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loop);
   else loop();
-  setInterval(loop, 800);
+  setInterval(loop, 500);
   window.gmExamNav = loop;
 })();
 </script>
