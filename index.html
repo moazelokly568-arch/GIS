@@ -2220,7 +2220,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certfix2-2026-12-19';
+  window.GM_BUILD = 'certsafe-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6512,19 +6512,10 @@ window.INTERVIEW_BANK = [
         syncedAt: { stringValue: new Date().toISOString() }
       } };
       var mask = 'updateMask.fieldPaths=code&updateMask.fieldPaths=payload&updateMask.fieldPaths=studentName&updateMask.fieldPaths=title&updateMask.fieldPaths=issuedAt&updateMask.fieldPaths=status&updateMask.fieldPaths=syncedAt';
-      var shortCode = String(cert.id).split('-').slice(0, 3).join('-');
-      var writes = [cert.id];
-      if (shortCode && shortCode !== String(cert.id)) writes.push(shortCode);
-      return Promise.all(writes.map(function (id) {
-        var b2 = JSON.parse(JSON.stringify(body));
-        b2.fields.code = { stringValue: String(cert.id).toUpperCase() };
-        return fetch(certUrl(id) + '?' + mask, {
-          method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(b2)
-        }).then(function (r) { return r.ok; }).catch(function () { return false; });
-      })).then(function (res) {
-        if (res[0]) { markUploaded(cert.id); return true; }
-        return false;
-      });
+      return fetch(certUrl(cert.id) + '?' + mask, {
+        method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      }).then(function (r) { if (r.ok) { markUploaded(cert.id); return true; } return false; })
+        .catch(function () { return false; });
     }).catch(function () { return false; });
   }
   function fetchCert(code) {
@@ -6569,11 +6560,16 @@ window.INTERVIEW_BANK = [
         if (local || !box) return res;
         box.classList.remove('hidden');
         box.innerHTML = '<div class="text-xs text-slate-300 font-bold">بيدوّر على رقم التحقق في سجل المنصة…</div>';
-        var short = String(n).split('-').slice(0, 3).join('-');
+        if (!/^GMP-\d{4}-\d{4}-[A-Z0-9]{4,}$/.test(n)) {
+          if (box) {
+            box.classList.remove('hidden');
+            box.innerHTML = '<div style="background:rgba(120,53,15,.45);border:1px solid #f59e0b;border-radius:16px;padding:14px;color:#fde68a;font-size:12px;font-weight:800;line-height:1.9">' +
+              '⚠️ الكود ناقص، انسخه كامل من الشهادة.<br><span style="font-weight:600;color:#e2e8f0">' +
+              'الكود الكامل شكله: GMP-YYYY-NNNN-XXXXXX (زي GMP-2026-7762-L6JPYT).</span></div>';
+          }
+          return res;
+        }
         fetchCert(n).then(function (cert) {
-          if (!cert && short && short !== n) { window.__gmCertDbg.step = 'retry-short'; return fetchCert(short); }
-          return cert;
-        }).then(function (cert) {
           if (!cert) {
             orig.apply(null, [code, box]);
             try {
@@ -6600,6 +6596,27 @@ window.INTERVIEW_BANK = [
     wrapped.__gmCloud = 1;
     window.verifyCertificateByCode = wrapped;
   }
+  function addCopyBtn(el, code) {
+    try {
+      if (!el.parentElement || el.parentElement.querySelector('[data-gm-copy]')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-gm-copy', code);
+      b.textContent = '📋';
+      b.title = 'انسخ الكود كامل';
+      b.style.cssText = 'margin-inline-start:6px;background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:8px;padding:2px 6px;font-size:11px;cursor:pointer';
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
+          else { var ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+          b.textContent = '✓';
+          setTimeout(function () { b.textContent = '📋'; }, 1500);
+        } catch (e) { b.textContent = '✗'; }
+      });
+      el.parentElement.appendChild(b);
+    } catch (e) {}
+  }
   function codeWrap() {
     try {
       var els = document.querySelectorAll('span,div,b,strong,code,td');
@@ -6612,6 +6629,7 @@ window.INTERVIEW_BANK = [
           el.style.overflow = 'visible';
           el.style.textOverflow = 'clip';
           el.style.wordBreak = 'break-all';
+          if (/^GMP-\d{4}-\d{4}-[A-Z0-9]{4,}$/.test(t)) addCopyBtn(el, t);
         }
       }
     } catch (e) {}
