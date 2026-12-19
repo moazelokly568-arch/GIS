@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.admincards-2026-12-19;
+  window.GM_BUILD = 'admincards2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6854,7 +6854,7 @@ window.INTERVIEW_BANK = [
     return 0;
   }
   function endsMs(d) { return tsMs(d, 'expiresAtMs') || tsMs(d, 'expiresAt') || tsMs(d, 'trialEndsAt'); }
-  function arrLen(name) { try { var a = window[name]; return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
+  function arrLen(name) { try { var a = eval(name); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
 
   var CARDS = [
     { id: 'gmC_students', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
