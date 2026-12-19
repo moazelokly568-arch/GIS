@@ -2177,7 +2177,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'phone-fallback-2026-12-19';
+  window.GM_BUILD = 'fix6-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3550,18 +3550,6 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   }
 
   function saveWidth(v) { try { localStorage.setItem(WIDTH_KEY, v); } catch (e) {} }
-  var FORCE_KEY = 'gm_view_phone_desktop';
-  function isPhoneDevice() {
-    var w = 0;
-    try { w = Math.min(screen.width || 0, screen.height || 0); } catch (e) {}
-    if (!w) { try { w = Math.min(window.innerWidth || 0, window.innerHeight || 0); } catch (e) {} }
-    if (w && w <= 430) return true;
-    var ua = navigator.userAgent || '';
-    return /;\s*wv[);]/i.test(ua) || /\bwv\b/i.test(ua);
-  }
-  function forcedDesktop() { try { return localStorage.getItem(FORCE_KEY) === '1'; } catch (e) { return false; } }
-  function setForcedDesktop(on) { try { if (on) localStorage.setItem(FORCE_KEY, '1'); else localStorage.removeItem(FORCE_KEY); } catch (e) {} }
-  function effective(v) { return (v === 'desktop' && isPhoneDevice() && !forcedDesktop()) ? 'mobile' : v; }
 
   function widthPx() { return WIDTHS[storedWidth()]; }
 
@@ -3580,7 +3568,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   function current() {
     var s = stored();
-    if (s) return effective(s);
+    if (s) return s;
     var m = meta();
     var c = m ? (m.getAttribute('content') || '') : '';
     return (c && c !== M_MOBILE) ? 'desktop' : 'mobile';
@@ -3669,7 +3657,6 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       }
       save(picked);
       saveWidth(pendingWidth);
-      setForcedDesktop(picked === 'desktop' && isPhoneDevice());
       apply(picked);
       close();
     });
@@ -3789,7 +3776,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
   // on load: honour a saved choice; if there is none, leave the page exactly as it shipped
   var saved = stored();
-  if (saved) apply(effective(saved));
+  if (saved) apply(saved);
   else paint(current());
   fit();
 })();
@@ -4540,6 +4527,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 })();
 </script>
 <style id="gmAzkarCss">
+  #gmAzkarModal > div.absolute{left:0 !important;right:0 !important;width:auto !important}
+  #gmAzkarModal .gmz-panel{width:100% !important;max-width:100vw !important;box-sizing:border-box !important}
+  #gmAzkarClose{min-height:44px !important;min-width:72px !important;flex:0 0 auto !important}
+
   #gmAzkarModal .gmz-panel{background:#020617;border-color:#334155;color:#e2e8f0}
   #gmAzkarModal .gmz-head{background:#0b1220;border-color:#1e293b}
   #gmAzkarModal .gmz-title{color:#fff}
@@ -5151,8 +5142,11 @@ P4,1.245,,1.860</textarea></label>
   function zoneOf(lon) { return Math.floor((lon + 180) / 6) + 1; }
   function bandOf(lat) {
     var bands = 'CDEFGHJKLMNPQRSTUVWX';
-    if (lat < -80 || lat > 84) return '?';
-    return bands.charAt(Math.floor((lat + 80) / 8));
+    if (!(lat >= -80 && lat <= 84)) return '';
+    var i = Math.floor((lat + 80) / 8);
+    if (i < 0) i = 0;
+    if (i > bands.length - 1) i = bands.length - 1;
+    return bands.charAt(i);
   }
   function toUTM(lat, lon, zone) {
     zone = zone || zoneOf(lon);
@@ -5211,6 +5205,10 @@ P4,1.245,,1.860</textarea></label>
   function calcUtmForward() {
     var lat = num('gmtLat'), lon = num('gmtLon');
     if (!isFinite(lat) || !isFinite(lon)) { out('gmtUtmFwdOut', ''); return; }
+    if (lat < -80 || lat > 84 || lon < -180 || lon > 180) {
+      out('gmtUtmFwdOut', '<span style="color:#fca5a5;font-weight:800">⚠️ إدخال خارج النطاق: خط العرض لازم يكون بين −80 و84، وخط الطول بين −180 و180. صحّح الأرقام الأول.</span>');
+      return;
+    }
     var r = toUTM(lat, lon);
     out('gmtUtmFwdOut', 'UTM: <b>E ' + n3(r.e) + '</b> , <b>N ' + n3(r.n) + '</b> — Zone ' + r.zone + r.band +
       ' (central meridian ' + r.lon0 + '\u00b0)');
@@ -5219,7 +5217,8 @@ P4,1.245,,1.860</textarea></label>
   function calcUtmInverse() {
     var e = num('gmtE'), n = num('gmtN'), z = num('gmtZone');
     if (!isFinite(e) || !isFinite(n) || !isFinite(z)) { out('gmtUtmInvOut', ''); return; }
-    var r = fromUTM(e, n, z, n > 5000000 && false);
+    var south = (n >= 10000000) || (n <= 1116000);
+    var r = fromUTM(e, n, z, south);
     out('gmtUtmInvOut', 'Lat <b>' + n6(r.lat) + '</b>\u00b0 , Lon <b>' + n6(r.lon) + '</b>\u00b0 (' +
       ddToDms(r.lat) + ' , ' + ddToDms(r.lon) + ')');
   }
@@ -5301,8 +5300,11 @@ P4,1.245,,1.860</textarea></label>
       lastRl = r;
       html += '<div>' + name + ': HI <b>' + n3(hi) + '</b> — RL <b>' + n3(r) + '</b></div>';
     });
-    html += '<div>التحقيق: ΣBS ' + n3(sumBs) + ' − ΣFS ' + n3(sumFs) + ' − ΣIS ' + n3(sumIs) + ' = <b>' +
-      n3(sumBs - sumFs - sumIs) + '</b> ، وفرق المنسوب الفعلي = <b>' + n3(lastRl - rl) + '</b></div>';
+    var closure = sumBs - sumFs, realDiff = lastRl - rl, okClosure = Math.abs(closure - realDiff) < 0.0005;
+    html += '<div>التحقيق: ΣBS ' + n3(sumBs) + ' − ΣFS ' + n3(sumFs) + ' = <b>' + n3(closure) +
+      '</b> ، وفرق المنسوب الفعلي (آخر RL − أول RL) = <b>' + n3(realDiff) + '</b> ' +
+      (okClosure ? '<span style="color:#34d399;font-weight:800">✓ مطابق</span>' : '<span style="color:#f87171;font-weight:800">⚠️ مش مطابق — راجع القراءات</span>') +
+      (sumIs ? ' <span style="opacity:.7">(قراءات الوسط ΣIS ' + n3(sumIs) + ' مش داخلة في التحقيق)</span>' : '') + '</div>';
     out('gmtLevelOut', html);
   }
   function calcTraverse() {
@@ -6163,5 +6165,29 @@ window.INTERVIEW_BANK = [
   window.gmToolsFitSync = sync;
 })();
 
+</script>
+<script>
+/* gm-azkar-fit: الشيت ياخد عرض الجهاز، والإغلاق يشتغل بالضغط على الخلفية كمان */
+(function () {
+  function wire() {
+    var bd = document.getElementById('gmAzkarBackdrop');
+    var modal = document.getElementById('gmAzkarModal');
+    if (bd && !bd.getAttribute('data-gmAzkarBd')) {
+      bd.setAttribute('data-gmAzkarBd', '1');
+      bd.addEventListener('click', function () {
+        var c = document.getElementById('gmAzkarClose');
+        if (c) c.click();
+      });
+    }
+    if (modal && !modal.getAttribute('data-gmAzkarFit')) {
+      modal.setAttribute('data-gmAzkarFit', '1');
+      var panel = modal.querySelector('.gmz-panel');
+      if (panel) { panel.style.maxHeight = '100dvh'; panel.style.overflowY = 'auto'; }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+  window.gmAzkarFit = wire;
+})();
 </script>
 </body></html>
