@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincards4-2026-12-19';
+  window.GM_BUILD = 'dockback-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6960,27 +6960,37 @@ window.INTERVIEW_BANK = [
 
 
 <script>
-/* gm-dock-slot: زر العرض والوضع في الهيدر في مكان محجوز، مش عايم فوق الكروت */
+/* gm-dock-restore: زر العرض والوضع عايمين تحت على الشمال، أكبر، وبعيد عن الكلام */
 (function () {
   'use strict';
-  var CSS = '#gmViewBtn,#gmThemeBtn{position:static !important;inset:auto !important;transform:none !important;opacity:1 !important;pointer-events:auto !important;margin-inline-start:6px !important;width:38px !important;height:38px !important;border-radius:12px !important;box-shadow:none !important}' +
-    '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{display:none !important}';
-  function ensureCss() {
-    if (document.getElementById('gmDockSlotCss')) return;
-    var st = document.createElement('style'); st.id = 'gmDockSlotCss'; st.textContent = CSS; document.head.appendChild(st);
+  var CSS =
+    '#gmViewBtn{position:fixed !important;left:14px !important;right:auto !important;bottom:128px !important;top:auto !important;' +
+      'z-index:400 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;' +
+      'height:52px !important;min-height:52px !important;width:auto !important;min-width:0 !important;padding:0 18px !important;' +
+      'border-radius:26px !important;font-size:15px !important;font-weight:800 !important;gap:8px !important;' +
+      'box-shadow:0 6px 18px rgba(0,0,0,.5) !important;transform:none !important;margin:0 !important}' +
+    '#gmViewBtn svg{width:24px !important;height:24px !important}' +
+    '#gmThemeBtn{position:fixed !important;left:14px !important;right:auto !important;bottom:192px !important;top:auto !important;' +
+      'z-index:400 !important;width:52px !important;height:52px !important;min-height:52px !important;' +
+      'border-radius:26px !important;transform:none !important;margin:0 !important;box-shadow:0 6px 18px rgba(0,0,0,.5) !important}' +
+    '#gmThemeBtn .gm-theme-icon{font-size:24px !important;line-height:1 !important}' +
+    '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}' +
+    'body{padding-bottom:236px !important}' +
+    'html.gm-wide{overflow-x:hidden !important}' +
+    'html.gm-wide body{overflow-x:hidden !important;max-width:100% !important}';
+  function ensure() {
+    if (document.getElementById('gmDockRestoreCss')) return;
+    var st = document.createElement('style'); st.id = 'gmDockRestoreCss'; st.textContent = CSS; document.head.appendChild(st);
   }
-  function move() {
-    ensureCss();
-    var host = document.getElementById('headerTools');
-    var v = document.getElementById('gmViewBtn'), t = document.getElementById('gmThemeBtn');
-    if (!host || !v || !t) return false;
-    if (v.parentElement === host && t.parentElement === host) return true;
-    try { host.appendChild(v); host.appendChild(t); } catch (e) { return false; }
-    return true;
+  function unstick() {
+    ['gmViewBtn', 'gmThemeBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b && b.parentElement && b.parentElement.id === 'headerTools') { try { document.body.appendChild(b); } catch (e) {} }
+    });
   }
-  window.gmDockSlot = move;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', move); else move();
-  setInterval(function () { try { move(); } catch (e) {} }, 1500);
+  function boot() { ensure(); unstick(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  setInterval(function () { try { boot(); } catch (e) {} }, 1200);
 })();
 </script>
 
