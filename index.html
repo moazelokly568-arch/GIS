@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'adminentry-2026-12-19';
+  window.admincards-2026-12-19;
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6829,18 +6829,12 @@ window.INTERVIEW_BANK = [
 </script>
 
 <script>
-/* gm-admin-kpi: أرقام لوحة الإدارة كلها من سيرفر المنصة، وكل رقم جنبه معناه في سطر */
+/* gm-admin-kpi: كل رقم في لوحة الإدارة من مصدر حقيقي، وكل كارت جنبه تعريفه في سطر */
 (function () {
   'use strict';
   function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
   var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
-  function token() {
-    try {
-      if (typeof window.gmSubToken === 'function') return window.gmSubToken();
-      if (typeof subToken === 'function') return subToken();
-    } catch (e) {}
-    return Promise.resolve(null);
-  }
+  function token() { try { if (typeof window.gmSubToken === 'function') return window.gmSubToken(); if (typeof subToken === 'function') return subToken(); } catch (e) {} return Promise.resolve(null); }
   function listCol(col) {
     return token().then(function (t) {
       if (!t) return [];
@@ -6860,67 +6854,103 @@ window.INTERVIEW_BANK = [
     return 0;
   }
   function endsMs(d) { return tsMs(d, 'expiresAtMs') || tsMs(d, 'expiresAt') || tsMs(d, 'trialEndsAt'); }
+  function arrLen(name) { try { var a = window[name]; return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
+
   var CARDS = [
-    { id: 'gmKpiStudents', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
-    { id: 'gmKpiActiveSubs', label: 'اشتراكات سارية', color: 'text-teal-400', def: 'اشتراك حالته active وتاريخ انتهائه لسه مجاش' },
-    { id: 'gmKpiExpiredSubs', label: 'اشتراكات منتهية', color: 'text-rose-400', def: 'اشتراك حالته expired أو تاريخ انتهائه عدّى' },
-    { id: 'gmKpiCerts', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
-    { id: 'gmKpiRegReq', label: 'طلبات تسجيل', color: 'text-sky-400', def: 'طلبات تسجيل لسه محتاجة قرار (pending)' },
-    { id: 'gmKpiUpReq', label: 'طلبات ترقية', color: 'text-indigo-400', def: 'طلبات ترقية باقة لسه محتاجة قرار (pending)' }
+    { id: 'gmC_students', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
+    { id: 'gmC_activeSubs', label: 'اشتراكات سارية', color: 'text-teal-400', def: 'اشتراك حالته active وتاريخ انتهائه لسه مجاش' },
+    { id: 'gmC_expiredSubs', label: 'اشتراكات منتهية', color: 'text-rose-400', def: 'اشتراك حالته expired أو تاريخ انتهائه عدّى' },
+    { id: 'gmC_certs', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
+    { id: 'gmC_regReq', label: 'طلبات تسجيل معلقة', color: 'text-sky-400', def: 'طلبات تسجيل حالتها pending على السيرفر' },
+    { id: 'gmC_upReq', label: 'طلبات ترقية معلقة', color: 'text-indigo-400', def: 'طلبات ترقية باقة حالتها pending على السيرفر' },
+    { id: 'gmC_courses', label: 'كورسات المنصة', color: 'text-white', def: 'عدد الكورسات في محتوى المنصة (COURSES_DATA)' },
+    { id: 'gmC_roadmaps', label: 'المسارات', color: 'text-white', def: 'عدد المسارات في محتوى المنصة (ROADMAPS_DATA)' },
+    { id: 'gmC_projects', label: 'مشاريع المنصة', color: 'text-white', def: 'عدد المشاريع في محتوى المنصة (PROJECTS_DATA)' },
+    { id: 'gmC_exams', label: 'اختبارات متاحة', color: 'text-white', def: 'عدد الاختبارات في محتوى المنصة (EXAMS_DATA)' },
+    { id: 'gmC_files', label: 'ملفات تدريب', color: 'text-white', def: 'عدد ملفات مركز التدريب في المحتوى (TRAINING_FILES_DATA)' }
   ];
+
   function cardHtml(c) {
     return '<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5">' +
       '<div class="text-[11px] text-slate-400 font-bold">' + c.label + '</div>' +
-      '<div id="' + c.id + '" class="text-xl sm:text-2xl font-extrabold ' + c.color + ' mt-1 ltr-num">—</div>' +
+      '<div id="' + c.id + '" class="text-xl sm:text-2xl font-extrabold ' + c.color + ' mt-1 ltr-num">…</div>' +
       '<div class="text-[10px] text-slate-400 mt-0.5 leading-relaxed">' + c.def + '</div></div>';
   }
+
+  /* نخفي الكروت القديمة اللي أرقامها ثابتة أو ملهاش مصدر، ونعرض مجموعة واحدة */
+  function hideOld() {
+    var anchor = document.getElementById('adminKpiStudentsCount');
+    if (anchor) {
+      var grid = anchor.closest('.grid');
+      if (grid) grid.style.display = 'none';
+    }
+    var junk = /إحصائيات الاستخدام|متوسط نتائج الطلاب|معدل إتمام الكورسات والمسارات|استخدام معرض الخرائط وملفات التدريب/;
+    document.querySelectorAll('div').forEach(function (el) {
+      if (el.children.length > 2) return;
+      var t = (el.textContent || '').trim();
+      if (!t || t.length > 120 || !junk.test(t)) return;
+      var card = el.closest('.rounded-2xl') || el.parentElement;
+      if (card && card !== document.body) card.style.display = 'none';
+    });
+  }
+
   function ensureRow() {
-    if (document.getElementById('gmKpiRow')) return true;
+    if (document.getElementById('gmCardsRow')) return true;
     var anchor = document.getElementById('adminKpiStudentsCount');
     if (!anchor) return false;
     var grid = anchor.closest('.grid');
     if (!grid || !grid.parentElement) return false;
     var row = document.createElement('div');
-    row.id = 'gmKpiRow';
-    row.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-2.5';
+    row.id = 'gmCardsRow';
+    row.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5';
     row.innerHTML = CARDS.map(cardHtml).join('');
-    grid.parentElement.insertBefore(row, grid.nextSibling);
+    grid.parentElement.insertBefore(row, grid);
+    var old = document.getElementById('gmKpiRow');
+    if (old) old.remove();
     return true;
   }
+
   function set(id, v) { var e = document.getElementById(id); if (e) e.textContent = String(v); }
+
   function refresh() {
-    if (!ensureRow()) return;
     if (!(window.gmAdmin && window.gmAdmin.isAdmin())) return;
+    if (!ensureRow()) return;
+    hideOld();
+    set('gmC_courses', arrLen('COURSES_DATA'));
+    set('gmC_roadmaps', arrLen('ROADMAPS_DATA'));
+    set('gmC_projects', arrLen('PROJECTS_DATA'));
+    set('gmC_exams', arrLen('EXAMS_DATA'));
+    set('gmC_files', arrLen('TRAINING_FILES_DATA'));
     Promise.all([listCol('students'), listCol('subscriptions'), listCol('certificates'), listCol('requests'), listCol('admins')]).then(function (res) {
       var admins = {}; res[4].forEach(function (d) { var e = docId(d).toLowerCase(); if (e) admins[e] = 1; });
       if (window.gmAdmin && window.gmAdmin.myEmail) admins[String(window.gmAdmin.myEmail()).toLowerCase()] = 1;
       var students = res[0].filter(function (d) { return !admins[(s(d, 'email') || docId(d)).toLowerCase()]; });
       var now = Date.now(), act = 0, exp = 0;
       res[1].forEach(function (d) {
-        var st = (s(d, 'status') || '').toLowerCase();
-        var end = endsMs(d);
-        if (st === 'expired' || (end && end < now)) exp++; else if (st === 'active' || st === 'trial') act++;
+        var st = (s(d, 'status') || '').toLowerCase(), end = endsMs(d);
+        if (st === 'expired' || st === 'ended' || (end && end < now)) exp++;
+        else if (st === 'active' || st === 'trial') act++;
       });
       var regReq = 0, upReq = 0;
       res[3].forEach(function (d) {
-        var st = (s(d, 'status') || 'pending').toLowerCase();
-        if (st !== 'pending') return;
+        if (((s(d, 'status') || 'pending').toLowerCase()) !== 'pending') return;
         if ((s(d, 'type') || '').toLowerCase() === 'upgrade') upReq++; else regReq++;
       });
-      set('gmKpiStudents', students.length);
-      set('gmKpiActiveSubs', act);
-      set('gmKpiExpiredSubs', exp);
-      set('gmKpiCerts', res[2].length);
-      set('gmKpiRegReq', regReq);
-      set('gmKpiUpReq', upReq);
-      var oldStudents = document.getElementById('adminKpiStudentsCount');
-      if (oldStudents) oldStudents.textContent = String(students.length);
+      set('gmC_students', students.length);
+      set('gmC_activeSubs', act);
+      set('gmC_expiredSubs', exp);
+      set('gmC_certs', res[2].length);
+      set('gmC_regReq', regReq);
+      set('gmC_upReq', upReq);
+      var oldCard = document.getElementById('adminKpiStudentsCount');
+      if (oldCard) oldCard.textContent = String(students.length);
     }).catch(function () {});
   }
-  window.gmAdminKpi = refresh;
+  window.gmAdminCards = refresh;
   setInterval(function () { try { refresh(); } catch (e) {} }, 4000);
 })();
 </script>
+
 
 <script>
 /* gm-dock-slot: زر العرض والوضع في الهيدر في مكان محجوز، مش عايم فوق الكروت */
