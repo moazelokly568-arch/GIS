@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockbar-2026-12-19';
+  window.GM_BUILD = 'dockbar2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6997,7 +6997,7 @@ window.INTERVIEW_BANK = [
     }
     if (v.parentElement !== row) row.appendChild(v);
     if (t.parentElement !== row) row.appendChild(t);
-    var hidden = v.classList.contains('gm-dock-hidden') && t.classList.contains('gm-dock-hidden');
+    var hidden = v.classList.contains('gm-dock-hidden') || t.classList.contains('gm-dock-hidden') || getComputedStyle(v).opacity === '0';
     row.style.display = hidden ? 'none' : 'flex';
   }
   function boot() { ensure(); place(); }
