@@ -1468,6 +1468,8 @@ service cloud.firestore {
       catch (e) { resolve(null); }
     });
   }
+  /* سجل الشهادات على السيرفر محتاج توكن الجلسة — بنصدّره للوحدة اللي بترفع الشهادات */
+  try { window.gmSubToken = subToken; } catch (e) {}
   function subField(v) {
     if (v === null || v === undefined) return { nullValue: null };
     if (typeof v === 'number') return { integerValue: String(v) };
@@ -2213,7 +2215,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'certcode-2026-12-19';
+  window.GM_BUILD = 'certcode2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6481,7 +6483,13 @@ window.INTERVIEW_BANK = [
     return 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/certificates/' +
       encodeURIComponent(String(code || '').trim().toUpperCase());
   }
-  function token() { try { return (typeof subToken === 'function') ? subToken() : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
+  function token() {
+    try {
+      if (typeof window.gmSubToken === 'function') return window.gmSubToken();
+      if (typeof subToken === 'function') return subToken();
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
   function isAdminNow() { try { return (typeof isCurrentUserAdmin === 'function') && !!isCurrentUserAdmin(); } catch (e) { return false; } }
   function certs() { try { return (typeof ISSUED_CERTIFICATES_DATA !== 'undefined') ? ISSUED_CERTIFICATES_DATA : []; } catch (e) { return []; } }
 
