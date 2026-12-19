@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincards3-2026-12-19';
+  window.GM_BUILD = 'admincards4-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6862,6 +6862,8 @@ window.INTERVIEW_BANK = [
     { id: 'gmC_certs', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
     { id: 'gmC_regReq', label: 'طلبات تسجيل معلقة', color: 'text-sky-400', def: 'طلبات تسجيل حالتها pending على السيرفر' },
     { id: 'gmC_upReq', label: 'طلبات ترقية معلقة', color: 'text-indigo-400', def: 'طلبات ترقية باقة حالتها pending على السيرفر' },
+    { id: 'gmC_attempts', label: 'اختبارات منفذة', color: 'text-amber-400', def: 'عدد محاولات الاختبار المسجلة على سيرفر المنصة' },
+    { id: 'gmC_avgScore', label: 'متوسط نتيجة المحاولات', color: 'text-fuchsia-400', def: 'متوسط نسبة النجاح في كل المحاولات المسجلة على السيرفر' },
     { id: 'gmC_courses', label: 'كورسات المنصة', color: 'text-white', def: 'عدد الكورسات في محتوى المنصة (COURSES_DATA)' },
     { id: 'gmC_roadmaps', label: 'المسارات', color: 'text-white', def: 'عدد المسارات في محتوى المنصة (ROADMAPS_DATA)' },
     { id: 'gmC_projects', label: 'مشاريع المنصة', color: 'text-white', def: 'عدد المشاريع في محتوى المنصة (PROJECTS_DATA)' },
@@ -6922,7 +6924,7 @@ window.INTERVIEW_BANK = [
     set('gmC_projects', arrLen('PROJECTS_DATA'));
     set('gmC_exams', arrLen('EXAMS_DATA'));
     set('gmC_files', arrLen('TRAINING_FILES_DATA'));
-    Promise.all([listCol('students'), listCol('subscriptions'), listCol('certificates'), listCol('requests'), listCol('admins')]).then(function (res) {
+    Promise.all([listCol('students'), listCol('subscriptions'), listCol('certificates'), listCol('requests'), listCol('admins'), listCol('exam_attempts')]).then(function (res) {
       var admins = {}; res[4].forEach(function (d) { var e = docId(d).toLowerCase(); if (e) admins[e] = 1; });
       if (window.gmAdmin && window.gmAdmin.myEmail) admins[String(window.gmAdmin.myEmail()).toLowerCase()] = 1;
       var students = res[0].filter(function (d) { return !admins[(s(d, 'email') || docId(d)).toLowerCase()]; });
@@ -6943,6 +6945,10 @@ window.INTERVIEW_BANK = [
       set('gmC_certs', res[2].length);
       set('gmC_regReq', regReq);
       set('gmC_upReq', upReq);
+      var attempts = res[5] || [], sumPct = 0, nPct = 0;
+      attempts.forEach(function (d) { var p = Number(s(d, 'percent')); if (isFinite(p)) { sumPct += p; nPct++; } });
+      set('gmC_attempts', attempts.length);
+      set('gmC_avgScore', nPct ? Math.round(sumPct / nPct) + '%' : 'مفيش محاولات بعد');
       var oldCard = document.getElementById('adminKpiStudentsCount');
       if (oldCard) oldCard.textContent = String(students.length);
     }).catch(function () {});
