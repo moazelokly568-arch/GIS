@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examdock-2026-12-19';
+  window.GM_BUILD = 'admincore-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6671,4 +6671,152 @@ window.INTERVIEW_BANK = [
   setInterval(loop, 1500);
 })();
 </script>
+<script>
+/* gm-admin-core: الأدمن من الداتا (admins/{email}) + الطلاب من سيرفر المنصة مش من ذاكرة الموبايل */
+(function () {
+  'use strict';
+  var ADMIN = null;              /* null = لسه مش معروف، true/false بعد القراءة */
+  var ADMIN_EMAILS = {};         /* إيميلات الإدارة من كولكشن admins */
+  var MY_EMAIL = '';
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  function token() {
+    try {
+      if (typeof window.gmSubToken === 'function') return window.gmSubToken();
+      if (typeof subToken === 'function') return subToken();
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function emailFromToken(t) {
+    try {
+      var p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var j = JSON.parse(decodeURIComponent(escape(atob(p))));
+      return String(j.email || '').toLowerCase();
+    } catch (e) { return ''; }
+  }
+  function getDoc(path) {
+    return token().then(function (t) {
+      if (!t) return null;
+      return fetch(BASE + path, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; });
+    }).catch(function () { return null; });
+  }
+  function listCol(col) {
+    return token().then(function (t) {
+      if (!t) return [];
+      return fetch(BASE + col + '?pageSize=300', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
+        .then(function (j) { return j.documents || []; });
+    }).catch(function () { return []; });
+  }
+  function putDoc(path, fields) {
+    return token().then(function (t) {
+      if (!t) return false;
+      var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+      return fetch(BASE + path + '?' + mask, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: fields })
+      }).then(function (r) { return r.ok; });
+    }).catch(function () { return false; });
+  }
+  function sval(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function docId(d) { return (d.name || '').split('/').pop(); }
+  function fieldStr(d, k) { try { return (d.fields && d.fields[k] && d.fields[k].stringValue) || ''; } catch (e) { return ''; } }
+
+  /* 1) مين الأدمن: من admins/{email} في السيرفر، مش من دور محلي */
+  function loadIdentity() {
+    return token().then(function (t) {
+      if (!t) { ADMIN = false; return false; }
+      MY_EMAIL = emailFromToken(t);
+      if (!MY_EMAIL) { ADMIN = false; return false; }
+      return getDoc('admins/' + encodeURIComponent(MY_EMAIL)).then(function (d) {
+        ADMIN = !!d;
+        if (ADMIN) {
+          return listCol('admins').then(function (rows) {
+            rows.forEach(function (r) { var e = docId(r).toLowerCase(); if (e) ADMIN_EMAILS[e] = 1; });
+            if (MY_EMAIL) ADMIN_EMAILS[MY_EMAIL] = 1;
+            return true;
+          });
+        }
+        return false;
+      });
+    }).catch(function () { ADMIN = false; return false; });
+  }
+
+  /* 2) الطلاب: نسخة على سيرفر المنصة، من غير الإدارة */
+  var origAll = null;
+  function mirrorMe() {
+    if (!MY_EMAIL || ADMIN) return Promise.resolve(false);
+    var local = Promise.resolve([]);
+    try { local = origAll ? origAll() : Promise.resolve([]); } catch (e) {}
+    return local.then(function (rows) {
+      var me = (rows || []).filter(function (r) { return String(r.email || '').toLowerCase() === MY_EMAIL; })[0] || {};
+      var fields = {
+        email: sval(MY_EMAIL),
+        name: sval(me.name || MY_EMAIL),
+        specialty: sval(me.specialty || ''),
+        role: sval('student'),
+        updatedAt: sval(new Date().toISOString())
+      };
+      if (me.progress) { try { fields.progressJson = sval(JSON.stringify(me.progress)); } catch (e) {} }
+      return putDoc('students/' + encodeURIComponent(MY_EMAIL), fields);
+    });
+  }
+
+  function install() {
+    /* الأدمن: الحكم من الداتا */
+    var origIsAdmin = window.isCurrentUserAdmin;
+    window.isCurrentUserAdmin = function () { return ADMIN === true; };
+
+    /* قايمة الطلاب: من السيرفر، ومن غير أي أدمن */
+    if (typeof window.dbGetAllStudents === 'function' && !window.dbGetAllStudents.__gmServer) {
+      origAll = window.dbGetAllStudents;
+      var wrapped = function () {
+        if (ADMIN !== true) return Promise.resolve([]);
+        return listCol('students').then(function (docs) {
+          return docs.map(function (d) {
+            var email = (fieldStr(d, 'email') || docId(d)).toLowerCase();
+            var progress = {};
+            try { progress = JSON.parse(fieldStr(d, 'progressJson') || '{}') || {}; } catch (e) {}
+            return { email: email, name: fieldStr(d, 'name') || email, specialty: fieldStr(d, 'specialty') || '', role: fieldStr(d, 'role') || 'student', progress: progress };
+          }).filter(function (r) { return r.email && !ADMIN_EMAILS[r.email]; });
+        });
+      };
+      wrapped.__gmServer = 1;
+      window.dbGetAllStudents = wrapped;
+    }
+
+    /* أي رندر للوحة: نتأكد إن الهوية اتقرأت الأول */
+    var origRender = window.renderAdminDashboardUI;
+    if (typeof origRender === 'function' && !origRender.__gmWrapped) {
+      var rr = function () {
+        var self = this, args = arguments;
+        if (ADMIN === null) {
+          return loadIdentity().then(function () { return origRender.apply(self, args); }).catch(function () {});
+        }
+        return origRender.apply(self, args);
+      };
+      rr.__gmWrapped = 1;
+      window.renderAdminDashboardUI = rr;
+    }
+
+    if (window.isCurrentUserAdmin && !window.isCurrentUserAdmin.__gmOwn) {
+      var mine = function () { return ADMIN === true; };
+      mine.__gmOwn = 1;
+      window.isCurrentUserAdmin = mine;
+    }
+    loadIdentity().then(function () { try { mirrorMe(); } catch (e) {} });
+  }
+  setInterval(function () {
+    try {
+      if (!window.isCurrentUserAdmin || !window.isCurrentUserAdmin.__gmOwn) install();
+    } catch (e) {}
+  }, 2000);
+
+  window.gmAdmin = { reload: loadIdentity, isAdmin: function () { return ADMIN === true; }, myEmail: function () { return MY_EMAIL; }, admins: function () { return Object.keys(ADMIN_EMAILS); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
+})();
+</script>
+
 </body></html>
