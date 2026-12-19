@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincert2-2026-12-19';
+  window.GM_BUILD = 'admincert3-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7114,7 +7114,15 @@ window.INTERVIEW_BANK = [
       cb.setAttribute('data-gm-cert-btn', email);
       cb.textContent = '🎓 إصدار شهادة';
       cb.style.cssText = 'background:#f59e0b;border:0;color:#1c1917;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:800;white-space:nowrap;margin-inline-start:6px';
-      cb.onclick = function () { try { if (window.gmIssueCert) window.gmIssueCert(email, (tr.querySelector('td') || {}).innerText || email); } catch (e) {} };
+      cb.onclick = function () {
+        try {
+          var nm = '';
+          var first = tr.querySelector('td');
+          if (first) { var sp = first.querySelector('span'); nm = (sp && sp.innerText || first.innerText || '').trim(); }
+          if (!nm || nm.length > 60 || /[\n]/.test(nm)) nm = email;
+          if (window.gmIssueCert) window.gmIssueCert(email, nm);
+        } catch (e) {}
+      };
       cell.appendChild(cb);
       tr.appendChild(cell);
     });
