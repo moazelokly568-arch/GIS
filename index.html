@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admincore-2026-12-19';
+  window.GM_BUILD = 'admincore2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6725,8 +6725,15 @@ window.INTERVIEW_BANK = [
   function fieldStr(d, k) { try { return (d.fields && d.fields[k] && d.fields[k].stringValue) || ''; } catch (e) { return ''; } }
 
   /* 1) مين الأدمن: من admins/{email} في السيرفر، مش من دور محلي */
-  function loadIdentity() {
+  function waitToken(tries) {
     return token().then(function (t) {
+      if (t) return t;
+      if (tries <= 0) return null;
+      return new Promise(function (res) { setTimeout(res, 500); }).then(function () { return waitToken(tries - 1); });
+    });
+  }
+  function loadIdentity() {
+    return waitToken(20).then(function (t) {
       if (!t) { ADMIN = false; return false; }
       MY_EMAIL = emailFromToken(t);
       if (!MY_EMAIL) { ADMIN = false; return false; }
@@ -6767,7 +6774,13 @@ window.INTERVIEW_BANK = [
   function install() {
     /* الأدمن: الحكم من الداتا */
     var origIsAdmin = window.isCurrentUserAdmin;
-    window.isCurrentUserAdmin = function () { return ADMIN === true; };
+    /* لحد ما نعرف مين الأدمن من السيرفر، بنسيب حكم التطبيق زي ما هو (مش بنقفل اللوحة على صاحبها) */
+    var gate = function () {
+      if (ADMIN === null) { try { return !!(origIsAdmin && origIsAdmin()); } catch (e) { return false; } }
+      return ADMIN === true;
+    };
+    gate.__gmOwn = 1;
+    window.isCurrentUserAdmin = gate;
 
     /* قايمة الطلاب: من السيرفر، ومن غير أي أدمن */
     if (typeof window.dbGetAllStudents === 'function' && !window.dbGetAllStudents.__gmServer) {
@@ -6801,18 +6814,14 @@ window.INTERVIEW_BANK = [
       window.renderAdminDashboardUI = rr;
     }
 
-    if (window.isCurrentUserAdmin && !window.isCurrentUserAdmin.__gmOwn) {
-      var mine = function () { return ADMIN === true; };
-      mine.__gmOwn = 1;
-      window.isCurrentUserAdmin = mine;
-    }
     loadIdentity().then(function () { try { mirrorMe(); } catch (e) {} });
   }
   setInterval(function () {
     try {
       if (!window.isCurrentUserAdmin || !window.isCurrentUserAdmin.__gmOwn) install();
+      if (ADMIN === null) loadIdentity().then(function () { if (ADMIN === true) { try { mirrorMe(); } catch (e) {} } });
     } catch (e) {}
-  }, 2000);
+  }, 2500);
 
   window.gmAdmin = { reload: loadIdentity, isAdmin: function () { return ADMIN === true; }, myEmail: function () { return MY_EMAIL; }, admins: function () { return Object.keys(ADMIN_EMAILS); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install); else install();
