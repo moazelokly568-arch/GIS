@@ -2177,7 +2177,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'examnav2-2026-12-19';
+  window.GM_BUILD = 'examnav3-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6203,8 +6203,8 @@ window.INTERVIEW_BANK = [
       'padding:8px 10px !important;margin:0 !important;display:flex !important;flex-wrap:nowrap !important;' +
       'align-items:center !important;gap:6px !important;box-shadow:0 -10px 24px rgba(2,6,23,.6) !important}' +
     '#examRunnerSubView:not(.hidden) .gm-runner-actions button{' +
-      'flex:1 1 0 !important;min-width:0 !important;padding-left:8px !important;padding-right:8px !important;' +
-      'white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+      'flex:1 1 auto !important;min-width:0 !important;padding-left:8px !important;padding-right:8px !important;' +
+      'white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;font-size:12px !important}' +
     '#examRunnerSubView:not(.hidden){padding-bottom:140px !important}' +
     '.gm-timer-chip{flex:0 0 auto !important;background:#020617 !important;border:1px solid rgba(251,191,36,.45) !important;' +
       'color:#fbbf24 !important;font-weight:800 !important;border-radius:12px !important;padding:7px 9px !important;' +
@@ -6223,6 +6223,19 @@ window.INTERVIEW_BANK = [
       chip.id = 'gmRunnerTimerChip';
       chip.textContent = '--:--';
       row.insertBefore(chip, row.firstChild);
+    }
+    var prevB = document.getElementById('runnerPrevQuestionBtn');
+    var subB = document.getElementById('runnerSubmitExamBtn');
+    var narrow = (window.innerWidth || 390) < 520;
+    if (prevB) {
+      if (!prevB.getAttribute('data-gm-label')) prevB.setAttribute('data-gm-label', prevB.textContent.trim());
+      var pl = narrow ? '→' : prevB.getAttribute('data-gm-label');
+      if (prevB.textContent.trim() !== pl) prevB.textContent = pl;
+    }
+    if (subB) {
+      if (!subB.getAttribute('data-gm-label')) subB.setAttribute('data-gm-label', subB.textContent.trim());
+      var sl = narrow ? 'تسليم' : subB.getAttribute('data-gm-label');
+      if (subB.textContent.trim() !== sl) subB.textContent = sl;
     }
     var src = document.getElementById('runnerTimerDisplay');
     if (chip && src) {
