@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'admindock-2026-12-19';
+  window.GM_BUILD = 'adminsubs-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6944,6 +6944,196 @@ window.INTERVIEW_BANK = [
   window.gmDockSlot = move;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', move); else move();
   setInterval(function () { try { move(); } catch (e) {} }, 1500);
+})();
+</script>
+
+<script>
+/* gm-admin-subs: تحكم كامل في اشتراكات الطلاب + طابور الطلبات، كله على سيرفر المنصة */
+(function () {
+  'use strict';
+  function cfg(k) { try { return String((window.GM_FIREBASE_CONFIG || {})[k] || ''); } catch (e) { return ''; } }
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + cfg('projectId') + '/databases/(default)/documents/';
+  var PLANS = { monthly: { label: 'الباقة الشهرية (300 ج.م)', days: 30 }, semester: { label: 'باقة الترم (1500 ج.م)', days: 180 }, annual: { label: 'الباقة السنوية (2500 ج.م)', days: 365 } };
+  function token() { try { if (typeof window.gmSubToken === 'function') return window.gmSubToken(); if (typeof subToken === 'function') return subToken(); } catch (e) {} return Promise.resolve(null); }
+  function req(path, opt) {
+    return token().then(function (t) {
+      if (!t) return null;
+      opt = opt || {};
+      opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.body ? { 'Content-Type': 'application/json' } : {});
+      opt.cache = 'no-store';
+      return fetch(BASE + path, opt).then(function (r) { return r.ok ? (r.status === 204 ? {} : r.json().catch(function () { return {}; })) : null; });
+    }).catch(function () { return null; });
+  }
+  function sval(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function ival(v) { return { integerValue: String(Math.round(v)) }; }
+  function tval(ms) { return { timestampValue: new Date(ms).toISOString() }; }
+  function adminEmail() { try { return window.gmAdmin ? window.gmAdmin.myEmail() : ''; } catch (e) { return ''; } }
+  function isAdmin() { try { return !!(window.gmAdmin && window.gmAdmin.isAdmin()); } catch (e) { return false; } }
+
+  function patchSub(email, fields) {
+    var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+    return req('subscriptions/' + encodeURIComponent(email) + '?' + mask, { method: 'PATCH', body: JSON.stringify({ fields: fields }) });
+  }
+  function audit(email, action, plan, endMs) {
+    return req('subscription_audit', { method: 'POST', body: JSON.stringify({ fields: {
+      email: sval(email), action: sval(action), plan: sval(plan || ''), endsAt: sval(endMs ? new Date(endMs).toISOString() : ''),
+      actor: sval(adminEmail()), at: sval(new Date().toISOString())
+    } }) });
+  }
+  function apply(email, plan, endMs, status, action) {
+    var fields = {
+      plan: sval(plan), planLabel: sval((PLANS[plan] || {}).label || plan), status: sval(status),
+      expiresAtMs: ival(endMs), expiresAt: tval(endMs), updatedAt: sval(new Date().toISOString()), updatedBy: sval(adminEmail())
+    };
+    return patchSub(email, fields).then(function (ok) { return audit(email, action, plan, endMs).then(function () { return !!ok; }); });
+  }
+
+  function modal() {
+    var m = document.getElementById('gmSubModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'gmSubModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:900;background:rgba(2,6,23,.92);display:none;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    m.innerHTML = '<div style="background:#0f172a;border:1px solid #334155;border-radius:20px;max-width:420px;width:100%;padding:16px;color:#e2e8f0;font-size:13px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b id="gmSubTitle" style="font-size:14px">إدارة الاشتراك</b>' +
+      '<button type="button" id="gmSubClose" style="background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:10px;padding:4px 10px;font-weight:800">✕</button></div>' +
+      '<div id="gmSubNow" style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:10px;line-height:1.9"></div>' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">الباقة</label>' +
+      '<select id="gmSubPlan" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:8px">' +
+      Object.keys(PLANS).map(function (k) { return '<option value="' + k + '">' + PLANS[k].label + '</option>'; }).join('') + '</select>' +
+      '<label style="display:block;margin-bottom:4px;color:#94a3b8;font-weight:700">تاريخ الانتهاء</label>' +
+      '<input id="gmSubEnd" type="date" style="width:100%;background:#020617;border:1px solid #334155;border-radius:12px;padding:9px;color:#e2e8f0;margin-bottom:10px">' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      '<button type="button" id="gmSubSave" style="background:#10b981;color:#04120c;border:0;border-radius:12px;padding:10px;font-weight:800">✓ تفعيل / تمديد</button>' +
+      '<button type="button" id="gmSubSuspend" style="background:#f59e0b;color:#1c1917;border:0;border-radius:12px;padding:10px;font-weight:800">⏸ إيقاف مؤقت</button>' +
+      '<button type="button" id="gmSubEnd" style="background:#f43f5e;color:#1c1917;border:0;border-radius:12px;padding:10px;font-weight:800">✕ إنهاء فوري</button>' +
+      '<button type="button" id="gmSubCancel" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:12px;padding:10px;font-weight:800">إلغاء</button></div>' +
+      '<div id="gmSubMsg" style="margin-top:8px;font-size:11px;font-weight:800;color:#34d399"></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('#gmSubClose').onclick = m.querySelector('#gmSubCancel').onclick = function () { m.style.display = 'none'; };
+    return m;
+  }
+  var CUR = { email: '' };
+  function showSub(email) {
+    if (!isAdmin()) return;
+    CUR.email = email;
+    var m = modal();
+    m.style.display = 'flex';
+    m.querySelector('#gmSubTitle').textContent = 'إدارة اشتراك: ' + email;
+    m.querySelector('#gmSubMsg').textContent = '';
+    req('subscriptions/' + encodeURIComponent(email)).then(function (d) {
+      var f = (d && d.fields) || {};
+      var st = (f.status || {}).stringValue || 'لا يوجد اشتراك';
+      var plan = (f.plan || {}).stringValue || '';
+      var ms = Number(((f.expiresAtMs || {}).integerValue) || 0) || (f.expiresAt && Date.parse(f.expiresAt.timestampValue)) || 0;
+      m.querySelector('#gmSubNow').innerHTML = 'الحالة الحالية: <b>' + st + '</b><br>الباقة: <b>' + (plan || '—') + '</b><br>ينتهي: <b class="ltr-num">' + (ms ? new Date(ms).toISOString().slice(0, 10) : '—') + '</b>';
+      if (PLANS[plan]) m.querySelector('#gmSubPlan').value = plan;
+      if (ms) m.querySelector('#gmSubEnd').value = new Date(ms).toISOString().slice(0, 10);
+    });
+    m.querySelector('#gmSubSave').onclick = function () {
+      var plan = m.querySelector('#gmSubPlan').value;
+      var dv = m.querySelector('#gmSubEnd').value;
+      var endMs = dv ? Date.parse(dv + 'T23:59:59') : Date.now() + (PLANS[plan] || { days: 30 }).days * 864e5;
+      apply(email, plan, endMs, 'active', 'activate').then(function (ok) {
+        m.querySelector('#gmSubMsg').textContent = ok ? '✅ تم التفعيل وحُفظ في السجل' : '⚠️ فشل الحفظ';
+        showSub(email);
+      });
+    };
+    m.querySelector('#gmSubSuspend').onclick = function () {
+      var plan = m.querySelector('#gmSubPlan').value;
+      var dv = m.querySelector('#gmSubEnd').value;
+      var endMs = dv ? Date.parse(dv + 'T23:59:59') : Date.now();
+      apply(email, plan, endMs, 'suspended', 'suspend').then(function (ok) {
+        m.querySelector('#gmSubMsg').textContent = ok ? '⏸ تم الإيقاف' : '⚠️ فشل الحفظ';
+        showSub(email);
+      });
+    };
+    m.querySelector('#gmSubEnd').onclick = function () {
+      var plan = m.querySelector('#gmSubPlan').value;
+      apply(email, plan, Date.now(), 'ended', 'end_now').then(function (ok) {
+        m.querySelector('#gmSubMsg').textContent = ok ? '✕ تم الإنهاء' : '⚠️ فشل الحفظ';
+        showSub(email);
+      });
+    };
+  }
+  window.gmShowSub = showSub;
+
+  /* زرار إدارة الاشتراك في كل صف طالب */
+  function decorateRows() {
+    if (!isAdmin()) return;
+    var body = document.getElementById('adminStudentsTableBody');
+    if (!body) return;
+    var rows = [].slice.call(body.querySelectorAll('tr'));
+    rows.forEach(function (tr) {
+      if (tr.querySelector('[data-gm-sub-btn]')) return;
+      var email = '';
+      var cells = tr.querySelectorAll('td');
+      if (cells.length > 1) email = (cells[1].textContent || '').trim().toLowerCase();
+      if (!email || email.indexOf('@') < 0) return;
+      var cell = document.createElement('td');
+      cell.className = 'py-3 px-3';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-gm-sub-btn', email);
+      b.textContent = '💳 إدارة الاشتراك';
+      b.style.cssText = 'background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:10px;padding:5px 8px;font-size:11px;font-weight:800;white-space:nowrap';
+      b.onclick = function () { showSub(email); };
+      cell.appendChild(b);
+      tr.appendChild(cell);
+    });
+  }
+
+  /* طابور الطلبات */
+  function ensureReqBox() {
+    if (document.getElementById('gmReqBox')) return document.getElementById('gmReqBox');
+    var anchor = document.getElementById('gmKpiRow') || document.getElementById('adminKpiStudentsCount');
+    if (!anchor || !anchor.parentElement) return null;
+    var box = document.createElement('div');
+    box.id = 'gmReqBox';
+    box.className = 'bg-slate-950 border border-slate-800 rounded-2xl p-4 mt-2.5 text-xs';
+    box.innerHTML = '<div class="font-extrabold text-white mb-2">📥 طلبات التسجيل والترقية (من سيرفر المنصة)</div><div id="gmReqList" class="space-y-2 text-slate-300">—</div>';
+    anchor.parentElement.insertBefore(box, anchor.nextSibling);
+    return box;
+  }
+  function renderRequests() {
+    if (!isAdmin()) return;
+    var box = ensureReqBox(); if (!box) return;
+    req('requests?pageSize=100').then(function (j) {
+      var docs = (j && j.documents) || [];
+      var list = document.getElementById('gmReqList');
+      var pend = docs.filter(function (d) { var f = d.fields || {}; return (((f.status || {}).stringValue) || 'pending').toLowerCase() === 'pending'; });
+      if (!list) return;
+      if (!pend.length) { list.innerHTML = '<div class="text-slate-500">مفيش طلبات معلقة.</div>'; return; }
+      list.innerHTML = pend.map(function (d) {
+        var f = d.fields || {};
+        var email = ((f.email || {}).stringValue) || '';
+        var type = ((f.type || {}).stringValue) || 'registration';
+        var plan = ((f.plan || {}).stringValue) || 'monthly';
+        var id = (d.name || '').split('/').pop();
+        return '<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2.5">' +
+          '<div><b class="ltr-num">' + email + '</b><div class="text-[10px] text-slate-400">' + (type === 'upgrade' ? 'ترقية باقة' : 'تسجيل جديد') + ' • ' + (PLANS[plan] ? PLANS[plan].label : plan) + '</div></div>' +
+          '<div class="flex gap-1.5">' +
+          '<button data-gm-approve="' + id + '" data-email="' + email + '" data-plan="' + plan + '" style="background:#10b981;color:#04120c;border:0;border-radius:10px;padding:5px 9px;font-weight:800">✓ موافقة</button>' +
+          '<button data-gm-decline="' + id + '" style="background:#1e293b;color:#fda4af;border:1px solid #475569;border-radius:10px;padding:5px 9px;font-weight:800">✕ رفض</button></div></div>';
+      }).join('');
+      list.querySelectorAll('[data-gm-approve]').forEach(function (b) {
+        b.onclick = function () {
+          var email = b.getAttribute('data-email'), plan = b.getAttribute('data-plan') || 'monthly', id = b.getAttribute('data-gm-approve');
+          var endMs = Date.now() + ((PLANS[plan] || { days: 30 }).days) * 864e5;
+          apply(email, plan, endMs, 'active', 'approve_' + id).then(function () {
+            return req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy', { method: 'PATCH', body: JSON.stringify({ fields: { status: sval('approved'), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()) } }) });
+          }).then(function () { renderRequests(); });
+        };
+      });
+      list.querySelectorAll('[data-gm-decline]').forEach(function (b) {
+        b.onclick = function () {
+          var id = b.getAttribute('data-gm-decline');
+          req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy', { method: 'PATCH', body: JSON.stringify({ fields: { status: sval('declined'), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()) } }) }).then(function () { renderRequests(); });
+        };
+      });
+    });
+  }
+  setInterval(function () { try { decorateRows(); renderRequests(); } catch (e) {} }, 4000);
 })();
 </script>
 
