@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'adminsubs-2026-12-19';
+  window.GM_BUILD = 'adminentry-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7134,6 +7134,80 @@ window.INTERVIEW_BANK = [
     });
   }
   setInterval(function () { try { decorateRows(); renderRequests(); } catch (e) {} }, 4000);
+})();
+</script>
+
+<script>
+/* gm-admin-entry: فتح لوحة الإدارة من أزرار التطبيق نفسها، ومدخل ظاهر للإدارة في الشريط السفلي */
+(function () {
+  'use strict';
+  function isAdmin() { try { return !!(window.gmAdmin && window.gmAdmin.isAdmin()); } catch (e) { return false; } }
+  function toast(msg, kind) { try { if (typeof showToast === 'function') showToast(msg, kind || 'warn'); } catch (e) {} }
+
+  function showPanel() {
+    if (!isAdmin()) { toast('لوحة الإدارة للحساب المسؤول بس.', 'warn'); return false; }
+    try {
+      document.querySelectorAll('.tab-view').forEach(function (v) { v.classList.add('hidden'); });
+      var v = document.getElementById('view-admin-dashboard');
+      if (v) { v.classList.remove('hidden'); v.style.display = ''; }
+      try { if (typeof appState !== 'undefined' && appState) appState.activeTab = 'admin-dashboard'; } catch (e) {}
+      if (typeof renderAdminDashboardUI === 'function') renderAdminDashboardUI();
+      if (typeof renderComprehensiveAdminDashboard === 'function') renderComprehensiveAdminDashboard();
+      document.querySelectorAll('#gmTabBar .gmtb').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-gmtb') === 'admin-dashboard');
+      });
+      window.scrollTo(0, 0);
+      return !!v;
+    } catch (e) { return false; }
+  }
+  window.gmOpenAdminPanel = showPanel;
+
+  /* switchTab('admin-dashboard') يشتغل زي أي تاب */
+  if (typeof window.switchTab === 'function' && !window.switchTab.__gmAdmin) {
+    var orig = window.switchTab;
+    var wrapped = function (tab) {
+      if (tab === 'admin-dashboard') {
+        if (!isAdmin()) { toast('لوحة الإدارة للحساب المسؤول بس.', 'warn'); return; }
+        var r = orig.apply(this, arguments);
+        setTimeout(function () { showPanel(); }, 60);
+        return r;
+      }
+      return orig.apply(this, arguments);
+    };
+    wrapped.__gmAdmin = 1;
+    window.switchTab = wrapped;
+  }
+
+  /* مدخل ظاهر: زرار في الشريط السفلي، للإدارة بس */
+  function addTab() {
+    var bar = document.getElementById('gmTabBar');
+    if (!bar || !isAdmin()) return;
+    if (document.getElementById('gmAdminTabBtn')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'gmAdminTabBtn';
+    b.className = 'gmtb';
+    b.setAttribute('data-gmtb', 'admin-dashboard');
+    b.innerHTML = '<span style="font-size:18px">🛡️</span><span>الإدارة</span>';
+    b.addEventListener('click', function (ev) { ev.preventDefault(); showPanel(); });
+    bar.appendChild(b);
+  }
+
+  /* زرار البروفايل: يفتح اللوحة بدل ما يضيع */
+  function bindProfileBtn() {
+    var b = document.getElementById('openAdminPanelFromProfileBtn');
+    if (!b || b.getAttribute('data-gm-bound')) return;
+    b.setAttribute('data-gm-bound', '1');
+    b.addEventListener('click', function (ev) {
+      if (!isAdmin()) return;
+      ev.preventDefault(); ev.stopPropagation();
+      showPanel();
+    }, true);
+  }
+
+  function tick() { try { addTab(); bindProfileBtn(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 2000);
 })();
 </script>
 
