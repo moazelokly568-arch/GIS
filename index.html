@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'apk19-2026-12-20';
+  window.GM_BUILD = 'substate-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7966,5 +7966,155 @@ window.INTERVIEW_BANK = [
   function run() { css(); tagHero(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   setInterval(function () { try { run(); } catch (e) {} }, 1500);
+})();
+</script><script>
+/* gm-sub-state + gm-admin-students: مصدر واحد لحالة الاشتراك، وكل طالب على السيرفر بيبان في لوحة الإدارة */
+(function () {
+  'use strict';
+  var PROJ = (function () { try { return (window.GM_FIREBASE_CONFIG && window.GM_FIREBASE_CONFIG.projectId) || 'geomasaha-4de56'; } catch (e) { return 'geomasaha-4de56'; } })();
+  var KEY = 'AIzaSyAQwJThmP8wIQFS6v7B3cKGoish_oGMiiE';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/';
+  function tok() {
+    try { if (typeof window.subToken === 'function') return window.subToken(); } catch (e) {}
+    try { if (typeof subToken === 'function') return subToken(); } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function emailNow() {
+    try { if (window.currentUser && currentUser.email) return String(currentUser.email).toLowerCase(); } catch (e) {}
+    try { var p = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); if (p && p.email) return String(p.email).toLowerCase(); } catch (e) {}
+    try { var e2 = localStorage.getItem('geomasaha_active_user_email_v1'); if (e2) return String(e2).toLowerCase(); } catch (e) {}
+    return '';
+  }
+  function val(f) { if (!f) return null; if ('stringValue' in f) return f.stringValue; if ('booleanValue' in f) return f.booleanValue; if ('timestampValue' in f) return f.timestampValue; if ('integerValue' in f) return Number(f.integerValue); return null; }
+  function parse(doc) {
+    var f = (doc && doc.fields) || {}, o = {};
+    Object.keys(f).forEach(function (k) { o[k] = val(f[k]); });
+    return o;
+  }
+  function getOwnSub() {
+    var em = emailNow();
+    if (!em) return Promise.resolve(null);
+    return tok().then(function (t) {
+      if (!t) return null;
+      return fetch(BASE + 'subscriptions/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) { if (!r.ok) return null; return r.json().then(parse); })
+        .catch(function () { return null; });
+    });
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso); if (isNaN(d.getTime())) return '';
+    try { return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function stateOf(sub) {
+    if (!sub) return { kind: 'unpaid' };
+    var until = sub.until || sub.expiresAt || sub.trialEndsAt || '';
+    var end = until ? new Date(until) : null;
+    var alive = (String(sub.status || '').toLowerCase() === 'active') && (!end || end.getTime() > Date.now());
+    if (!alive) return { kind: 'unpaid', expired: !!until };
+    if (sub.trial) {
+      var days = end ? Math.max(1, Math.ceil((end.getTime() - Date.now()) / 86400000)) : 3;
+      return { kind: 'trial', days: days, until: until, plan: sub.plan || 'فترة تجريبية' };
+    }
+    return { kind: 'paid', plan: sub.plan || 'عضوية ME Surveying', until: until };
+  }
+  function text(state) {
+    if (state.kind === 'trial') {
+      return { badge: '🎁 فترة تجريبية — باقي ' + state.days + (state.days === 1 ? ' يوم' : ' أيام'), cls: 'text-sm font-extrabold text-sky-400',
+        detail: 'الفترة التجريبية بتنتهي ' + (fmtDate(state.until) || 'قريب') + '. لو حبيت تكمل بعدها، فعّل اشتراكك من هنا.',
+        head: '🎁 تجريبي — باقي ' + state.days + ' يوم', headCls: 'px-2.5 py-1 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-extrabold' };
+    }
+    if (state.kind === 'paid') {
+      return { badge: '✅ مشترك مفعل — ' + state.plan, cls: 'text-sm font-extrabold text-emerald-400',
+        detail: 'الاشتراك ساري' + (state.until ? ' لحد ' + fmtDate(state.until) : '') + ' — جميع أقسام المنصة مفتوحة لك.',
+        head: '💎 مشترك مفعل ✓', headCls: 'px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold' };
+    }
+    return { badge: '🔒 غير مشترك حالياً', cls: 'text-sm font-extrabold text-amber-300',
+      detail: 'للتفعيل: اختار الباقة اللي تناسبك وتواصل على واتساب الإدارة على @moaz elokly أو حوّل على فودافون كاش 01065009853، والإدارة بتفتح حسابك بعد التأكيد.',
+      head: '🔒 غير مشترك', headCls: 'px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 text-xs font-extrabold' };
+  }
+  function paintStudent() {
+    var isAdmin = false;
+    try { isAdmin = (typeof isCurrentUserAdmin === 'function') && isCurrentUserAdmin(); } catch (e) {}
+    if (isAdmin) return;
+    var badge = document.getElementById('subPageUserStatusBadge');
+    var detail = document.getElementById('subPageUserPlanDetails');
+    var head = document.getElementById('headerSubStatusBadge');
+    getOwnSub().then(function (sub) {
+      var t = text(stateOf(sub));
+      if (badge) { badge.textContent = t.badge; badge.className = t.cls; }
+      if (detail) detail.textContent = t.detail;
+      if (head) { head.textContent = t.head; head.className = t.headCls; }
+    });
+  }
+  /* ---- لوحة الإدارة: دمج طلاب السيرفر في الجدول ---- */
+  function mergeInto(list, srv) {
+    if (!srv || !srv.ok) return list;
+    var byEmail = {};
+    list.forEach(function (s) { var k = String(s.email || '').toLowerCase(); if (k) byEmail[k] = s; });
+    (srv.list || []).forEach(function (s) {
+      var k = String(s.email || '').toLowerCase(); if (!k) return;
+      var row = byEmail[k];
+      if (!row) { row = { email: s.email, name: s.name || s.displayName || k.split('@')[0], specialty: s.specialty || 'مساحة وGIS', progress: s.progress || {} }; list.push(row); byEmail[k] = row; }
+      else { row.name = row.name || s.name; row.specialty = row.specialty || s.specialty; }
+      var sub = srv.subs && srv.subs[k];
+      if (sub) {
+        var st = stateOf(sub);
+        row.subscription = { status: st.kind === 'unpaid' ? 'expired' : 'active', plan: st.kind === 'trial' ? ('🎁 تجريبي — باقي ' + st.days + ' يوم') : (st.plan || ''), trial: st.kind === 'trial', until: st.until || '' };
+        row.__gmTrial = st.kind === 'trial' ? st.days : 0;
+      }
+    });
+    return list;
+  }
+  function decorateTable() {
+    var body = document.getElementById('adminStudentsTableBody');
+    if (!body) return;
+    body.querySelectorAll('tr').forEach(function (tr) {
+      var txt = (tr.textContent || '');
+      var m = /🎁 تجريبي — باقي (\d+) يوم/.exec(txt);
+      if (m) {
+        var chip = tr.querySelector('span.bg-amber-500\\/20, span[class*="bg-amber-500"]');
+        if (chip) { chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30'; chip.textContent = '🎁 تجريبي — باقي ' + m[1] + ' يوم'; }
+      }
+    });
+  }
+  function patchRender() {
+    if (window.__gmAdminPatch || typeof window.renderAdminStudentsSection !== 'function') return;
+    window.__gmAdminPatch = true;
+    var orig = window.renderAdminStudentsSection;
+    window.renderAdminStudentsSection = function (localList) {
+      var base = Array.isArray(localList) ? localList.slice() : [];
+      var done = function (srv) {
+        try { orig.call(window, mergeInto(base, srv)); } catch (e) { try { orig.call(window, base); } catch (e2) {} }
+        setTimeout(decorateTable, 60);
+      };
+      try {
+        if (typeof window.stuEnsure === 'function') { window.stuEnsure(true).then(done, function () { done(null); }); return; }
+      } catch (e) {}
+      done(null);
+    };
+  }
+  /* ---- نص التسجيل يقول الحقيقة عن الفترة التجريبية ---- */
+  function fixSignupCopy() {
+    var p = document.getElementById('gmRegisterForm');
+    if (!p) return;
+    p.querySelectorAll('p').forEach(function (el) {
+      var t = (el.textContent || '');
+      if (t.indexOf('فعّله من زرار') >= 0 || t.indexOf('بعد ما تعمل الحساب') >= 0) {
+        el.textContent = 'أول ما تعمل الحساب بتفتح لك فترة تجريبية 3 أيام على طول من غير أي دفع. بعد كده لو حبيت تكمل، فعّل اشتراكك من صفحة «الاشتراك» واختار الباقة اللي تناسبك.';
+      }
+    });
+  }
+  function run() {
+    try { fixSignupCopy(); } catch (e) {}
+    try { paintStudent(); } catch (e) {}
+    try { patchRender(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  setInterval(function () { try { run(); } catch (e) {} }, 2000);
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest('[data-tab="subscription"], [data-gm-path-tab], #adminStudentsTableBody')) setTimeout(run, 400);
+  }, true);
 })();
 </script></body></html>
