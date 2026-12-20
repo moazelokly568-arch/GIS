@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'sectionsbtn4-2026-12-20';
+  window.sectionsbtn5-2026-12-20;
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7849,8 +7849,23 @@ window.INTERVIEW_BANK = [
     });
     return n;
   }
+  function enforce() {
+    var nav = document.getElementById('mainTabNav');
+    if (!nav) return;
+    var short = window.innerHeight < 500;
+    if (short) {
+      if (getComputedStyle(nav).display !== 'none') {
+        nav.setAttribute('data-gm-hidden', '1');
+        nav.style.setProperty('display', 'none', 'important');
+      }
+    } else if (nav.getAttribute('data-gm-hidden')) {
+      nav.style.removeProperty('display');
+      nav.removeAttribute('data-gm-hidden');
+    }
+  }
   function build() {
     ensureCss();
+    enforce();
     if (document.getElementById('gmSectionsBtn')) return;
     var btn = document.createElement('button');
     btn.id = 'gmSectionsBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'الأقسام');
@@ -7886,6 +7901,8 @@ window.INTERVIEW_BANK = [
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
-  setInterval(function () { try { build(); } catch (e) {} }, 1500);
+  window.addEventListener('resize', function () { try { enforce(); } catch (e) {} });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { try { enforce(); } catch (e) {} }, 300); });
+  setInterval(function () { try { build(); enforce(); } catch (e) {} }, 1200);
 })();
 </script></body></html>
