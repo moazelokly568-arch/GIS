@@ -1470,7 +1470,7 @@ service cloud.firestore {
       var u = null;
       try { u = auth && auth.currentUser; } catch (e) {}
       if (!u || !u.getIdToken) return resolve(null);
-      try { u.getIdToken().then(function (t) { resolve(t || null); }, function () { resolve(null); }); }
+      try { u.getIdToken().then(function (t) { try { if (t) localStorage.setItem('gm_platform_session', JSON.stringify({ idToken: t, email: (u && u.email) || '', exp: Date.now() + 3000000 })); } catch (e) {} resolve(t || null); }, function () { resolve(null); }); }
       catch (e) { resolve(null); }
     });
   }
@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'tabletfix5-2026-12-19';
+  window.GM_BUILD = 'dockpath-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6986,6 +6986,7 @@ window.INTERVIEW_BANK = [
       'box-shadow:0 4px 14px rgba(0,0,0,.45) !important}' +
     '#gmThemeBtn .gm-theme-icon{font-size:24px !important;line-height:1 !important}' +
     '#gmViewBtn.gm-dock-hidden,#gmThemeBtn.gm-dock-hidden{opacity:0 !important;pointer-events:none !important}' +
+    '#gmViewBtn:not(.gm-dock-hidden),#gmViewBtn#gmViewBtn:not(.gm-dock-hidden),#gmThemeBtn:not(.gm-dock-hidden),#gmThemeBtn#gmThemeBtn:not(.gm-dock-hidden){opacity:1 !important}' +
     'body{padding-bottom:150px !important}' +
     'body.gm-exam-on #gmDockBarRow,body.gm-exam-view #gmDockBarRow{display:none !important}' +
     'html.gm-wide{overflow-x:hidden !important}' +
