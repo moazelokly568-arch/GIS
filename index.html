@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'sectionsbtn6-2026-12-20';
+  window.GM_BUILD = 'lightpass-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7904,5 +7904,67 @@ window.INTERVIEW_BANK = [
   window.addEventListener('resize', function () { try { enforce(); } catch (e) {} });
   window.addEventListener('orientationchange', function () { setTimeout(function () { try { enforce(); } catch (e) {} }, 300); });
   setInterval(function () { try { build(); enforce(); } catch (e) {} }, 1200);
+})();
+</script><script>
+/* gm-light-pass: وضع النهار — أسطح واضحة، شيبس مقروءة، وبانل الهيرو بيبان فيه الصورة */
+(function () {
+  'use strict';
+  var CSS = [
+    /* ---- 1) الأسطح والأساسيات ---- */
+    'html.light body{background:#eef2f8 !important;color:#0f172a !important}',
+    'html.light header{background:#ffffff !important;border-bottom-color:#d7e0ea !important;box-shadow:0 1px 0 #d7e0ea}',
+    'html.light .bg-slate-900\\/95,html.light .bg-slate-900\\/90,html.light .bg-slate-900\\/80{background-color:#ffffff !important}',
+    'html.light .border-slate-800,html.light .border-slate-700{border-color:#d7e0ea !important}',
+    'html.light .text-slate-400{color:#64748b !important}',
+    'html.light .text-slate-300{color:#475569 !important}',
+    'html.light .text-slate-200{color:#1e293b !important}',
+    /* ---- 2) الشيبس: نص غامق على تعبئة ملوّنة ---- */
+    'html.light .text-amber-300,html.light .text-amber-400{color:#a16207 !important}',
+    'html.light .text-purple-300,html.light .text-purple-400{color:#6d28d9 !important}',
+    'html.light .text-sky-300,html.light .text-sky-400{color:#0369a1 !important}',
+    'html.light .text-emerald-300,html.light .text-emerald-400{color:#047857 !important}',
+    'html.light .text-fuchsia-300,html.light .text-fuchsia-400{color:#a21caf !important}',
+    'html.light .text-rose-300,html.light .text-rose-400{color:#be123c !important}',
+    'html.light .text-teal-300,html.light .text-teal-400{color:#0f766e !important}',
+    'html.light .text-indigo-300,html.light .text-indigo-400{color:#4338ca !important}',
+    'html.light .text-cyan-300,html.light .text-cyan-400{color:#0e7490 !important}',
+    'html.light [class*="bg-amber-500/"]{background-color:rgba(251,191,36,.20) !important;border-color:rgba(161,98,7,.45) !important}',
+    'html.light [class*="bg-purple-500/"]{background-color:rgba(168,85,247,.16) !important;border-color:rgba(109,40,217,.40) !important}',
+    'html.light [class*="bg-sky-500/"]{background-color:rgba(14,165,233,.14) !important;border-color:rgba(3,105,161,.40) !important}',
+    'html.light [class*="bg-emerald-500/"]{background-color:rgba(16,185,129,.14) !important;border-color:rgba(4,120,87,.42) !important}',
+    'html.light [class*="bg-fuchsia-500/"]{background-color:rgba(217,70,239,.14) !important;border-color:rgba(162,28,175,.40) !important}',
+    'html.light [class*="bg-rose-500/"]{background-color:rgba(244,63,94,.14) !important;border-color:rgba(190,18,60,.40) !important}',
+    'html.light [class*="bg-teal-500/"]{background-color:rgba(20,184,166,.14) !important;border-color:rgba(15,118,110,.40) !important}',
+    'html.light [class*="bg-indigo-500/"]{background-color:rgba(99,102,241,.14) !important;border-color:rgba(67,56,202,.40) !important}',
+    'html.light #mainTabNav .tab-btn{background-color:#ffffff !important;border-color:#cbd5e1 !important;color:#0f172a !important}',
+    'html.light #mainTabNav .tab-btn:hover{background-color:#f1f5f9 !important}',
+    /* ---- 3) بانل الهيرو: سطح غامق مقصود والصورة تبان ---- */
+    'html.light .gm-hero-card{background-color:#0b1220 !important;border-color:rgba(16,185,129,.50) !important;box-shadow:0 14px 34px rgba(15,23,42,.18) !important}',
+    'html.light .gm-hero-veil{background-image:linear-gradient(to top,rgba(2,6,23,.94),rgba(2,6,23,.28) 46%,rgba(2,6,23,0)) !important;background-color:transparent !important}',
+    'html.light .gm-hero-veil + div{background-color:rgba(2,6,23,.80) !important;border-color:rgba(16,185,129,.35) !important}',
+    'html.light .gm-hero-card .text-emerald-300{color:#6ee7b7 !important}',
+    'html.light .gm-hero-card #heroCardBadgeText{color:#cbd5e1 !important}'
+  ].join('');
+  function css() {
+    if (document.getElementById('gmLightPassCss')) return;
+    var st = document.createElement('style');
+    st.id = 'gmLightPassCss'; st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  function tagHero() {
+    var img = null;
+    var all = document.querySelectorAll('img[alt]');
+    for (var i = 0; i < all.length; i++) {
+      if ((all[i].getAttribute('alt') || '').indexOf('هندسة المساحة') === 0) { img = all[i]; break; }
+    }
+    if (!img) return;
+    var card = img.closest ? img.closest('div.relative') : null;
+    if (card && !card.classList.contains('gm-hero-card')) card.classList.add('gm-hero-card');
+    var veil = img.nextElementSibling;
+    if (veil && veil.tagName === 'DIV' && !veil.classList.contains('gm-hero-veil')) veil.classList.add('gm-hero-veil');
+  }
+  function run() { css(); tagHero(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  setInterval(function () { try { run(); } catch (e) {} }, 1500);
 })();
 </script></body></html>
