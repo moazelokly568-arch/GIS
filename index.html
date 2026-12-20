@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'substate4-2026-12-20';
+  window.GM_BUILD = 'substate5-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8087,13 +8087,34 @@ window.INTERVIEW_BANK = [
   function decorateTable() {
     var body = document.getElementById('adminStudentsTableBody');
     if (!body) return;
-    body.querySelectorAll('tr').forEach(function (tr) {
-      var txt = (tr.textContent || '');
-      var m = /🎁 تجريبي — باقي (\d+) يوم/.exec(txt);
-      if (m) {
-        var chip = tr.querySelector('span.bg-amber-500\\/20, span[class*="bg-amber-500"]');
-        if (chip) { chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30'; chip.textContent = '🎁 تجريبي — باقي ' + m[1] + ' يوم'; }
-      }
+    fetchAllSubs().then(function (subs) {
+      if (!subs || !Object.keys(subs).length) return;
+      body.querySelectorAll('tr').forEach(function (tr) {
+        var cells = tr.querySelectorAll('td');
+        if (cells.length < 2) return;
+        var em = (cells[1].textContent || '').trim().toLowerCase();
+        var sub = subs[em];
+        if (!sub) return;
+        var st = stateOf(sub);
+        var chip = null;
+        cells.forEach(function (td) {
+          td.querySelectorAll('span').forEach(function (sp) {
+            var t = (sp.textContent || '').trim();
+            if (/غير مشترك|مشترك|تجريب|المدير العام/.test(t) && !chip) chip = sp;
+          });
+        });
+        if (!chip) return;
+        if (st.kind === 'trial') {
+          chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          chip.textContent = '🎁 تجريبي — باقي ' + st.days + (st.days === 1 ? ' يوم' : ' أيام');
+        } else if (st.kind === 'paid') {
+          chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          chip.textContent = '💎 مشترك (' + (st.plan || 'Pro') + ')';
+        } else {
+          chip.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-900 text-slate-400 border border-slate-800';
+          chip.textContent = '🔒 غير مشترك';
+        }
+      });
     });
   }
   function s2hasSubs(srv) {
