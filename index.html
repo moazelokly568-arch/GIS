@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'rotate-2026-12-19';
+  window.GM_BUILD = 'rotate2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7778,9 +7778,27 @@ window.INTERVIEW_BANK = [
     if (!m) return false;
     return !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none';
   }
+  function chosenWidth() {
+    try {
+      var k = localStorage.getItem('gm_view_width') || 'large';
+      return ({ large: 860, medium: 1000, small: 1280 })[k] || 860;
+    } catch (e) { return 860; }
+  }
   function fix() {
     try {
-      if (desktopChosen() || toolsOpen()) return;
+      if (toolsOpen()) return;
+      if (desktopChosen()) {
+        /* وضع الكمبيوتر: لو الشاشة أوسع من العرض المختار، بنستخدم عرض الشاشة نفسه
+           عشان الدوران يبان ويبقى في عرض حقيقي مش نسخة مصغّرة */
+        var w = chosenWidth();
+        var sw = 0;
+        try { sw = (window.screen && Math.min(screen.width, screen.height)) || 0; } catch (e) {}
+        var screenW = Math.max(window.innerWidth || 0, sw);
+        var want = screenW >= w ? M : ('width=' + w);
+        var m0 = metaEl();
+        if (m0.getAttribute('content') !== want) m0.setAttribute('content', want);
+        return;
+      }
       var m = metaEl();
       if (m.getAttribute('content') !== M) m.setAttribute('content', M);
       if (document.documentElement.classList.contains('gm-wide')) document.documentElement.classList.remove('gm-wide');
