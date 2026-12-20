@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'landrail2-2026-12-20';
+  window.GM_BUILD = 'landfit-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6973,13 +6973,12 @@ window.INTERVIEW_BANK = [
     'header .flex,header .items-center{min-width:0 !important}' +
     'html,body{max-width:100% !important}' +
     '@media (orientation:landscape){' +
-      '#mainTabNav{flex-wrap:nowrap !important;overflow-x:auto !important;max-height:58px !important;overflow-y:hidden !important}' +
-      '#mainTabNav .tab-btn{flex:0 0 auto !important}' +
+      '#mainTabNav{flex-wrap:wrap !important;overflow-x:visible !important;max-height:none !important;overflow-y:visible !important}' +
       'html #gmTabBar#gmTabBar{display:none !important}' +
-      'body{padding-bottom:96px !important}' +
+      'body{padding-bottom:132px !important}' +
     '}' +
     '@media (orientation:landscape) and (min-width:900px){' +
-      'main section.tab-view:not(.hidden){display:grid !important;grid-template-columns:1fr 1fr !important;gap:14px !important;align-items:start !important}' +
+      'main section.tab-view:not(.hidden){display:grid !important;grid-template-columns:minmax(380px,2fr) minmax(380px,1fr) !important;gap:18px !important;align-items:start !important}' +
       'main section.tab-view:not(.hidden) > *{min-width:0 !important}' +
     '}' +
 
