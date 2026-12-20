@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'widesearch-2026-12-20';
+  window.GM_BUILD = 'videoprog-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8192,4 +8192,248 @@ html.gm-wide #headerGuestActions{display:flex !important;align-items:center !imp
 html.gm-wide #headerLogoutBtn{display:inline-flex !important;align-items:center !important;justify-content:center !important}
 html.gm-wide #headerProfileQuickBtn{display:flex !important}
 html.gm-wide header > div:first-child{row-gap:6px !important}
-</style></body></html>
+</style><script>
+/* gm-video-progress: تقدم كل فيديو على حدة — خلص / واقف عند، ومحفوظ على السيرفر */
+(function () {
+  'use strict';
+  var PROJ = 'geomasaha-4de56';
+  var KEY = 'AIzaSyAQwJThmP8wIQFS6v7B3cKGoish_oGMiiE';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/';
+  var POS = 'gm_play_pos_v1:';
+  var FIELD = 'videoProgressJson';
+  var cache = {};          /* key -> { v: { idx: {t,d,done} }, i, at } */
+  var loading = {};
+  var dirty = {};
+  var timer = null;
+
+  function email() {
+    try { var p = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); if (p && p.email) return String(p.email).toLowerCase(); } catch (e) {}
+    try { var e = localStorage.getItem('geomasaha_active_user_email_v1'); if (e) return String(e).toLowerCase(); } catch (e) {}
+    return '';
+  }
+  function token() {
+    try { var p = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); if (p && p.idToken && (!p.exp || p.exp > Date.now() + 5000)) return p.idToken; } catch (e) {}
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('firebase:authUser:') === 0) {
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var st = v && v.stsTokenManager;
+          if (st && st.accessToken) return st.accessToken;
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  function keyOf(url) {
+    var u = String(url || '');
+    var l = u.match(/[?&]list=([A-Za-z0-9_-]+)/);
+    if (l) return 'list:' + l[1];
+    var v = u.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    return v ? 'v:' + v[1] : '';
+  }
+  function localPos(key) {
+    try { var raw = localStorage.getItem(POS + key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function fmt(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+  function load(key) {
+    if (cache[key]) return Promise.resolve(cache[key]);
+    if (loading[key]) return loading[key];
+    var em = email(), t = token();
+    if (!em || !t) { cache[key] = {}; return Promise.resolve(cache[key]); }
+    loading[key] = fetch(BASE + 'students/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var all = {};
+        try { if (j && j.fields && j.fields[FIELD] && j.fields[FIELD].stringValue) all = JSON.parse(j.fields[FIELD].stringValue) || {}; } catch (e) {}
+        Object.keys(all).forEach(function (k) { if (!cache[k]) cache[k] = all[k]; });
+        if (!cache[key]) cache[key] = {};
+        return cache[key];
+      })
+      .catch(function () { cache[key] = cache[key] || {}; return cache[key]; })
+      .then(function (v) { delete loading[key]; return v; });
+    return loading[key];
+  }
+  function push() {
+    var em = email(), t = token();
+    if (!em || !t) return;
+    var payload = JSON.stringify(cache);
+    fetch(BASE + 'students/' + encodeURIComponent(em) + '?updateMask.fieldPaths=' + FIELD + '&key=' + KEY, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { videoProgressJson: { stringValue: payload } } })
+    }).catch(function () {});
+  }
+  function saveSoon(key) {
+    dirty[key] = 1;
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; if (Object.keys(dirty).length) { dirty = {}; push(); } }, 1800);
+  }
+  function rec(key) {
+    if (!cache[key]) cache[key] = {};
+    var r = cache[key];
+    if (!r.v) r.v = {};
+    return r;
+  }
+  function setPos(key, idx, t, d) {
+    var r = rec(key);
+    var cur = r.v[idx] || {};
+    r.v[idx] = { t: Math.round(t || 0), d: Math.round(d || 0), done: !!cur.done || (d > 0 && t >= d - 2) };
+    r.i = idx; r.at = new Date().toISOString();
+    saveSoon(key);
+  }
+  function markDone(key, idx) {
+    var r = rec(key);
+    var cur = r.v[idx] || {};
+    r.v[idx] = { t: cur.t || 0, d: cur.d || 0, done: true };
+    r.i = idx; r.at = new Date().toISOString();
+    saveSoon(key);
+    decorate();
+  }
+
+  /* ---------------- علامات على قايمة الفيديوهات ---------------- */
+  var curKey = '';
+  function decorate() {
+    var list = document.getElementById('gmPlayerList');
+    if (!list || !curKey) return;
+    var r = cache[curKey] || {};
+    var v = r.v || {};
+    list.querySelectorAll('button[data-gm-vid]').forEach(function (b) {
+      var idx = b.getAttribute('data-gm-vid');
+      var old = b.querySelector('.gm-vp-mark');
+      if (old) old.remove();
+      var st = v[idx];
+      if (!st) return;
+      var sp = document.createElement('span');
+      sp.className = 'gm-vp-mark';
+      sp.style.cssText = 'flex:0 0 auto;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;margin-inline-start:4px;';
+      if (st.done) {
+        sp.textContent = '✓ خلصت';
+        sp.style.background = 'rgba(16,185,129,.18)';
+        sp.style.color = '#6ee7b7';
+        sp.style.border = '1px solid rgba(16,185,129,.45)';
+      } else if (st.t > 5) {
+        sp.textContent = '▶ واقف عند ' + fmt(st.t);
+        sp.style.background = 'rgba(251,191,36,.16)';
+        sp.style.color = '#fcd34d';
+        sp.style.border = '1px solid rgba(251,191,36,.45)';
+      } else {
+        return;
+      }
+      b.appendChild(sp);
+    });
+  }
+  function watchList() {
+    var list = document.getElementById('gmPlayerList');
+    if (!list || list.__gmVpWatch) return;
+    list.__gmVpWatch = true;
+    try { new MutationObserver(function () { decorate(); }).observe(list, { childList: true }); } catch (e) {}
+  }
+
+  /* ---------------- التقاط التقدم من المشغل ---------------- */
+  var lastIdx = -1;
+  function tick() {
+    var box = document.getElementById('gmPlayer');
+    if (!box || box.style.display !== 'block') return;
+    watchList();
+    var yt = window.__gmPlayerYT;
+    if (!yt || !yt.getCurrentTime) return;
+    var idx = -1, t = 0, d = 0, st = -1;
+    try { idx = (yt.getPlaylistIndex && yt.getPlaylistIndex() >= 0) ? yt.getPlaylistIndex() : 0; t = yt.getCurrentTime() || 0; d = yt.getDuration() || 0; st = yt.getPlayerState ? yt.getPlayerState() : -1; } catch (e) { return; }
+    if (d <= 0) return;
+    if (t >= d - 2 || st === 0) { if (!(cache[curKey] && cache[curKey].v && cache[curKey].v[idx] && cache[curKey].v[idx].done)) markDone(curKey, idx); }
+    else if (t > 1) setPos(curKey, idx, t, d);
+  }
+  setInterval(tick, 4000);
+
+  /* ---------------- تعليق على gmPlayCourse لتحميل المحفوظ قبل التشغيل ---------------- */
+  function hook() {
+    if (!window.gmPlayCourse || window.__gmVpHooked) return;
+    window.__gmVpHooked = true;
+    var orig = window.gmPlayCourse;
+    window.gmPlayCourse = function (url, label) {
+      var k = keyOf(url);
+      curKey = k;
+      var go = function () { try { return orig.call(window, url, label); } catch (e) { return false; } };
+      if (!k) return go();
+      var lp = localPos(k);
+      return load(k).then(function (r) {
+        var i = (typeof r.i === 'number') ? r.i : (lp ? lp.i : null);
+        var st = (r.v && typeof i === 'number') ? r.v[i] : null;
+        var t = st && !st.done ? st.t : (lp && typeof lp.t === 'number' ? lp.t : null);
+        if (typeof i === 'number' && typeof t === 'number') {
+          try { localStorage.setItem(POS + k, JSON.stringify({ i: i, t: t, at: Date.now() })); } catch (e) {}
+        }
+        var out = go();
+        setTimeout(function () { watchList(); decorate(); }, 1500);
+        setTimeout(function () { watchList(); decorate(); }, 4000);
+        return out;
+      });
+    };
+  }
+
+  /* ---------------- «كمّل من» على كارت الكورس ---------------- */
+  function decorateCards() {
+    var view = document.getElementById('view-courses');
+    if (!view) return;
+    view.querySelectorAll('a[href*="youtube"], a[href*="youtu.be"]').forEach(function (a) {
+      var k = keyOf(a.getAttribute('href'));
+      if (!k) return;
+      var r = cache[k];
+      if (!r || !r.v) return;
+      var idx = (typeof r.i === 'number') ? r.i : Object.keys(r.v)[0];
+      var st = r.v[idx];
+      if (!st) return;
+      var label = st.done ? '✓ اتفرجت على آخر فيديو' : ('▶ كمّل من ' + fmt(st.t));
+      var old = a.parentNode && a.parentNode.querySelector('.gm-vp-card-mark');
+      if (old) { if (old.textContent !== label) old.textContent = label; return; }
+      var sp = document.createElement('span');
+      sp.className = 'gm-vp-card-mark';
+      sp.textContent = label;
+      sp.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin:6px 0 0;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;' +
+        (st.done ? 'background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.42)' : 'background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.42)');
+      if (a.parentNode) a.parentNode.insertBefore(sp, a.nextSibling);
+    });
+  }
+  function warm() {
+    /* بنحمّل المحفوظ مرة واحدة لأول 40 فيديو في الصفحة عشان الكروت تبان عليها العلامة */
+    var view = document.getElementById('view-courses');
+    if (!view) return;
+    var keys = {};
+    view.querySelectorAll('a[href*="youtube"], a[href*="youtu.be"]').forEach(function (a) {
+      var k = keyOf(a.getAttribute('href'));
+      if (k) keys[k] = 1;
+    });
+    var list = Object.keys(keys).slice(0, 40);
+    if (!list.length) return;
+    var em = email(), t = token();
+    if (!em || !t || cache.__warm) return;
+    cache.__warm = 1;
+    fetch(BASE + 'students/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var all = {};
+        try { if (j && j.fields && j.fields[FIELD] && j.fields[FIELD].stringValue) all = JSON.parse(j.fields[FIELD].stringValue) || {}; } catch (e) {}
+        Object.keys(all).forEach(function (k) { cache[k] = all[k]; });
+        decorateCards();
+      }).catch(function () {});
+  }
+
+  function run() {
+    try { hook(); } catch (e) {}
+    try { watchList(); } catch (e) {}
+    try { decorate(); } catch (e) {}
+    try { warm(); } catch (e) {}
+    try { decorateCards(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  setInterval(run, 2500);
+  window.addEventListener('pagehide', function () { try { push(); } catch (e) {} });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { try { push(); } catch (e) {} } });
+  window.gmVideoProgress = { cache: cache, load: load, decorate: decorate };
+})();
+</script></body></html>
