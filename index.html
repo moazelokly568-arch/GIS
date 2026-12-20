@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'videoprog-2026-12-20';
+  window.GM_BUILD = 'videoprog2-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8282,7 +8282,9 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   function setPos(key, idx, t, d) {
     var r = rec(key);
     var cur = r.v[idx] || {};
-    r.v[idx] = { t: Math.round(t || 0), d: Math.round(d || 0), done: !!cur.done || (d > 0 && t >= d - 2) };
+    /* لو المشغل لسه ما بدأش (t = 0) منمسحش مكان محفوظ قبل كده */
+    if (t <= 1 && cur.t > 5) { r.i = idx; return; }
+    r.v[idx] = { t: Math.round(t || 0), d: Math.round(d || 0), done: !!cur.done || (d > 0 && t >= d - 5) };
     r.i = idx; r.at = new Date().toISOString();
     saveSoon(key);
   }
@@ -8345,7 +8347,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var idx = -1, t = 0, d = 0, st = -1;
     try { idx = (yt.getPlaylistIndex && yt.getPlaylistIndex() >= 0) ? yt.getPlaylistIndex() : 0; t = yt.getCurrentTime() || 0; d = yt.getDuration() || 0; st = yt.getPlayerState ? yt.getPlayerState() : -1; } catch (e) { return; }
     if (d <= 0) return;
-    if (t >= d - 2 || st === 0) { if (!(cache[curKey] && cache[curKey].v && cache[curKey].v[idx] && cache[curKey].v[idx].done)) markDone(curKey, idx); }
+    if (t >= d - 5 || st === 0) { if (!(cache[curKey] && cache[curKey].v && cache[curKey].v[idx] && cache[curKey].v[idx].done)) markDone(curKey, idx); }
     else if (t > 1) setPos(curKey, idx, t, d);
   }
   setInterval(tick, 4000);
