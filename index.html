@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'pathtab-2026-12-19';
+  window.GM_BUILD = 'pathtab2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7037,7 +7037,7 @@ window.INTERVIEW_BANK = [
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('#mainTabNav .tab-btn[data-tab="track"]') : null;
     if (!b) return;
-    [200, 500, 900].forEach(function (ms) {
+    [200, 500, 900, 1300, 1800, 2400, 3000].forEach(function (ms) {
       setTimeout(function () {
         try {
           var v = document.getElementById('view-track'), d = document.getElementById('view-dashboard');
