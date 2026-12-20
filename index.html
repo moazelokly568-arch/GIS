@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'pathview2-2026-12-19';
+  window.GM_BUILD = 'rotate-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7759,5 +7759,39 @@ window.INTERVIEW_BANK = [
     if (t) setTimeout(fill, 120);
   }, true);
   setTimeout(fill, 2500);
+})();
+</script><script>
+/* gm-orient-guard: الميتا تفضل device-width في وضع الموبايل، والصفحة تتبع الشاشة لما تدور */
+(function () {
+  'use strict';
+  var M = 'width=device-width,initial-scale=1';
+  function metaEl() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'viewport'); document.head.insertBefore(m, document.head.firstChild); }
+    return m;
+  }
+  function desktopChosen() {
+    try { return localStorage.getItem('gm_view') === 'desktop'; } catch (e) { return false; }
+  }
+  function toolsOpen() {
+    var m = document.getElementById('gmToolsModal');
+    if (!m) return false;
+    return !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none';
+  }
+  function fix() {
+    try {
+      if (desktopChosen() || toolsOpen()) return;
+      var m = metaEl();
+      if (m.getAttribute('content') !== M) m.setAttribute('content', M);
+      if (document.documentElement.classList.contains('gm-wide')) document.documentElement.classList.remove('gm-wide');
+      document.documentElement.style.width = '';
+      if (document.body) document.body.style.width = '';
+      try { if (typeof window.gmViewFit === 'function') window.gmViewFit(); } catch (e) {}
+    } catch (e) {}
+  }
+  fix();
+  window.addEventListener('orientationchange', function () { fix(); setTimeout(fix, 120); setTimeout(fix, 500); });
+  window.addEventListener('resize', function () { setTimeout(fix, 60); setTimeout(fix, 400); });
+  setInterval(fix, 1500);
 })();
 </script></body></html>
