@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'videoprog2-2026-12-20';
+  window.GM_BUILD = 'videoprog3-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8262,11 +8262,13 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var em = email(), t = token();
     if (!em || !t) return;
     var payload = JSON.stringify(cache);
-    fetch(BASE + 'students/' + encodeURIComponent(em) + '?updateMask.fieldPaths=' + FIELD + '&key=' + KEY, {
-      method: 'PATCH',
-      headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { videoProgressJson: { stringValue: payload } } })
-    }).catch(function () {});
+    try {
+      fetch(BASE + 'students/' + encodeURIComponent(em) + '?updateMask.fieldPaths=' + FIELD + '&key=' + KEY, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { videoProgressJson: { stringValue: payload } } })
+      }).then(function (r) { window.__gmVpStatus = r.status; }).catch(function (e) { window.__gmVpErr = String(e && e.message || e); });
+    } catch (e) { window.__gmVpErr = String(e && e.message || e); }
   }
   function saveSoon(key) {
     dirty[key] = 1;
@@ -8436,6 +8438,6 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   setInterval(run, 2500);
   window.addEventListener('pagehide', function () { try { push(); } catch (e) {} });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { try { push(); } catch (e) {} } });
-  window.gmVideoProgress = { cache: cache, load: load, decorate: decorate };
+  window.gmVideoProgress = { cache: cache, load: load, decorate: decorate, push: push, saveSoon: saveSoon };
 })();
 </script></body></html>
