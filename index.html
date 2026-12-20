@@ -1470,7 +1470,7 @@ service cloud.firestore {
       var u = null;
       try { u = auth && auth.currentUser; } catch (e) {}
       if (!u || !u.getIdToken) return resolve(null);
-      try { u.getIdToken().then(function (t) { try { if (t) localStorage.setItem('gm_platform_session', JSON.stringify({ idToken: t, email: (u && u.email) || '', exp: Date.now() + 3000000 })); } catch (e) {} resolve(t || null); }, function () { resolve(null); }); }
+      try { u.getIdToken().then(function (t) { try { if (t) { localStorage.setItem('gm_platform_session', JSON.stringify({ idToken: t, email: (u && u.email) || '', exp: Date.now() + 3000000 })); if (u && u.email) localStorage.setItem('geomasaha_active_user_email_v1', u.email); } } catch (e) {} resolve(t || null); }, function () { resolve(null); }); }
       catch (e) { resolve(null); }
     });
   }
@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockpath-2026-12-19';
+  window.GM_BUILD = 'pathtab-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7033,6 +7033,22 @@ window.INTERVIEW_BANK = [
   }
   function boot() { ensure(); place(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  /* لو تاب المسار اتحط مخفي بعد التبديل، بنرجّعه — التبديل لازم يثبت */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('#mainTabNav .tab-btn[data-tab="track"]') : null;
+    if (!b) return;
+    [200, 500, 900].forEach(function (ms) {
+      setTimeout(function () {
+        try {
+          var v = document.getElementById('view-track'), d = document.getElementById('view-dashboard');
+          if (!v || !d) return;
+          if (v.classList.contains('hidden') && d.classList.contains('hidden') && typeof window.switchTab === 'function') {
+            window.switchTab('track');
+          }
+        } catch (e) {}
+      }, ms);
+    });
+  }, true);
   setInterval(function () { try { boot(); } catch (e) {} }, 1000);
   window.addEventListener('resize', function () { try { boot(); } catch (e) {} });
   window.addEventListener('orientationchange', function () { setTimeout(function () { try { boot(); } catch (e) {} }, 250); });
