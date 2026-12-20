@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'sectionsbtn3-2026-12-20';
+  window.GM_BUILD = 'sectionsbtn4-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7863,6 +7863,13 @@ window.INTERVIEW_BANK = [
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       fill();
+      // البانل يقف فوق البار السفلي، ومش بيغطي الهيدر
+      var bar = document.getElementById('gmTabBar');
+      var hd = document.querySelector('header');
+      var barTop = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      var hdBottom = hd ? hd.getBoundingClientRect().bottom : 0;
+      panel.style.bottom = bar ? Math.round(window.innerHeight - barTop) + 'px' : '0px';
+      panel.style.maxHeight = Math.max(140, Math.round(barTop - hdBottom - 8)) + 'px';
       panel.classList.add('on');
     });
     document.addEventListener('click', function (e) {
