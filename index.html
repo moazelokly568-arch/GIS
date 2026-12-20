@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'landfit-2026-12-20';
+  window.GM_BUILD = 'landcap-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6973,7 +6973,10 @@ window.INTERVIEW_BANK = [
     'header .flex,header .items-center{min-width:0 !important}' +
     'html,body{max-width:100% !important}' +
     '@media (orientation:landscape){' +
-      '#mainTabNav{flex-wrap:wrap !important;overflow-x:visible !important;max-height:none !important;overflow-y:visible !important}' +
+      'header{max-height:76px !important;overflow:hidden !important}' +
+      '#headerDesktopChips{display:none !important}' +
+      '#mainTabNav{flex-wrap:nowrap !important;overflow-x:auto !important;max-height:44px !important;overflow-y:hidden !important;padding-top:2px !important;padding-bottom:2px !important}' +
+      '#mainTabNav .tab-btn{flex:0 0 auto !important;padding:5px 10px !important;font-size:12px !important}' +
       'html #gmTabBar#gmTabBar{display:none !important}' +
       'body{padding-bottom:132px !important}' +
     '}' +
