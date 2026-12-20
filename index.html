@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'videoprog3-2026-12-20';
+  window.GM_BUILD = 'videoprog4-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8270,10 +8270,13 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       }).then(function (r) { window.__gmVpStatus = r.status; }).catch(function (e) { window.__gmVpErr = String(e && e.message || e); });
     } catch (e) { window.__gmVpErr = String(e && e.message || e); }
   }
+  var lastPush = 0;
   function saveSoon(key) {
     dirty[key] = 1;
+    var now = Date.now();
+    if (now - lastPush > 3000) { lastPush = now; push(); return; }
     if (timer) return;
-    timer = setTimeout(function () { timer = null; if (Object.keys(dirty).length) { dirty = {}; push(); } }, 1800);
+    timer = setTimeout(function () { timer = null; lastPush = Date.now(); if (Object.keys(dirty).length) { dirty = {}; push(); } }, 3000);
   }
   function rec(key) {
     if (!cache[key]) cache[key] = {};
