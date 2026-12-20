@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'substate3-2026-12-20';
+  window.GM_BUILD = 'substate4-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8012,6 +8012,7 @@ window.INTERVIEW_BANK = [
     var em = emailNow();
     if (!em) return Promise.resolve(null);
     return tok().then(function (t) {
+      if (t && typeof t === 'object') t = t.idToken || t.token || t.accessToken || '';
       if (!t) return null;
       return fetch(BASE + 'subscriptions/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
         .then(function (r) { if (!r.ok) return null; return r.json().then(parse); })
@@ -8100,6 +8101,7 @@ window.INTERVIEW_BANK = [
   }
   function fetchAllSubs() {
     return tok().then(function (t) {
+      if (t && typeof t === 'object') t = t.idToken || t.token || t.accessToken || '';
       if (!t) return {};
       return fetch(BASE + 'subscriptions?pageSize=300&key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
         .then(function (r) { if (!r.ok) return {}; return r.json().then(function (j) { var out = {}; (j.documents || []).forEach(function (d) { var o = parse(d); var em = String(o.email || (d.name || '').split('/').pop() || '').toLowerCase(); if (em) out[em] = o; }); return out; }); })
