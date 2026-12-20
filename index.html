@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'tabletfix-2026-12-19';
+  window.GM_BUILD = 'tabletfix2-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7012,6 +7012,19 @@ window.INTERVIEW_BANK = [
     if (t.parentElement !== row) row.appendChild(t);
     var hidden = v.classList.contains('gm-dock-hidden') || t.classList.contains('gm-dock-hidden');
     row.style.display = hidden ? 'none' : 'flex';
+    if (host === document.body) {
+      row.style.position = 'fixed'; row.style.left = '12px'; row.style.right = 'auto';
+      row.style.top = 'auto'; row.style.bottom = '14px'; row.style.zIndex = '600';
+      row.style.width = 'auto'; row.style.direction = 'ltr';
+      row.style.background = 'rgba(2,6,23,.94)'; row.style.border = '1px solid #10b981';
+      row.style.borderRadius = '34px'; row.style.padding = '6px 8px';
+      row.style.boxShadow = '0 8px 22px rgba(0,0,0,.55)'; row.style.transform = 'none';
+    } else {
+      row.style.position = ''; row.style.left = ''; row.style.right = ''; row.style.top = '';
+      row.style.bottom = ''; row.style.width = ''; row.style.background = ''; row.style.border = '';
+      row.style.borderRadius = ''; row.style.padding = '6px 10px 2px 10px'; row.style.boxShadow = '';
+      row.style.direction = 'rtl';
+    }
   }
   function boot() { ensure(); place(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
