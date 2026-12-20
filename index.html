@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>/* gm-view-early: ميتا العرض تتكتب قبل أول رسم عشان الصفحة ما ترسمش موبايل وتنط */ (function(){try{var v=localStorage.getItem('gm_view');if(v!=='desktop')return;var W={large:860,medium:1000,small:1280};var k=localStorage.getItem('gm_view_width')||'large';var w=W[k]||860;var dev=(window.screen&&screen.width)?Math.min(screen.width,screen.height):412;var mt=document.querySelector('meta[name="viewport"]');if(mt)mt.setAttribute('content','width='+w+',initial-scale='+(dev/w).toFixed(4));document.documentElement.classList.add('gm-wide');}catch(e){}})();</script>
 <!-- =====================================================================
      ME SURVEYING · SERVER ACCOUNTS CONFIG · عدّل البلوك ده وبس
      =====================================================================
@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'substate5-2026-12-20';
+  window.GM_BUILD = 'desktopwidth-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3605,8 +3605,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     return dev;
   }
   function desktopMeta() {
-      /* مفيش عرض ثابت خالص — الوضع بيتغير بالـCSS بس */
-      return M_MOBILE;
+      /* وضع الكمبيوتر = عرض CSS ثابت + initial-scale يحوّله لعرض الجهاز بالظبط،
+         عشان ميبقاش فيه فراغ على الجنب ولا سحب أفقي */
+      var w = widthPx(), dev = deviceWidth();
+      return 'width=' + w + ',initial-scale=' + (dev / w).toFixed(4);
   }
 
   function current() {
@@ -3621,13 +3623,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   // so a 48px button would land at ~23 real px. Everything of ours is sized against the phone's
   // real width instead, which keeps the pill and the dialog the same size on screen in both modes.
   function fit() {
+    /* في وضع الكمبيوتر الـlayout أعرض من الشاشة، فبنقيس بعرض الجهاز الحقيقي:
+       لو أخدناها من الـvisual viewport بيطلع k = 1 وكل زرار يترسم بنص حجمه. */
     var dev = 412;
-    try {
-      var vv = window.visualViewport;
-      if (vv && vv.width) dev = vv.width;                       /* CSS px اللي شايفها المستخدم */
-      else if (window.innerWidth) dev = window.innerWidth;
-      else if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev;
-    } catch (e) {}
+    try { if (window.screen && screen.width) dev = Math.min(screen.width, screen.height) || dev; } catch (e) {}
     var lw = document.documentElement.clientWidth || window.innerWidth || dev;
     var k = Math.min(4, Math.max(1, lw / dev));
     document.documentElement.style.setProperty('--gm-s', k.toFixed(4));
@@ -3641,7 +3640,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     }
   }
 
-  function apply(v) {
+  function apply(v, o) {
     var m = meta();
     if (!m) {
       m = document.createElement('meta');
@@ -3649,13 +3648,17 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
       document.head.insertBefore(m, document.head.firstChild);
     }
     var want = (v === 'desktop') ? desktopMeta() : M_MOBILE;
-    if (m.getAttribute('content') !== want) m.setAttribute('content', want);
+    var changed = (m.getAttribute('content') !== want);
+    if (changed) m.setAttribute('content', want);
     try { document.documentElement.classList.toggle('gm-wide', v === 'desktop'); } catch (e) {}
     paint(v);
     fit();
+    /* تغيير الميتا محتاج رسم جديد من الأول عشان يثبت (سفاري بالذات) */
+    if (changed && !(o && o.noReload)) { try { location.reload(); return; } catch (e) {} }
     setTimeout(fit, 150);
     setTimeout(fit, 600);
   }
+  window.gmViewApplyMode = apply;
 
   var pendingWidth = 'large';
 
@@ -6178,6 +6181,7 @@ window.INTERVIEW_BANK = [
     document.documentElement.style.setProperty('--gm-s', k.toFixed(4));
   }
   function toPhone() {
+    if (typeof window.gmViewApplyMode === 'function') { window.gmViewApplyMode('mobile', { noReload: true }); return; }
     var m = metaEl();
     if (m.getAttribute('content') !== M_MOBILE) m.setAttribute('content', M_MOBILE);
     document.documentElement.classList.remove('gm-wide');
@@ -6186,7 +6190,7 @@ window.INTERVIEW_BANK = [
     setTimeout(fitScale, 400);
   }
   function toDesktop() {
-    var w = WIDTHS[(function () { try { return localStorage.getItem('gm_view_width'); } catch (e) { return null; } })() || 'large'] || 860;
+    if (typeof window.gmViewApplyMode === 'function') { window.gmViewApplyMode('desktop', { noReload: true }); return; }
     var m = metaEl();
     m.setAttribute('content', M_MOBILE);
     document.documentElement.classList.add('gm-wide');
