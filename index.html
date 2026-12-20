@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'ogcard-2026-12-20';
+  window.GM_BUILD = 'substate2-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7975,8 +7975,25 @@ window.INTERVIEW_BANK = [
   var KEY = 'AIzaSyAQwJThmP8wIQFS6v7B3cKGoish_oGMiiE';
   var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/';
   function tok() {
-    try { if (typeof window.subToken === 'function') return window.subToken(); } catch (e) {}
-    try { if (typeof subToken === 'function') return subToken(); } catch (e) {}
+    var t = null;
+    try { if (typeof window.subToken === 'function') t = window.subToken(); } catch (e) {}
+    if (t && typeof t.then === 'function') return t;
+    if (t) return Promise.resolve(t);
+    try { if (typeof window.gmSubToken === 'function') { var g = window.gmSubToken(); if (g && typeof g.then === 'function') return g; if (g) return Promise.resolve(g); } } catch (e) {}
+    try {
+      var p = JSON.parse(localStorage.getItem('gm_platform_session') || 'null');
+      if (p && p.idToken && (!p.exp || p.exp > Date.now() + 5000)) return Promise.resolve(p.idToken);
+    } catch (e) {}
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('firebase:authUser:') === 0) {
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var st = v && v.stsTokenManager;
+          if (st && st.accessToken && (!st.expirationTime || st.expirationTime > Date.now() + 5000)) return Promise.resolve(st.accessToken);
+        }
+      }
+    } catch (e) {}
     return Promise.resolve(null);
   }
   function emailNow() {
@@ -8078,6 +8095,17 @@ window.INTERVIEW_BANK = [
       }
     });
   }
+  function s2hasSubs(srv) {
+    try { return !!(srv && srv.ok && srv.subs && Object.keys(srv.subs).length); } catch (e) { return false; }
+  }
+  function fetchAllSubs() {
+    return tok().then(function (t) {
+      if (!t) return {};
+      return fetch(BASE + 'subscriptions?pageSize=300&key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+        .then(function (r) { if (!r.ok) return {}; return r.json().then(function (j) { var out = {}; (j.documents || []).forEach(function (d) { var o = parse(d); var em = String(o.email || (d.name || '').split('/').pop() || '').toLowerCase(); if (em) out[em] = o; }); return out; }); })
+        .catch(function () { return {}; });
+    });
+  }
   function patchRender() {
     if (window.__gmAdminPatch || typeof window.renderAdminStudentsSection !== 'function') return;
     window.__gmAdminPatch = true;
@@ -8085,8 +8113,16 @@ window.INTERVIEW_BANK = [
     window.renderAdminStudentsSection = function (localList) {
       var base = Array.isArray(localList) ? localList.slice() : [];
       var done = function (srv) {
-        try { orig.call(window, mergeInto(base, srv)); } catch (e) { try { orig.call(window, base); } catch (e2) {} }
-        setTimeout(decorateTable, 60);
+        var apply = function (s2) {
+          try { orig.call(window, mergeInto(base, s2)); } catch (e) { try { orig.call(window, base); } catch (e2) {} }
+          setTimeout(decorateTable, 60);
+        };
+        var hasSubs = s2hasSubs(srv);
+        if (hasSubs) { apply(srv); return; }
+        fetchAllSubs().then(function (subs) {
+          var merged = { ok: true, list: (srv && srv.list) || [], subs: subs || {} };
+          apply(merged);
+        }, function () { apply(srv); });
       };
       try {
         if (typeof window.stuEnsure === 'function') { window.stuEnsure(true).then(done, function () { done(null); }); return; }
