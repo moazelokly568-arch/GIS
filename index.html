@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'landscape-2026-12-20';
+  window.GM_BUILD = 'landscape2-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6974,7 +6974,8 @@ window.INTERVIEW_BANK = [
     'html,body{max-width:100% !important}' +
     '@media (orientation:landscape) and (min-width:600px){' +
       '#gmTabBar{display:none !important}' +
-      '#mainTabNav{position:fixed !important;right:0 !important;left:auto !important;top:64px !important;bottom:12px !important;width:172px !important;' +
+      'header{overflow:visible !important}' +
+      '#mainTabNav{position:fixed !important;right:0 !important;left:auto !important;top:70px !important;bottom:12px !important;width:172px !important;' +
         'display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;overflow-y:auto !important;' +
         'background:rgba(2,6,23,.97) !important;border-left:1px solid #1e293b !important;border-radius:14px 0 0 14px !important;' +
         'padding:8px !important;gap:6px !important;z-index:450 !important}' +
