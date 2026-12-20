@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'substate2-2026-12-20';
+  window.GM_BUILD = 'substate3-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8117,11 +8117,12 @@ window.INTERVIEW_BANK = [
           try { orig.call(window, mergeInto(base, s2)); } catch (e) { try { orig.call(window, base); } catch (e2) {} }
           setTimeout(decorateTable, 60);
         };
-        var hasSubs = s2hasSubs(srv);
-        if (hasSubs) { apply(srv); return; }
         fetchAllSubs().then(function (subs) {
-          var merged = { ok: true, list: (srv && srv.list) || [], subs: subs || {} };
-          apply(merged);
+          var base = (srv && srv.subs) ? srv.subs : {};
+          var all = {};
+          Object.keys(base).forEach(function (k) { all[String(k).toLowerCase()] = base[k]; });
+          Object.keys(subs || {}).forEach(function (k) { all[String(k).toLowerCase()] = subs[k]; });
+          apply({ ok: true, list: (srv && srv.list) || [], subs: all });
         }, function () { apply(srv); });
       };
       try {
