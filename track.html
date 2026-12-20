@@ -694,6 +694,14 @@ table.ex tr.hi td.num { color: #6ee7b7; }
      بنستخدمه على طول — من غير ما نطلب منه يسجل دخول تاني. */
   function platformSession() {
     try {
+      /* الجلسة اللي المنصة نفسها كاتباها — نفس الأصل، فمفيش تسجيل دخول تاني */
+      var ps = null;
+      try { ps = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); } catch (e2) { ps = null; }
+      if (ps && ps.idToken && (!ps.exp || ps.exp > Date.now() + 5000)) {
+        return { idToken: ps.idToken, email: ps.email || '', exp: ps.exp || 0 };
+      }
+    } catch (e0) {}
+    try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
         if (k && k.indexOf('firebase:authUser:') === 0) {
