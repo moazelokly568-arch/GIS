@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'lightpass-2026-12-20';
+  window.GM_BUILD = 'apk19-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3738,7 +3738,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
 
 
   // ---------------- install button behaviour ----------------
-  var APK_URL = 'https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.8.apk';
+  var APK_URL = 'https://moazelokly568-arch.github.io/GIS/ME-Surveying-1.9.apk';
   var INSTALL_IDS = ['gmInstallGateBtn', 'gmInstallHeaderBtn', 'gmInstallBtn'];
   var INSTALL_TEXTS = ['تحميل المنصة', 'تحميل المنصة على جهازك', 'تثبيت التطبيق', 'تحميل التطبيق (APK)', 'تحميل التطبيق'];
   var toastTimer = null;
@@ -3769,11 +3769,11 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   }
 
   function startApkDownload() {
-    toast('بينزّل ملف ME-Surveying-1.8.apk — افتحه على الأندرويد عشان تثبّت التطبيق. لو ظهر تحذير «مصادر غير معروفة» اختار «تنزيل» أو اسمح بالتثبيت.');
+    toast('بينزّل ملف ME-Surveying-1.9.apk — لو التطبيق القديم متثبت على الجهاز امسحه الأول، بعدها افتح الملف على الأندرويد عشان تثبّت التطبيق. لو ظهر تحذير «مصادر غير معروفة» اختار «تنزيل» أو اسمح بالتثبيت.');
     try {
       var a = document.createElement('a');
       a.href = APK_URL;
-      a.setAttribute('download', 'ME-Surveying-1.8.apk');
+      a.setAttribute('download', 'ME-Surveying-1.9.apk');
       a.setAttribute('type', 'application/vnd.android.package-archive');
       a.rel = 'noopener';
       a.style.display = 'none';
