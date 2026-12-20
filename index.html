@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'playerbig-2026-12-20';
+  window.GM_BUILD = 'playerbig2-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8452,8 +8452,8 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     '#gmPlayerBig:hover{background:#334155}' +
     'html body #gmPlayer.gm-vp-big{position:fixed !important;inset:0 !important;width:100vw !important;height:100vh !important;max-width:none !important;' +
       'margin:0 !important;border-radius:0 !important;padding:0 !important;z-index:99990 !important;overflow:hidden !important;display:block !important}' +
-    '#gmPlayer.gm-vp-big > div{max-width:none !important;margin:0 !important;border-radius:0 !important;height:100% !important;display:flex !important;flex-direction:column !important;border:0 !important}' +
-    '#gmPlayer.gm-vp-big #gmPlayerStage{flex:1 1 auto !important;padding-bottom:0 !important;min-height:0 !important;height:auto !important}' +
+    '#gmPlayer.gm-vp-big > div{max-width:none !important;margin:0 !important;border-radius:0 !important;height:100% !important;display:flex !important;flex-direction:column !important;justify-content:center !important;border:0 !important;background:#000 !important}' +
+    '#gmPlayer.gm-vp-big #gmPlayerStage{flex:0 0 auto !important;width:100% !important;height:auto !important;aspect-ratio:16/9 !important;padding-bottom:0 !important;min-height:0 !important;margin:auto 0 !important}' +
     '#gmPlayer.gm-vp-big #gmPlayerListWrap{display:none !important}' +
     '#gmPlayer.gm-vp-big > div > div:last-child{display:none !important}' +
     '#gmPlayer:fullscreen #gmPlayerStage,#gmPlayer:-webkit-full-screen #gmPlayerStage{flex:1 1 auto;padding-bottom:0;min-height:0}' +
