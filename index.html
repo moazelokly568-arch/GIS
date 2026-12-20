@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'rotate3-2026-12-19';
+  window.GM_BUILD = 'diag-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -3605,9 +3605,8 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     return dev;
   }
   function desktopMeta() {
-    /* width=w بس من غير initial-scale: المتصفح بيصغّر الـ860 كلها على عرض الشاشة،
-       فمفيش قص ولا شريحة. أي scale محسوب من screen.width بيكسر ده في الـWebView. */
-    return 'width=' + widthPx();
+      /* مفيش عرض ثابت خالص — الوضع بيتغير بالـCSS بس */
+      return M_MOBILE;
   }
 
   function current() {
@@ -6189,7 +6188,7 @@ window.INTERVIEW_BANK = [
   function toDesktop() {
     var w = WIDTHS[(function () { try { return localStorage.getItem('gm_view_width'); } catch (e) { return null; } })() || 'large'] || 860;
     var m = metaEl();
-    m.setAttribute('content', 'width=' + w);
+    m.setAttribute('content', M_MOBILE);
     document.documentElement.classList.add('gm-wide');
     fitScale();
     setTimeout(fitScale, 120);
@@ -6968,6 +6967,7 @@ window.INTERVIEW_BANK = [
     '#mainTabNav{flex-wrap:wrap !important;overflow-x:visible !important}' +
     '#headerDesktopChips{flex-wrap:wrap !important;max-width:100% !important;min-width:0 !important}' +
     '#headerTools{flex-wrap:wrap !important;max-width:100% !important;min-width:0 !important}' +
+    'header .overflow-x-auto,.max-w-7xl.overflow-x-auto{overflow-x:visible !important;flex-wrap:wrap !important}' +
     'header{max-width:100% !important;overflow-x:clip !important}' +
     '@media (max-width:1099px){#headerDesktopChips{display:none !important}}' +
     'header .flex,header .items-center{min-width:0 !important}' +
@@ -7811,5 +7811,35 @@ window.INTERVIEW_BANK = [
   window.addEventListener('orientationchange', function () { fix(); setTimeout(fix, 120); setTimeout(fix, 500); });
   window.addEventListener('resize', function () { setTimeout(fix, 60); setTimeout(fix, 400); });
   setInterval(fix, 1500);
+})();
+</script><div id="gmDiag" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;pointer-events:none;background:rgba(2,6,23,.88);color:#6ee7b7;font:10px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:3px 6px;direction:ltr;text-align:left;white-space:pre-wrap;max-height:44px;overflow:hidden;border-top:1px solid #10b981"></div>
+<script>
+/* gm-diag: شريط أرقام مؤقت — مش بيمنع أي لمس ومش بيغطي الزراير */
+(function () {
+  'use strict';
+  var el = null, rn = 0, on = 0;
+  function d() { if (!el) el = document.getElementById('gmDiag'); return el; }
+  function paint() {
+    var e = d(); if (!e) return;
+    var m = document.querySelector('meta[name="viewport"]');
+    var vv = window.visualViewport || {};
+    var so = window.screen && screen.orientation ? (screen.orientation.type + ' ' + screen.orientation.angle + '°') : 'n/a';
+    e.textContent =
+      'build ' + String(window.GM_BUILD || '?') +
+      ' | meta ' + (m ? m.getAttribute('content') : 'none') +
+      '\niw ' + window.innerWidth + ' ow ' + window.outerWidth + ' cw ' + document.documentElement.clientWidth +
+      ' | vv ' + (vv.width ? Math.round(vv.width) + ' x' + (vv.scale || 1).toFixed(2) : 'n/a') +
+      ' | screen ' + (window.screen ? screen.width + 'x' + screen.height : '?') + ' dpr ' + (window.devicePixelRatio || 1) +
+      ' | ' + so + ' | resize ' + rn + ' orient ' + on;
+    try {
+      var bar = document.getElementById('gmTabBar');
+      var h = bar && bar.getBoundingClientRect().height > 10 ? Math.round(bar.getBoundingClientRect().height) : 0;
+      e.style.bottom = (h + 4) + 'px';
+    } catch (x) {}
+  }
+  window.addEventListener('resize', function () { rn++; paint(); setTimeout(paint, 120); });
+  window.addEventListener('orientationchange', function () { on++; paint(); setTimeout(paint, 200); setTimeout(paint, 700); });
+  setInterval(paint, 1200);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
 })();
 </script></body></html>
