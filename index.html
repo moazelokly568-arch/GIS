@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'desktopwidth2-2026-12-20';
+  window.GM_BUILD = 'widesearch-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8181,4 +8181,15 @@ window.INTERVIEW_BANK = [
     if (t && t.closest && t.closest('[data-tab="subscription"], [data-gm-path-tab], #adminStudentsTableBody')) setTimeout(run, 400);
   }, true);
 })();
-</script></body></html>
+</script><style id="gm-wide-search-logout">
+/* وضع الكمبيوتر: البحث وحسابي/خروج لازم يفضلوا موجودين — الهيدر يتلفّ سطرين لو احتاج */
+html.gm-wide #headerBrand{flex:0 0 auto !important;min-width:0 !important}
+html.gm-wide #headerTools{display:flex !important;flex:1 1 100% !important;flex-wrap:wrap !important;gap:8px !important;align-items:center !important}
+html.gm-wide #headerTools > .relative{display:block !important;flex:1 1 260px !important;min-width:200px !important;max-width:460px !important}
+html.gm-wide #globalSearchInput{display:block !important;width:100% !important;height:34px !important;font-size:13px !important;min-width:0 !important}
+html.gm-wide #headerUserActions{display:flex !important;align-items:center !important;gap:6px !important}
+html.gm-wide #headerGuestActions{display:flex !important;align-items:center !important;gap:6px !important}
+html.gm-wide #headerLogoutBtn{display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html.gm-wide #headerProfileQuickBtn{display:flex !important}
+html.gm-wide header > div:first-child{row-gap:6px !important}
+</style></body></html>
