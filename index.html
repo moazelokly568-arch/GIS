@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'desktopwidth-2026-12-20';
+  window.GM_BUILD = 'desktopwidth2-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7796,15 +7796,15 @@ window.INTERVIEW_BANK = [
   function fix() {
     try {
       if (toolsOpen()) return;
-      /* الميتا دايمًا device-width — مفيش أي عرض ثابت ومفيش تصغير */
-      var m0 = metaEl();
-      if (m0.getAttribute('content') !== M) m0.setAttribute('content', M);
       if (desktopChosen()) {
-        /* وضع الكمبيوتر بقى شكل الـCSS على العرض الواسع، مش عرض مصغّر */
+        /* وضع الكمبيوتر: الميتا بيكتبها gmViewScript (عرض ثابت + initial-scale)،
+           فمينفعش نرجّعها device-width هنا كل 1.5 ثانية */
         document.documentElement.style.width = '';
         if (document.body) document.body.style.width = '';
         return;
       }
+      var m0 = metaEl();
+      if (m0.getAttribute('content') !== M) m0.setAttribute('content', M);
       var m = metaEl();
       if (m.getAttribute('content') !== M) m.setAttribute('content', M);
       if (document.documentElement.classList.contains('gm-wide')) document.documentElement.classList.remove('gm-wide');
