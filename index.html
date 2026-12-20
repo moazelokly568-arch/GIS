@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'onecol-2026-12-20';
+  window.GM_BUILD = 'sectionsbtn-2026-12-20';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -7813,5 +7813,70 @@ window.INTERVIEW_BANK = [
   window.addEventListener('orientationchange', function () { fix(); setTimeout(fix, 120); setTimeout(fix, 500); });
   window.addEventListener('resize', function () { setTimeout(fix, 60); setTimeout(fix, 400); });
   setInterval(fix, 1500);
+})();
+</script><script>
+/* gm-sections-btn: الشاشات القصيرة (أقل من 500px ارتفاع) بتلم الأقسام في زرار واحد */
+(function () {
+  'use strict';
+  var CSS =
+    '#gmSectionsBtn{display:none}' +
+    '@media (max-height:499px){' +
+      '#mainTabNav{display:none !important}' +
+      '#gmSectionsBtn{display:inline-flex !important;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;' +
+        'border-radius:20px;background:#0b1220;border:1.5px solid #10b981;color:#fff;font:800 13px system-ui;cursor:pointer;margin-inline-start:8px}' +
+    '}' +
+    '#gmSectionsPanel{position:fixed;left:0;right:0;bottom:0;max-height:72vh;overflow-y:auto;background:#0b1220;border-top:1.5px solid #10b981;' +
+      'z-index:1200;padding:10px;display:none;flex-wrap:wrap;gap:8px;box-shadow:0 -10px 30px rgba(0,0,0,.6)}' +
+    '#gmSectionsPanel.on{display:flex}' +
+    '#gmSectionsPanel button{padding:9px 12px;border-radius:14px;background:#111c2e;border:1px solid #1e293b;color:#e2e8f0;font:700 12px system-ui;cursor:pointer}';
+  function ensureCss() {
+    if (document.getElementById('gmSectionsCss')) return;
+    var st = document.createElement('style'); st.id = 'gmSectionsCss'; st.textContent = CSS; document.head.appendChild(st);
+  }
+  function fill() {
+    var panel = document.getElementById('gmSectionsPanel'), nav = document.getElementById('mainTabNav');
+    if (!panel || !nav) return 0;
+    panel.innerHTML = '';
+    var n = 0;
+    nav.querySelectorAll('.tab-btn').forEach(function (b) {
+      var t = b.getAttribute('data-tab'); if (!t) return;
+      var nb = document.createElement('button');
+      nb.type = 'button'; nb.setAttribute('data-gm-nav', t);
+      nb.textContent = (b.innerText || '').replace(/\s+/g, ' ').trim();
+      panel.appendChild(nb); n++;
+    });
+    return n;
+  }
+  function build() {
+    ensureCss();
+    if (document.getElementById('gmSectionsBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'gmSectionsBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'الأقسام');
+    btn.innerHTML = '<span>☰</span><span>الأقسام</span>';
+    var host = document.getElementById('headerTools') || document.body;
+    host.appendChild(btn);
+    var panel = document.createElement('div');
+    panel.id = 'gmSectionsPanel';
+    document.body.appendChild(panel);
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fill();
+      panel.classList.add('on');
+    });
+    document.addEventListener('click', function (e) {
+      if (!panel.classList.contains('on')) return;
+      if (panel.contains(e.target) || e.target === btn) return;
+      panel.classList.remove('on');
+    }, true);
+    panel.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-gm-nav]') : null;
+      if (!b) return;
+      var t = b.getAttribute('data-gm-nav');
+      panel.classList.remove('on');
+      try { if (typeof window.switchTab === 'function') window.switchTab(t); } catch (x) {}
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  setInterval(function () { try { build(); } catch (e) {} }, 1500);
 })();
 </script></body></html>
