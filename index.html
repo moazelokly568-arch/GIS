@@ -2221,7 +2221,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockbar3-2026-12-19';
+  window.GM_BUILD = 'tabletfix-2026-12-19';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -6960,12 +6960,16 @@ window.INTERVIEW_BANK = [
 
 
 <script>
-/* gm-dock-bar: الزرارين جوه شريط التنقل تحت، على الشمال، بحجمهم الكبير */
+/* gm-dock-bar: الزرارين جوه شريط التنقل لو موجود، ولو الشريط مخفي بيبقوا عايمين تحت على الشمال */
 (function () {
   'use strict';
   var CSS =
     '#gmTabBar{flex-wrap:wrap !important;height:auto !important;padding:0 0 calc(4px + env(safe-area-inset-bottom,0px)) 0 !important;align-items:center !important}' +
+    '#mainTabNav{flex-wrap:wrap !important;overflow-x:visible !important}' +
     '#gmDockBarRow{display:flex !important;width:100% !important;justify-content:flex-end !important;align-items:center !important;gap:10px !important;padding:6px 10px 2px 10px !important;order:-1}' +
+    'body > #gmDockBarRow{position:fixed !important;left:12px !important;bottom:14px !important;z-index:600 !important;width:auto !important;' +
+      'justify-content:flex-start !important;background:rgba(2,6,23,.94) !important;border:1px solid #10b981 !important;border-radius:34px !important;' +
+      'padding:6px 8px !important;box-shadow:0 8px 22px rgba(0,0,0,.55) !important}' +
     '#gmTabBar .gmtb{flex:1 1 0 !important;min-width:0 !important}' +
     '#gmViewBtn,#gmViewBtn#gmViewBtn{position:static !important;inset:auto !important;transform:none !important;margin:0 !important;' +
       'display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;' +
@@ -6986,24 +6990,34 @@ window.INTERVIEW_BANK = [
     if (document.getElementById('gmDockBarCss')) return;
     var st = document.createElement('style'); st.id = 'gmDockBarCss'; st.textContent = CSS; document.head.appendChild(st);
   }
+  function barVisible(bar) {
+    if (!bar) return false;
+    var r = bar.getBoundingClientRect();
+    return r.height > 10 && getComputedStyle(bar).display !== 'none';
+  }
   function place() {
     var bar = document.getElementById('gmTabBar');
     var v = document.getElementById('gmViewBtn'), t = document.getElementById('gmThemeBtn');
-    if (!bar || !v || !t) return;
+    if (!v || !t) return;
     var row = document.getElementById('gmDockBarRow');
     if (!row) {
       row = document.createElement('div');
       row.id = 'gmDockBarRow';
-      bar.insertBefore(row, bar.firstChild);
+    }
+    var host = barVisible(bar) ? bar : document.body;
+    if (row.parentElement !== host) {
+      if (host === bar) bar.insertBefore(row, bar.firstChild); else host.appendChild(row);
     }
     if (v.parentElement !== row) row.appendChild(v);
     if (t.parentElement !== row) row.appendChild(t);
-    var hidden = v.classList.contains('gm-dock-hidden') || t.classList.contains('gm-dock-hidden') || getComputedStyle(v).opacity === '0';
+    var hidden = v.classList.contains('gm-dock-hidden') || t.classList.contains('gm-dock-hidden');
     row.style.display = hidden ? 'none' : 'flex';
   }
   function boot() { ensure(); place(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   setInterval(function () { try { boot(); } catch (e) {} }, 1000);
+  window.addEventListener('resize', function () { try { boot(); } catch (e) {} });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { try { boot(); } catch (e) {} }, 250); });
 })();
 </script>
 
