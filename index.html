@@ -50,7 +50,7 @@ window.GM_FIREBASE_CONFIG = {
 
   /* 5) الفترة المجانية لكل حساب جديد، بالأيام، بتبدأ من تاريخ إنشاء
         الحساب على Firebase (سيرفر، الطالب مش قادر يعدّله). 0 = مفيش حد. */
-  trialDays: 7,
+  trialDays: 3,
 
   /* 6) وسيلة الاشتراك بعد انتهاء الفترة المجانية: لينك واتساب، أو إيميل،
         أو رقم تليفون، أو أي لينك. سيبها "" لو عايز الكلام بس من غير زرار. */
@@ -635,6 +635,8 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
 /* ===== تجربة مجانية 3 أيام لكل حساب جديد — بتتكتب على السيرفر مرة واحدة بس ===== */
 (function(){
   var PROJECT='geomasaha-4de56';
+  /* رقم واحد للتجربة: من إعدادات المنصة، ولو مش موجود 3 أيام */
+  var TRIAL_DAYS=(function(){ try { var n=Number(SUBSCRIPTION_CONFIG.trialDays); return (isFinite(n)&&n>0)?n:3; } catch(e){ return 3; } })();
   var pending=null, tries=0;
   function norm(v){ return String(v||'').trim().toLowerCase(); }
   function sess(){
@@ -659,13 +661,13 @@ function isCurrentUserSubscribed(){if(isCurrentUserAdmin())return!0;var sv=windo
       if(r.ok) { try{ localStorage.setItem(marker,'existing'); }catch(e){} return {skipped:'existing-subscription'}; }
       if(r.status!==404) return {refused:'read-'+r.status};
       /* 3 أيام إلا 10 دقايق هامش، عشان قاعدة السيرفر (<= now + 3d) ماترفضش الكتابة بسبب فرق ساعة الجهاز */
-      var endMs=Date.now()+3*86400000-600000;
+      var endMs=Date.now()+TRIAL_DAYS*86400000-600000;
       var until=(function(){var d=new Date(endMs);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);})();
       var body={fields:{
         email:{stringValue:s.email},
         status:{stringValue:'active'},
         until:{stringValue:until},
-        plan:{stringValue:'🎁 فترة تجريبية مجانية (3 أيام)'},
+        plan:{stringValue:'🎁 فترة تجريبية مجانية ('+TRIAL_DAYS+' أيام)'},
         trial:{booleanValue:true},
         trialEndsAt:{timestampValue:new Date(endMs).toISOString()},
         expiresAt:{timestampValue:new Date(endMs).toISOString()},
@@ -2221,7 +2223,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'playerbig2-2026-12-20';
+  window.GM_BUILD = 'trial3-gate2-2026-12-21';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8525,5 +8527,50 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   setInterval(run, 2000);
   window.gmPlayerBig = { toggle: toggle, expand: expandCss, big: big };
+})();
+</script><script>
+/* gm-gate-pitch: البوابة بتبيع — إيه اللي جوه، الأسعار، والدفع — من غير ما تبقى حيطة كلام */
+(function () {
+  'use strict';
+  var CSS =
+    '#gmGatePitch{margin:0 0 12px;padding:12px 13px;border-radius:16px;background:rgba(2,6,23,.55);border:1px solid #1e3a5f;text-align:right}' +
+    '#gmGatePitch .gm-gp-h{color:#6ee7b7;font:800 11px/1.5 system-ui,Tahoma;margin-bottom:8px}' +
+    '#gmGatePitch .gm-gp-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}' +
+    '#gmGatePitch .gm-gp-chips span{background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.32);color:#d1fae5;font:700 10.5px/1.4 system-ui,Tahoma;padding:4px 8px;border-radius:999px}' +
+    '#gmGatePitch .gm-gp-plans{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}' +
+    '#gmGatePitch .gm-gp-plans span{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.34);color:#fde68a;font:800 10.5px/1.4 system-ui,Tahoma;padding:4px 8px;border-radius:999px}' +
+    '#gmGatePitch .gm-gp-plans span.free{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:#bae6fd}' +
+    '#gmGatePitch .gm-gp-pay{color:#cbd5e1;font:700 10.5px/1.7 system-ui,Tahoma}' +
+    '#gmGatePitch .gm-gp-pay b{color:#fcd34d;direction:ltr;unicode-bidi:embed}';
+  function css() {
+    if (document.getElementById('gmGatePitchCss')) return;
+    var st = document.createElement('style'); st.id = 'gmGatePitchCss'; st.textContent = CSS; document.head.appendChild(st);
+  }
+  function cfg(k, d) { try { var v = SUBSCRIPTION_CONFIG[k]; return (v === undefined || v === null || v === '') ? d : v; } catch (e) { return d; } }
+  function days() { try { var n = Number(SUBSCRIPTION_CONFIG.trialDays); return (isFinite(n) && n > 0) ? n : 3; } catch (e) { return 3; } }
+  function build() {
+    css();
+    if (document.getElementById('gmGatePitch')) return;
+    var form = document.getElementById('gmRegisterForm');
+    if (!form || !form.parentNode) return;
+    var d = document.createElement('div');
+    d.id = 'gmGatePitch';
+    d.innerHTML =
+      '<div class="gm-gp-h">إيه اللي جوه منصة ME Surveying؟</div>' +
+      '<div class="gm-gp-chips">' +
+        '<span>📐 مسارات تعليمية</span><span>🎓 كورسات وشهادات</span><span>🎛️ معمل أجهزة</span>' +
+        '<span>📝 اختبارات تفاعلية</span><span>📚 قاموس وملفات تدريب</span><span>👥 مجتمع مهندسين</span>' +
+      '</div>' +
+      '<div class="gm-gp-plans">' +
+        '<span class="free">🎁 أول ' + days() + ' أيام مجاناً</span>' +
+        '<span>شهري ' + cfg('priceMonthly', 300) + ' ج.م</span>' +
+        '<span>6 أشهر ' + cfg('priceSemester', 1500) + ' ج.م</span>' +
+        '<span>سنوي ' + cfg('priceAnnual', 2500) + ' ج.م</span>' +
+      '</div>' +
+      '<div class="gm-gp-pay">💳 الدفع بفودافون كاش <b>' + cfg('walletNumber', '01065009853') + '</b> — بعد التحويل فعّل اشتراكك من واتساب الإدارة.</div>';
+    form.parentNode.insertBefore(d, form);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  setInterval(build, 2500);
 })();
 </script></body></html>
