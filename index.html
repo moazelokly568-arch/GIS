@@ -2223,7 +2223,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'trial3-gate2-2026-12-21';
+  window.GM_BUILD = 'dockpad3-2026-12-21';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8572,5 +8572,39 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   setInterval(build, 2500);
+})();
+</script>
+<style id="gmGateDockCss">
+  body.gm-gate-open #gmSignupGate{ bottom: var(--gm-gate-dock-pad, 0px) !important; }
+  body.gm-gate-open::after{ content:''; position:fixed; left:0; right:0; bottom:0;
+    height: var(--gm-gate-dock-pad, 0px); background:#020617; z-index:299; pointer-events:none; }
+</style>
+<script id="gmGateDockJs">
+(function(){
+  var R = document.documentElement;
+  var IDS = ['gmDockBarRow','gmTabBar','gmViewBtn','gmThemeBtn'];
+  function compute(){
+    if (!document.body || !document.body.classList.contains('gm-gate-open')) {
+      R.style.setProperty('--gm-gate-dock-pad','0px'); return;
+    }
+    var vh = window.innerHeight || 0, top = null, i, el, cs, b;
+    for (i=0;i<IDS.length;i++){
+      el = document.getElementById(IDS[i]); if (!el) continue;
+      cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      b = el.getBoundingClientRect();
+      if (b.height < 1 || b.top >= vh || b.bottom <= vh * 0.4) continue;
+      if (top === null || b.top < top) top = b.top;
+    }
+    if (top === null) { R.style.setProperty('--gm-gate-dock-pad','0px'); return; }
+    R.style.setProperty('--gm-gate-dock-pad', (Math.round(vh - top) + 8) + 'px');
+  }
+  window.gmGateDockPad = compute;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', compute);
+  compute();
+  window.addEventListener('resize', compute);
+  window.addEventListener('orientationchange', function(){ setTimeout(compute, 150); });
+  try { new MutationObserver(compute).observe(document.body, {attributes:true, attributeFilter:['class']}); } catch(e){}
+  var n = 0, iv = setInterval(function(){ compute(); if (++n > 24) clearInterval(iv); }, 400);
 })();
 </script></body></html>
