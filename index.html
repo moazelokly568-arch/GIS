@@ -2223,7 +2223,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'auditread8-2026-12-21';
+  window.GM_BUILD = 'auditread9-2026-12-21';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8622,7 +8622,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     #gmAuditTable th:nth-child(4), #gmAuditTable td:nth-child(4) { display: none !important; }
     #gmAuditTable td, #gmAuditTable th { padding: 8px 5px !important; font-size: 11px !important; line-height: 1.55 !important; }
     #gmAuditTable td:nth-child(5) { min-width: 84px; }
-    #gmAuditTable td:nth-child(6), #gmAuditTable th:nth-child(6) { white-space: nowrap !important; font-size: 10px !important; direction: ltr; text-align: center; }
+    #gmAuditTable td:nth-child(6), #gmAuditTable th:nth-child(6) { white-space: normal !important; overflow-wrap: normal !important; word-break: keep-all !important; font-size: 10px !important; direction: ltr; text-align: center; overflow: hidden; }
     #gmAuditTable { table-layout: fixed; width: 100%; }
     #gmAuditTable td:nth-child(2), #gmAuditTable th:nth-child(2) { width: 54px; }
     #gmAuditTable td:nth-child(5), #gmAuditTable th:nth-child(5) { width: 92px; min-width: 92px; }
