@@ -2223,7 +2223,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'dockpad3-2026-12-21';
+  window.GM_BUILD = 'dockpad4-2026-12-21';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8577,7 +8577,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
 <style id="gmGateDockCss">
   body.gm-gate-open #gmSignupGate{ bottom: var(--gm-gate-dock-pad, 0px) !important; }
   body.gm-gate-open::after{ content:''; position:fixed; left:0; right:0; bottom:0;
-    height: var(--gm-gate-dock-pad, 0px); background:#020617; z-index:299; pointer-events:none; }
+    height: var(--gm-gate-dock-pad, 0px); background: var(--gm-gate-bg, #020617); z-index:299; pointer-events:none; }
 </style>
 <script id="gmGateDockJs">
 (function(){
@@ -8586,6 +8586,11 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   function compute(){
     if (!document.body || !document.body.classList.contains('gm-gate-open')) {
       R.style.setProperty('--gm-gate-dock-pad','0px'); return;
+    }
+    var gate = document.getElementById('gmSignupGate');
+    if (gate) {
+      var gbg = getComputedStyle(gate).backgroundColor;
+      if (gbg && gbg !== 'rgba(0, 0, 0, 0)' && gbg !== 'transparent') R.style.setProperty('--gm-gate-bg', gbg);
     }
     var vh = window.innerHeight || 0, top = null, i, el, cs, b;
     for (i=0;i<IDS.length;i++){
@@ -8605,6 +8610,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   window.addEventListener('resize', compute);
   window.addEventListener('orientationchange', function(){ setTimeout(compute, 150); });
   try { new MutationObserver(compute).observe(document.body, {attributes:true, attributeFilter:['class']}); } catch(e){}
+  try { new MutationObserver(compute).observe(R, {attributes:true, attributeFilter:['class']}); } catch(e){}
   var n = 0, iv = setInterval(function(){ compute(); if (++n > 24) clearInterval(iv); }, 400);
 })();
 </script></body></html>
