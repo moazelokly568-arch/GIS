@@ -16,7 +16,7 @@
      الكاشات القديمة بتفضل.
    - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v47';
+const SW_VERSION = 'v48';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
@@ -105,6 +105,10 @@ self.addEventListener('fetch', function (event) {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   if (!cacheableAsset(url)) return;
   if (/\.apk$/i.test(url.pathname)) return;
+  /* الفيديو والصوت: نسيبها للمتصفح. طلبات المدى (Range) بترجع 206،
+     ولو الكاش خزّن 206 مرة، كل طلب مدى بعده بياخد نفس الجزء الناقص
+     والفيديو يقف عند 0:00. مفيش تدخل هنا خالص. */
+  if (/\.(mp4|m4v|webm|mov|ogv|mp3|m4a|aac)$/i.test(url.pathname)) return;
 
   const forceRefresh = url.searchParams.get('refresh') === '1';
 
@@ -129,6 +133,9 @@ self.addEventListener('fetch', function (event) {
 
   /* writeShell بيتفعّل لطلب الهيكل بس، عشان صفحة تانية متكتبش فوق index.html */
   async function putInCache(cache, req, res, writeShell) {
+    /* 206 جزء من ملف: ميتخزنش، وإلا الكاش يخدم أجزاء ناقصة بعد كده */
+    if (res && res.status === 206) return res;
+    if (req && req.headers && req.headers.get && req.headers.get('range')) return res;
     if (res && (res.ok || res.type === 'opaque')) {
       try { await cache.put(req, res.clone()); } catch (e) {}
       if (writeShell) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
