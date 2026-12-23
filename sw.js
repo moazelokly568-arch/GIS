@@ -4,6 +4,8 @@
    مهم: كل مرة ترفع نسخة جديدة من index.html، غيّر رقم SW_VERSION تحت
    (v10 -> v11 -> v12 ...) عشان المتصفح ينزّل النسخة الجديدة.
 
+   نسخة v39: الهيكل بقى صفحة المنصة بس. تنقل المعمل/المسار مبقاش بيتكتب فوق
+   index.html في الكاش، ومبقاش ياخد index.html بداله لو مش موجود في الكاش.
    نسخة v12: التحديث في الخلفية بيبعت طلب جديد من اللينك، وبيحفظ ./index.html دايمًا.
    نسخة v11:
    - الهيكل بيتقدّم من الكاش فورًا (first paint سريع)، والتحديث من الشبكة بيحصل
@@ -14,7 +16,7 @@
      الكاشات القديمة بتفضل.
    - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v38';
+const SW_VERSION = 'v39';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
@@ -105,8 +107,18 @@ self.addEventListener('fetch', function (event) {
   if (/\.apk$/i.test(url.pathname)) return;
 
   const forceRefresh = url.searchParams.get('refresh') === '1';
-  const isShell = looksLikePage(url.pathname) &&
-                  (request.mode === 'navigate' || url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname));
+
+  /* الهيكل هو صفحة المنصة نفسها بس: '/' أو '/index.html'.
+     أي صفحة تانية (simulator.html / track.html) مش هيكل. قبل كده كان أي تنقل
+     لصفحة .html بيتعامل كإنه الهيكل، فكان بيحصل حاجتين:
+     - لو صفحة المعمل مش في الكاش، الإطار كان بياخد index.html بدالها،
+       فالطالب يشوف المنصة جوه المعمل.
+     - وتنقل المعمل كان بيكتب صفحة المعمل فوق index.html في الكاش،
+       فالمنصة بعد كده تفتح على صفحة المعمل.
+     دلوقتي كل نوع ليه مساره. */
+  const isShellPath = url.pathname.endsWith('/') || /\/index\.html?$/i.test(url.pathname);
+  const isShell = isShellPath && request.mode === 'navigate';
+  const isOtherPage = !isShell && request.mode === 'navigate' && /\.html?$/i.test(url.pathname);
 
   /* طلب جديد من اللينك بدل ما نعيد استخدام طلب التنقل نفسه: طلب الـnavigate
      مش بيتبعت من fetch() في كل الحالات، وده كان بيخلي التحديث في الخلفية ميحصلش. */
@@ -115,10 +127,11 @@ self.addEventListener('fetch', function (event) {
     catch (e) { return new Request(target.href); }
   }
 
-  async function putInCache(cache, req, res) {
+  /* writeShell بيتفعّل لطلب الهيكل بس، عشان صفحة تانية متكتبش فوق index.html */
+  async function putInCache(cache, req, res, writeShell) {
     if (res && (res.ok || res.type === 'opaque')) {
       try { await cache.put(req, res.clone()); } catch (e) {}
-      if (isShell) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
+      if (writeShell) { try { await cache.put('./index.html', res.clone()); } catch (e) {} }
     }
     return res;
   }
@@ -129,7 +142,7 @@ self.addEventListener('fetch', function (event) {
       const cached = (await cache.match(request)) || (await cache.match('./index.html'));
 
       const fromNetwork = fetch(freshRequest(url))
-        .then(function (fresh) { return putInCache(cache, request, fresh); })
+        .then(function (fresh) { return putInCache(cache, request, fresh, true); })
         .catch(function () { return null; });
 
       /* ?refresh=1 أو مفيش كاش: الشبكة الأول */
@@ -146,11 +159,27 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  /* صفحة تانية غير الهيكل (المعمل/المسار): الشبكة الأول، وبعدها نسختها هي بس
+     من الكاش. ممنوع نرجع index.html هنا، وإلا الصفحة تفتح على المنصة. */
+  if (isOtherPage) {
+    event.respondWith((async function () {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      const fresh = await fetch(freshRequest(url))
+        .then(function (res) { return putInCache(cache, request, res, false); })
+        .catch(function () { return null; });
+      if (fresh) return fresh;
+      if (cached) return cached;
+      return retryPage();
+    })());
+    return;
+  }
+
   event.respondWith((async function () {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
     const fromNetwork = fetch(request)
-      .then(function (fresh) { return putInCache(cache, request, fresh); })
+      .then(function (fresh) { return putInCache(cache, request, fresh, false); })
       .catch(function () { return null; });
 
     if (cached) {
