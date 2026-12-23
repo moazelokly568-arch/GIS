@@ -2236,7 +2236,7 @@ service cloud.firestore {
       });
     });
   }
-  window.GM_BUILD = 'auditread9-2026-12-21';
+  window.GM_BUILD = 'videos-sections-2026-12-23';
   window.GM_STUDENTS = {
     enabled: function () { return USE_STU; },
     remove: stuRemove,
@@ -8661,7 +8661,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
 /* ============================================================================
    قسم الفيديوهات: مدخل واحد في الشريط + قسم واحد، بنفس شكل باقي الأقسام.
    القايمة نفسها بتتغذّى من بره: window.gmSetLessons([...]) وكل درس:
-   { n: رقم الدرس، section: القسم (أ/ب/ج...)، title: العنوان،
+   { n: رقم الدرس، section: مفتاح القسم (أ/ب/ج...) واسمه في GM_SECTIONS، title: العنوان،
      duration: المدة بالثواني أو "mm:ss"، src: لينك الفيديو }
    المشغل جوه الصفحة (video مع playsinline) ومش بيفتح تاب جديد.
    ============================================================================ */
@@ -8673,10 +8673,25 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     { n: 1, section: 'أ', title: 'إيه هي المساحة؟', duration: '1:27', src: 'videos/lesson-01.mp4', poster: 'videos/lesson-01-poster.jpg' },
     { n: 2, section: 'أ', title: 'المستوية والجيوديسية', duration: '1:40', src: 'videos/lesson-02.mp4', poster: 'videos/lesson-02-poster.jpg' },
     { n: 3, section: 'أ', title: 'شبكات الإحداثيات والمراجع', duration: '1:42', src: 'videos/lesson-03.mp4', poster: 'videos/lesson-03-poster.jpg' },
-    { n: 4, section: 'أ', title: 'أنواع المساحة: الخريطة الكاملة', duration: '1:39', src: 'videos/lesson-04.mp4', poster: 'videos/lesson-04-poster.jpg' },
+    { n: 4, section: 'ب', title: 'أنواع المساحة: الخريطة الكاملة', duration: '1:39', src: 'videos/lesson-04.mp4', poster: 'videos/lesson-04-poster.jpg' },
     { n: 5, section: 'ب', title: 'الطبوغرافية ١ - المناسيب والكنتور', duration: '1:40', src: 'videos/lesson-05.mp4', poster: 'videos/lesson-05-poster.jpg' },
     { n: 6, section: 'ب', title: 'الطبوغرافية ٢ - من الرفع للخريطة', duration: '1:37', src: 'videos/lesson-06.mp4', poster: 'videos/lesson-06-poster.jpg' },
     { n: 7, section: 'ب', title: 'الكادسترالية', duration: '1:46', src: 'videos/lesson-07.mp4', poster: 'videos/lesson-07-poster.jpg' }
+  ];
+
+  /* أقسام المنهج بترتيبها. الدرس بيرتبط بقسمه بمفتاح section في GM_LESSONS،
+     والقسم اللي لسه مفيش فيه دروس مش بياخد عنوان فاضي: بيتلم في صف واحد مقفول
+     في آخر القايمة. */
+  window.GM_SECTIONS = window.GM_SECTIONS || [
+    { k: 'أ', name: 'الأساس' },
+    { k: 'ب', name: 'أنواع المساحة' },
+    { k: 'ج', name: 'مجالات العمل' },
+    { k: 'د', name: 'الأجهزة' },
+    { k: 'هـ', name: 'التخصصات الجيومكانية' },
+    { k: 'و', name: 'المساح في الشغل: الأدوار' },
+    { k: 'ز', name: 'المساح في الشغل: مواقع العمل' },
+    { k: 'ح', name: 'البرامج المكتب الفني' },
+    { k: 'ط', name: 'الخاتمة' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -8695,6 +8710,39 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     return m + ':' + (r < 10 ? '0' : '') + r;
   }
 
+  function rowHtml(l, i) {
+    var n = (l && l.n != null) ? l.n : (i + 1);
+    var d = fmtDur(l && l.duration);
+    var soon = !!(l && l.soon) || !(l && l.src);
+    var sub = [];
+    if (d) sub.push(esc(d));
+    if (soon) sub.push('قريبًا');
+    if (soon) {
+      return '<div class="w-full flex items-center gap-3 text-right bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl p-3 opacity-80">' +
+        '<span class="shrink-0 w-9 h-9 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-400 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
+        '<span class="flex-1 min-w-0">' +
+          '<span class="block text-xs sm:text-sm font-extrabold text-slate-300 truncate">' + esc(l && l.title) + '</span>' +
+          '<span class="block text-[10px] sm:text-[11px] text-slate-500 font-bold">' + sub.join(' • ') + '</span>' +
+        '</span>' +
+        '<span class="shrink-0 px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 text-[10px] font-extrabold">قريبًا</span>' +
+      '</div>';
+    }
+    return '<button type="button" class="gm-video-row w-full flex items-center gap-3 text-right bg-slate-950/70 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3 transition" data-lesson="' + i + '">' +
+      '<span class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
+      '<span class="flex-1 min-w-0">' +
+        '<span class="block text-xs sm:text-sm font-extrabold text-white truncate">' + esc(l && l.title) + '</span>' +
+        '<span class="block text-[10px] sm:text-[11px] text-slate-400 font-bold">' + sub.join(' • ') + '</span>' +
+      '</span>' +
+      '<span class="shrink-0 w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 flex items-center justify-center">' + ICON + '</span>' +
+    '</button>';
+  }
+
+  function countLabel(n) {
+    if (n === 1) return 'درس واحد';
+    if (n === 2) return 'درسان';
+    return n + ' دروس';
+  }
+
   function render() {
     var box = $('gmVideosList'), empty = $('gmVideosEmpty');
     if (!box) return;
@@ -8705,33 +8753,70 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       return;
     }
     if (empty) empty.classList.add('hidden');
-    box.innerHTML = list.map(function (l, i) {
-      var n = (l && l.n != null) ? l.n : (i + 1);
-      var d = fmtDur(l && l.duration);
-      var soon = !!(l && l.soon) || !(l && l.src);
-      var sub = [];
-      if (l && l.section) sub.push('القسم ' + esc(l.section));
-      if (d) sub.push(esc(d));
-      if (soon) sub.push('قريبًا');
-      if (soon) {
-        return '<div class="w-full flex items-center gap-3 text-right bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl p-3 opacity-80">' +
-          '<span class="shrink-0 w-9 h-9 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-400 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
-          '<span class="flex-1 min-w-0">' +
-            '<span class="block text-xs sm:text-sm font-extrabold text-slate-300 truncate">' + esc(l && l.title) + '</span>' +
-            '<span class="block text-[10px] sm:text-[11px] text-slate-500 font-bold">' + sub.join(' • ') + '</span>' +
-          '</span>' +
-          '<span class="shrink-0 px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 text-[10px] font-extrabold">قريبًا</span>' +
-        '</div>';
+
+    var order = (window.GM_SECTIONS || []).slice();
+    var names = {};
+    order.forEach(function (sec) { names[sec.k] = sec.name; });
+    function rank(k) {
+      for (var j = 0; j < order.length; j++) if (order[j].k === k) return j;
+      return 999;
+    }
+
+    var groups = [], byKey = {};
+    list.forEach(function (l, i) {
+      var k = (l && l.section != null) ? String(l.section) : '';
+      if (!byKey[k]) {
+        byKey[k] = { k: k, name: names[k] || (k ? 'القسم ' + k : 'دروس'), items: [] };
+        groups.push(byKey[k]);
       }
-      return '<button type="button" class="gm-video-row w-full flex items-center gap-3 text-right bg-slate-950/70 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3 transition" data-lesson="' + i + '">' +
-        '<span class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
-        '<span class="flex-1 min-w-0">' +
-          '<span class="block text-xs sm:text-sm font-extrabold text-white truncate">' + esc(l && l.title) + '</span>' +
-          '<span class="block text-[10px] sm:text-[11px] text-slate-400 font-bold">' + sub.join(' • ') + '</span>' +
-        '</span>' +
-        '<span class="shrink-0 w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 flex items-center justify-center">' + ICON + '</span>' +
-      '</button>';
+      byKey[k].items.push({ l: l, i: i });
+    });
+    groups.sort(function (a, b) { return rank(a.k) - rank(b.k); });
+    groups.forEach(function (g) {
+      g.items.sort(function (a, b) {
+        var x = (a.l && a.l.n != null) ? a.l.n : a.i + 1;
+        var y = (b.l && b.l.n != null) ? b.l.n : b.i + 1;
+        return x - y;
+      });
+    });
+
+    var html = groups.map(function (g) {
+      return '<div class="gm-video-group w-full" data-section="' + esc(g.k) + '">' +
+        '<div class="flex items-center gap-2 px-1 pb-2">' +
+          '<span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold flex items-center justify-center">' + esc(g.k || '•') + '</span>' +
+          '<span class="flex-1 min-w-0 text-xs sm:text-sm font-extrabold text-emerald-200 truncate">' + esc(g.name) + '</span>' +
+          '<span class="shrink-0 text-[10px] font-bold text-slate-500">' + esc(countLabel(g.items.length)) + '</span>' +
+        '</div>' +
+        '<div class="space-y-2">' + g.items.map(function (it) { return rowHtml(it.l, it.i); }).join('') + '</div>' +
+      '</div>';
     }).join('');
+
+    var used = {};
+    groups.forEach(function (g) { used[g.k] = true; });
+    var rest = order.filter(function (sec) { return !used[sec.k]; });
+    if (rest.length) {
+      html += '<div class="w-full pt-1">' +
+        '<button type="button" id="gmSoonToggle" aria-expanded="false" aria-controls="gmSoonList" class="w-full flex items-center gap-3 text-right bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl p-3">' +
+          '<span class="shrink-0 w-9 h-9 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-400 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(rest.length) + '</span>' +
+          '<span class="flex-1 min-w-0">' +
+            '<span class="block text-xs sm:text-sm font-extrabold text-slate-300">أقسام لسه بتنزل</span>' +
+            '<span class="block text-[10px] sm:text-[11px] text-slate-500 font-bold">اضغط تشوف ترتيب المنهج كامل</span>' +
+          '</span>' +
+          '<span id="gmSoonChev" class="shrink-0 w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center transition-transform"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></span>' +
+        '</button>' +
+        '<div id="gmSoonList" class="hidden space-y-2 mt-2">' +
+          rest.map(function (sec) {
+            return '<div class="w-full flex items-center gap-3 text-right bg-slate-950/30 border border-dashed border-slate-800/70 rounded-2xl px-3 py-2">' +
+              '<span class="shrink-0 w-7 h-7 rounded-lg bg-slate-800/60 border border-slate-700 text-slate-400 text-[11px] font-extrabold flex items-center justify-center">' + esc(sec.k) + '</span>' +
+              '<span class="flex-1 min-w-0 text-[11px] sm:text-xs font-extrabold text-slate-400 truncate">' + esc(sec.name) + '</span>' +
+              '<span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800/70 border border-slate-700 text-slate-500 text-[10px] font-extrabold">قريبًا</span>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }
+
+    box.innerHTML = html;
   }
 
   function play(i) {
@@ -8768,6 +8853,14 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var box = $('gmVideosList');
     if (box && !box.__gmWired) {
       box.addEventListener('click', function (ev) {
+        var tg = ev.target && ev.target.closest ? ev.target.closest('#gmSoonToggle') : null;
+        if (tg) {
+          var sl = $('gmSoonList'), ch = $('gmSoonChev');
+          var open = sl ? (sl.classList.toggle('hidden') === false) : false;
+          tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (ch) ch.style.transform = open ? 'rotate(180deg)' : '';
+          return;
+        }
         var b = ev.target && ev.target.closest ? ev.target.closest('[data-lesson]') : null;
         if (!b) return;
         play(parseInt(b.getAttribute('data-lesson'), 10) || 0);
