@@ -8854,6 +8854,26 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     }
     mk('شوف الباقات والأسعار', 'subscription', true);
     mk('حسابي', 'student-profile', false);
+    /* بعد ما يحوّل: زرار يبلّغ الإدارة على واتساب بالباقة والحساب، وبيكتب صريح
+       إن التفعيل بعد تأكيد الإدارة — عشان مفيش حد يدفع ويفتكر إنه اتسرق. */
+    if (!lock.querySelector('[data-gm-paid]')) {
+      var paid = document.createElement('button');
+      paid.type = 'button';
+      paid.setAttribute('data-gm-paid', '1');
+      paid.textContent = '💬 بلّغت الدفع — فعّلوا حسابي';
+      paid.style.cssText = 'display:block;width:100%;margin-top:.55rem;padding:.8rem;border-radius:.9rem;cursor:pointer;font-weight:800;font-size:.82rem;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.5);color:#bfdbfe';
+      paid.addEventListener('click', function () {
+        var url = '';
+        try { if (typeof gmBuildActivationWhatsAppUrl === 'function') url = gmBuildActivationWhatsAppUrl(); } catch (e) {}
+        if (!url) { try { url = 'https://wa.me/201065009853'; } catch (e) {} }
+        try { window.open(url, '_blank', 'noopener'); } catch (e) { try { location.href = url; } catch (e2) {} }
+      });
+      card.appendChild(paid);
+      var note = document.createElement('div');
+      note.textContent = 'الاشتراك بيتفعّل بعد ما الإدارة تتأكد من التحويل — مش فوري.';
+      note.style.cssText = 'margin-top:.5rem;font-size:.72rem;line-height:1.7;color:#94a3b8;text-align:center';
+      card.appendChild(note);
+    }
   }
 
   install();
