@@ -8789,4 +8789,48 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   [120, 600, 1500, 3000].forEach(function (ms) { setTimeout(wire, ms); });
 })();
 </script>
+
+<script id="gmPaywallJs">
+/* ============================================================================
+   بوابة واحدة لكل الأقسام: غير المشترك (ومفيش عنده فترة تجريبية فعّالة) مبيفتحش
+   غير «الاشتراك» و«حسابي». القفل هنا في switchTab نفسه — أي قسم جديد بيتقفل
+   تلقائيًا من غير ما نلمسه، ومش متكرر في كل قسم لوحده.
+   الأدمن/المالك بيدخل كل حاجة دايمًا. المسجّل خروج بيتعامل معاه بوابة التسجيل.
+   ============================================================================ */
+(function () {
+  'use strict';
+  var FREE = { subscription: 1, 'student-profile': 1 };
+
+  function signedIn() { try { return typeof currentUser !== 'undefined' && currentUser && currentUser.email; } catch (e) { return false; } }
+  function isAdmin() { try { return typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin(); } catch (e) { return false; } }
+  function hasAccess() { try { return typeof isCurrentUserSubscribed !== 'function' || isCurrentUserSubscribed(); } catch (e) { return true; } }
+
+  function blocked(key) {
+    if (!key || FREE[key]) return false;
+    if (isAdmin()) return false;
+    if (!signedIn()) return false;          /* بوابة التسجيل هي اللي بتقفل الشاشة */
+    return !hasAccess();
+  }
+
+  function install() {
+    var orig = window.switchTab;
+    if (typeof orig !== 'function' || orig.__gmPaywall) return;
+    var wrapped = function (key) {
+      if (blocked(key)) {
+        try { if (typeof checkSubscriptionBeforeAction === 'function') checkSubscriptionBeforeAction('فتح قسم ' + key); } catch (e) {}
+        var r = orig.call(this, 'subscription');
+        try { window.scrollTo({ top: 0 }); } catch (e) {}
+        return r;
+      }
+      return orig.apply(this, arguments);
+    };
+    wrapped.__gmPaywall = 1;
+    window.switchTab = wrapped;
+  }
+
+  install();
+  [200, 800, 2000, 4000].forEach(function (ms) { setTimeout(install, ms); });
+  window.gmPaywallBlocked = blocked;
+})();
+</script>
 </body></html>
