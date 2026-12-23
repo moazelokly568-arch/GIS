@@ -8671,9 +8671,9 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   /* الدرس الأول جاهز. الباقي عناوين معروفة بس، مفيش مدة ولا قسم مخترع، وبيبان «قريبًا» */
   window.GM_LESSONS = window.GM_LESSONS || [
     { n: 1, section: 'أ', title: 'إيه هي المساحة؟', duration: '1:27', src: 'videos/lesson-01.mp4', poster: 'videos/lesson-01-poster.jpg' },
-    { n: 2, title: 'المستوية والجيوديسية', soon: true },
-    { n: 3, title: 'شبكات الإحداثيات والمراجع', soon: true },
-    { n: 4, title: 'أنواع المساحة: الخريطة الكاملة', soon: true }
+    { n: 2, section: 'أ', title: 'المستوية والجيوديسية', duration: '1:40', src: 'videos/lesson-02.mp4', poster: 'videos/lesson-02-poster.jpg' },
+    { n: 3, section: 'أ', title: 'شبكات الإحداثيات والمراجع', duration: '1:42', src: 'videos/lesson-03.mp4', poster: 'videos/lesson-03-poster.jpg' },
+    { n: 4, section: 'أ', title: 'أنواع المساحة: الخريطة الكاملة', duration: '1:39', src: 'videos/lesson-04.mp4', poster: 'videos/lesson-04-poster.jpg' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -8828,8 +8828,37 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     window.switchTab = wrapped;
   }
 
+  /* شاشة القفل بتحكي عن الاشتراك من غير ما تعرض سعر: بنحط زرار يفتح الباقات
+     وزرار تاني للحساب، عشان المشترك المنتهي يعرف السعر ويجدد. */
+  function plansButtons() {
+    var lock = document.getElementById('gmTrialLock');
+    if (!lock || lock.querySelector('[data-gm-plans]')) return;
+    var card = lock.firstElementChild || lock;
+    function mk(label, target, primary) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-gm-plans', target);
+      b.textContent = label;
+      b.style.cssText = 'display:block;width:100%;margin-top:.55rem;padding:.8rem;border-radius:.9rem;cursor:pointer;font-weight:800;font-size:.82rem;' +
+        (primary
+          ? 'background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;'
+          : 'background:transparent;border:1px solid rgba(148,163,184,.35);color:#cbd5e1;');
+      b.addEventListener('click', function () {
+        try { lock.style.display = 'none'; } catch (e) {}
+        try { document.body.classList.remove('gm-trial-locked'); } catch (e) {}
+        try { document.body.classList.remove('gm-gate-open'); } catch (e) {}
+        try { window.switchTab(target); } catch (e) {}
+        try { window.scrollTo({ top: 0 }); } catch (e) {}
+      });
+      card.appendChild(b);
+    }
+    mk('شوف الباقات والأسعار', 'subscription', true);
+    mk('حسابي', 'student-profile', false);
+  }
+
   install();
   [200, 800, 2000, 4000].forEach(function (ms) { setTimeout(install, ms); });
+  setInterval(function () { try { plansButtons(); } catch (e) {} }, 1200);
   window.gmPaywallBlocked = blocked;
 })();
 </script>
