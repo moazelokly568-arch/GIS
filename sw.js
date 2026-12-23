@@ -16,7 +16,7 @@
      الكاشات القديمة بتفضل.
    - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v46';
+const SW_VERSION = 'v47';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
