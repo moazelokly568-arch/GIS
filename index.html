@@ -8665,7 +8665,13 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
 (function () {
   'use strict';
   var ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="5.2" width="18.8" height="13.6" rx="3.4"/><path d="M10.3 9.4v5.2l4.4-2.6z" fill="currentColor" stroke="none"/></svg>';
-  window.GM_LESSONS = window.GM_LESSONS || [];
+  /* الدرس الأول جاهز. الباقي عناوين معروفة بس، مفيش مدة ولا قسم مخترع، وبيبان «قريبًا» */
+  window.GM_LESSONS = window.GM_LESSONS || [
+    { n: 1, section: 'أ', title: 'إيه هي المساحة؟', duration: '1:27', src: 'videos/lesson-01.mp4', poster: 'videos/lesson-01-poster.jpg' },
+    { n: 2, title: 'المستوية والجيوديسية', soon: true },
+    { n: 3, title: 'شبكات الإحداثيات والمراجع', soon: true },
+    { n: 4, title: 'أنواع المساحة: الخريطة الكاملة', soon: true }
+  ];
 
   function $(id) { return document.getElementById(id); }
   function esc(t) {
@@ -8696,9 +8702,21 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     box.innerHTML = list.map(function (l, i) {
       var n = (l && l.n != null) ? l.n : (i + 1);
       var d = fmtDur(l && l.duration);
+      var soon = !!(l && l.soon) || !(l && l.src);
       var sub = [];
       if (l && l.section) sub.push('القسم ' + esc(l.section));
       if (d) sub.push(esc(d));
+      if (soon) sub.push('قريبًا');
+      if (soon) {
+        return '<div class="w-full flex items-center gap-3 text-right bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl p-3 opacity-80">' +
+          '<span class="shrink-0 w-9 h-9 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-400 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
+          '<span class="flex-1 min-w-0">' +
+            '<span class="block text-xs sm:text-sm font-extrabold text-slate-300 truncate">' + esc(l && l.title) + '</span>' +
+            '<span class="block text-[10px] sm:text-[11px] text-slate-500 font-bold">' + sub.join(' • ') + '</span>' +
+          '</span>' +
+          '<span class="shrink-0 px-2 py-1 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-400 text-[10px] font-extrabold">قريبًا</span>' +
+        '</div>';
+      }
       return '<button type="button" class="gm-video-row w-full flex items-center gap-3 text-right bg-slate-950/70 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3 transition" data-lesson="' + i + '">' +
         '<span class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold flex items-center justify-center ltr-num">' + esc(n) + '</span>' +
         '<span class="flex-1 min-w-0">' +
@@ -8718,6 +8736,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
         !window.checkSubscriptionBeforeAction('مشاهدة فيديوهات الدروس')) return;
     var wrap = $('gmVideosPlayerWrap'), v = $('gmVideosPlayer'), t = $('gmVideosNowTitle');
     if (!wrap || !v) return;
+    try { v.poster = l.poster || ''; } catch (e) {}
     v.src = l.src;
     if (t) t.textContent = (l.n != null ? l.n + '. ' : '') + (l.title || '');
     wrap.classList.remove('hidden');
