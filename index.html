@@ -3868,7 +3868,10 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   function load(kind) {
     var spec = F[kind], el = spec ? document.getElementById(spec[0]) : null;
     if (!el) return;
-    var url = spec[1] + '?embed=1' + (pending[kind] ? '#' + pending[kind] : '');
+    /* المالك بيدخل المعمل بعلامة owner=1، فالتحدي مايقفلوش في وشه */
+    var ownerFlag = '';
+    try { if (kind === 'lab' && typeof window.isCurrentUserAdmin === 'function' && window.isCurrentUserAdmin()) ownerFlag = '&owner=1'; } catch (e) {}
+    var url = spec[1] + '?embed=1' + ownerFlag + (pending[kind] ? '#' + pending[kind] : '');
     if (el.getAttribute('data-src') === url) return;
     el.setAttribute('data-src', url);
     el.src = url;

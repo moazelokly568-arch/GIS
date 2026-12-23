@@ -1375,8 +1375,10 @@ table.tbl.raw td.n { font-size: 10.5px; }
     APP.render();
   };
 
+  /* مالك المنصة بيفتح التحدي على طول؛ الطالب بيفضل يستحقه بعد 8 موديولات */
+  var GM_OWNER = (function () { try { return /(?:^|[?&])owner=1(?:&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   APP.setMode = function (v) {
-    if (v === 'challenge' && APP.doneCount() < 8) {
+    if (v === 'challenge' && !GM_OWNER && APP.doneCount() < 8) {
       APP.toast('التحدي بيفتح بعد 8 موديولات — خلص ' + (8 - APP.doneCount()) + ' كمان', true);
       return;
     }
@@ -1490,7 +1492,7 @@ table.tbl.raw td.n { font-size: 10.5px; }
       '<button aria-pressed="' + (APP.s.inst === 'lv') + '" data-act="inst" data-v="lv"><span class="n">🔭 ميزان أوتوماتيك</span><span class="d">AL-32 · شعيرات ومناسيب</span></button>' +
       '</div></div>';
 
-    var challengeOk = APP.doneCount() >= 8;
+    var challengeOk = GM_OWNER || APP.doneCount() >= 8;
     h += '<div class="card"><div class="modes">' +
       '<button aria-pressed="' + (APP.s.mode === 'guided') + '" data-act="mode" data-v="guided"><span class="ic">🎯</span>موجّه</button>' +
       '<button aria-pressed="' + (APP.s.mode === 'free') + '" data-act="mode" data-v="free"><span class="ic">🖐️</span>حر</button>' +
