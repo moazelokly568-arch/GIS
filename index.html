@@ -1736,7 +1736,7 @@ service cloud.firestore {
     try { rec = await dbGetStudent(email); } catch (e) { rec = null; }
     if (!rec || !rec.email) {
       rec = {
-        name: String(user.displayName || '').trim() || email.split('@')[0],
+        name: String(user.displayName || window.__gmPendingSignupName || '').trim() || email.split('@')[0],
         email: email,
         identifier: email,
         specialty: 'المساحة ونظم المعلومات الجغرافية GIS',
@@ -1749,6 +1749,13 @@ service cloud.firestore {
       try { await dbSaveStudent(rec); } catch (e) {}
     } else {
       rec.passwordHash = 'firebase-auth';
+      /* الاسم اللي الطالب كتبه وقت التسجيل بيوصل بعد أول قراءة للبروفايل، فالسجل المحلي
+         كان بيفضل مكتوب فيه الإيميل. أول دخول بعد كده بيصلّح الاسم. */
+      var __dn = String(user.displayName || window.__gmPendingSignupName || '').trim();
+      if (__dn && (!rec.name || String(rec.name).indexOf('@') > -1)) {
+        rec.name = __dn;
+        try { await dbSaveStudent(rec); } catch (e) {}
+      }
     }
     serverAuthReady = true;
     try { await applyLoggedInStudent(rec); } catch (e) {}
