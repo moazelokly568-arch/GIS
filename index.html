@@ -2152,7 +2152,30 @@ service cloud.firestore {
       return { coll: t.coll, id: t.id, gone: x.ok ? !x.exists : null, err: x.ok ? '' : (x.err || x.code || 'read-failed') };
     });
   }
-  function stuCheckAll(tok, targets) {
+    /* بدل ما نشيل مستند الاشتراك بالكامل: بنسيبه كأثر (tombstone) محتفظ بتاريخ نهاية الفترة الأصلي،
+     عشان حذف الطالب ما يبقاش أبداً حساب جديد بفترة تجريبية جديدة. */
+  function stuTombstone(tok, id) {
+    var url = stuBase() + SUB_COLL + '/' + encodeURIComponent(String(id == null ? '' : id));
+    var who = '';
+    try { who = (window.gmAdmin && window.gmAdmin.myEmail && window.gmAdmin.myEmail()) || ''; } catch (e) {}
+    return fetch(url, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var f = (j && j.fields) || {}, fields = {};
+        ['trialEndsAt', 'createdAt', 'email', 'uid', 'plan', 'planLabel'].forEach(function (k) { if (f[k]) fields[k] = f[k]; });
+        fields.status = { stringValue: 'deleted' };
+        fields.trial = { booleanValue: false };
+        fields.trialUsed = { booleanValue: true };
+        fields.deletedAt = { stringValue: new Date().toISOString() };
+        fields.deletedBy = { stringValue: who };
+        fields.updatedAt = { stringValue: new Date().toISOString() };
+        var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+        return fetch(url + '?' + mask, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }) })
+          .then(function (r2) { return { coll: SUB_COLL, id: id, status: r2.status, ok: r2.ok, tombstone: true }; });
+      })
+      .catch(function (x) { return { coll: SUB_COLL, id: id, ok: false, err: String((x && x.message) || x), tombstone: true }; });
+  }
+function stuCheckAll(tok, targets) {
     return Promise.all((targets || []).map(function (t) { return stuCheckOne(tok, t); }));
   }
   function stuResetCache() {
@@ -2180,12 +2203,12 @@ service cloud.firestore {
           return { c: c, stu: res[0], sub: res[1] };
         });
       })).then(function (rows) {
-        var targets = [], subsToClose = [], firstErr = null;
+        var targets = [], subs = [], firstErr = null;
         rows.forEach(function (r) {
           if (!r.stu.ok) { if (!firstErr) firstErr = { code: r.stu.code, err: r.stu.err, step: STU_COLL + '/' + r.c }; return; }
           if (!r.sub.ok) { if (!firstErr) firstErr = { code: r.sub.code, err: r.sub.err, step: SUB_COLL + '/' + r.c }; return; }
           if (r.stu.exists) targets.push({ coll: STU_COLL, id: r.c });
-          if (r.sub.exists) targets.push({ coll: SUB_COLL, id: r.c });
+          if (r.sub.exists) subs.push({ coll: SUB_COLL, id: r.c });
         });
         if (firstErr) return stuNote(stuFail(firstErr.code, 'القراءة الأولية فشلت (' + firstErr.step + '): ' + firstErr.err, label), label);
         if (!targets.length) {
@@ -2193,7 +2216,9 @@ service cloud.firestore {
           return stuNote({ ok: true, verdict: 'local', deleted: 0, localOnly: true, verified: true, email: label,
                            diag: 'مفيش مستند على السيرفر بالاسم ده (القراءة رجعت 404 للاتنين)' }, label);
         }
-        return Promise.all(targets.map(function (t) { return stuDeleteOne(tok, t.coll, t.id); })).then(function (dels) { try { window.__gmTomb = dels; } catch (x) {} return dels; }).then(function (dels) {
+        return Promise.all(subs.map(function (t) { return stuTombstone(tok, t.id); })).then(function (tombs) { try { window.__gmTombs = tombs; } catch (x) {} return null; }).then(function () {
+          return Promise.all(targets.map(function (t) { return stuDeleteOne(tok, t.coll, t.id); }));
+        }).then(function (dels) { try { window.__gmTomb = dels; } catch (x) {} return dels; }).then(function (dels) {
           var byDel = {};
           dels.forEach(function (d) { byDel[d.coll + '/' + d.id] = d; });
           function attempt(left) {
@@ -2874,12 +2899,12 @@ service cloud.firestore {
         'هتحذف الحساب ده من قاعدة البيانات:' +
         '<div dir="ltr" style="direction:ltr;text-align:left;margin:.55rem 0;padding:.5rem .6rem;border-radius:.6rem;background:#020617;border:1px solid #1e293b;color:#fff;font-weight:800;word-break:break-all;unicode-bidi:isolate">' + esc(shown) + '</div>' +
         '• سجل الطالب نفسه' +
-        '<br>• مستند الاشتراك المرتبط بيه (بيتشال من قاعدة البيانات)' +
+        '<br>• مستند الاشتراك بيتقفل، وبيفضل فيه تاريخ نهاية الفترة التجريبية الأصلي (عشان الحساب ما يرجعش بفترة جديدة)' +
         '<br>• بياناته المحفوظة على الجهاز' +
         (st.label
           ? '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-weight:800">⚠️ الطالب ده ' + esc(st.label) + ' حالياً. حذف السجل بيشيل الإيقاف معاه، ولو دخل تاني هيبدأ من جديد بفترة مجانية جديدة. لو عايز تمنعه فعلاً: «إلغاء» هنا واستخدم «إيقاف» بدل الحذف.</div>'
           : '') +
-        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">الحذف مفيش رجوع فيه. وحساب الدخول (Firebase Auth) مش بيتحذف من هنا — لو الطالب سجّل دخول تاني، البرنامج هيكتب سجله من جديد.</div>' +
+        '<div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:.7rem;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.35);color:#fecdd3;font-weight:800">الحذف مفيش رجوع فيه. وحساب الدخول (Firebase Auth) مش بيتحذف من هنا — لو الطالب سجّل دخول تاني، البرنامج هيكتب سجله من جديد، بس الفترة التجريبية الأصلية بتفضل مسجلة فالحساب بيفضل مقفول عليه.</div>' +
       '</div>' +
       '<div style="display:flex;gap:.5rem;margin-top:1rem">' +
         '<button type="button" data-gm-del-no style="flex:1;' + BTN + ';background:#1e293b;color:#e2e8f0">إلغاء</button>' +
@@ -6964,7 +6989,7 @@ window.INTERVIEW_BANK = [
       res[1].forEach(function (d) {
         var st = (s(d, 'status') || '').toLowerCase(), end = endsMs(d);
         var isTrial = fs(d, 'trial').booleanValue === true;
-        if (st === 'expired' || st === 'ended' || (end && end < now)) exp++;
+        if (st === 'expired' || st === 'ended' || st === 'deleted' || (end && end < now)) exp++;
         else if (st === 'active' || st === 'trial') { if (isTrial) tri++; else act++; }
       });
       var regReq = 0, upReq = 0;
