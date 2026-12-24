@@ -6928,18 +6928,28 @@ window.INTERVIEW_BANK = [
     return 0;
   }
   function endsMs(d) { return tsMs(d, 'expiresAtMs') || tsMs(d, 'expiresAt') || tsMs(d, 'trialEndsAt'); }
+  function has(d, k) { var f = fs(d, k); return !!f && Object.keys(f).length > 0; }
+  function num(d, k) {
+    var f = fs(d, k);
+    if (f.integerValue !== undefined) return Number(f.integerValue);
+    if (f.doubleValue !== undefined) return Number(f.doubleValue);
+    if (f.stringValue !== undefined) { var n = Number(f.stringValue); return isFinite(n) ? n : NaN; }
+    return NaN;
+  }
   function arrLen(name) { try { var a = eval(name); return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
 
   var CARDS = [
     { id: 'gmC_students', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
+    { id: 'gmC_admins', label: 'حسابات الإدارة', color: 'text-rose-400', def: 'حسابات الإدارة (كولكشن admins) — مستثناة من كل أرقام الطلاب' },
     { id: 'gmC_activeSubs', label: 'اشتراكات مدفوعة سارية', color: 'text-teal-400', def: 'اشتراك مدفوع حالته active (مش فترة تجريبية) وتاريخ انتهائه لسه مجاش' },
     { id: 'gmC_trialSubs', label: 'فترات تجريبية', color: 'text-sky-400', def: 'حسابات لسه في الفترة المجانية من غير دفع' },
     { id: 'gmC_expiredSubs', label: 'اشتراكات منتهية', color: 'text-rose-400', def: 'اشتراك حالته expired أو تاريخ انتهائه عدّى' },
     { id: 'gmC_certs', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
-    { id: 'gmC_regReq', label: 'طلبات تسجيل معلقة', color: 'text-sky-400', def: 'طلبات تسجيل حالتها pending على السيرفر' },
+    { id: 'gmC_regReq', label: 'طلبات تسجيل/تفعيل معلقة', color: 'text-sky-400', def: 'طلبات تسجيل أو تفعيل حساب حالتها pending على السيرفر' },
     { id: 'gmC_upReq', label: 'طلبات ترقية معلقة', color: 'text-indigo-400', def: 'طلبات ترقية باقة حالتها pending على السيرفر' },
-    { id: 'gmC_attempts', label: 'اختبارات منفذة', color: 'text-amber-400', def: 'عدد محاولات الاختبار المسجلة على سيرفر المنصة' },
-    { id: 'gmC_avgScore', label: 'متوسط نتيجة المحاولات', color: 'text-fuchsia-400', def: 'متوسط نسبة النجاح في كل المحاولات المسجلة على السيرفر' },
+    { id: 'gmC_certReq', label: 'طلبات شهادات معلقة', color: 'text-amber-400', def: 'طلبات شهادة حالتها pending على السيرفر — منفصلة عن طلبات التسجيل والترقية' },
+    { id: 'gmC_attempts', label: 'اختبارات الطلاب المنفذة', color: 'text-amber-400', def: 'محاولات الاختبار المسجلة على سيرفر المنصة من حسابات الطلاب، من غير محاولات الإدارة' },
+    { id: 'gmC_avgScore', label: 'متوسط نتيجة الطلاب', color: 'text-fuchsia-400', def: 'متوسط نسبة النجاح في محاولات الطلاب على السيرفر، من غير محاولات الإدارة' },
     { id: 'gmC_courses', label: 'كورسات المنصة', color: 'text-white', def: 'عدد الكورسات في محتوى المنصة (COURSES_DATA)' },
     { id: 'gmC_roadmaps', label: 'المسارات', color: 'text-white', def: 'عدد المسارات في محتوى المنصة (ROADMAPS_DATA)' },
     { id: 'gmC_projects', label: 'مشاريع المنصة', color: 'text-white', def: 'عدد المشاريع في محتوى المنصة (PROJECTS_DATA)' },
@@ -7003,28 +7013,42 @@ window.INTERVIEW_BANK = [
     Promise.all([listCol('students'), listCol('subscriptions'), listCol('certificates'), listCol('requests'), listCol('admins'), listCol('exam_attempts')]).then(function (res) {
       var admins = {}; res[4].forEach(function (d) { var e = docId(d).toLowerCase(); if (e) admins[e] = 1; });
       if (window.gmAdmin && window.gmAdmin.myEmail) admins[String(window.gmAdmin.myEmail()).toLowerCase()] = 1;
-      var students = res[0].filter(function (d) { return !admins[(s(d, 'email') || docId(d)).toLowerCase()]; });
+      /* حساب الإدارة مش طالب: بنستثنيه من كل رقم بالإيميل أو بالـ ID */
+      function isAdminDoc(d) {
+        var byEmail = String(s(d, 'email') || '').toLowerCase();
+        var byId = String(docId(d) || '').toLowerCase();
+        return !!(admins[byEmail] || admins[byId]);
+      }
+      var students = res[0].filter(function (d) { return !isAdminDoc(d); });
+      var subs = res[1].filter(function (d) { return !isAdminDoc(d); });
       var now = Date.now(), act = 0, exp = 0, tri = 0;
-      res[1].forEach(function (d) {
+      subs.forEach(function (d) {
         var st = (s(d, 'status') || '').toLowerCase(), end = endsMs(d);
         var isTrial = fs(d, 'trial').booleanValue === true;
         if (st === 'expired' || st === 'ended' || st === 'deleted' || (end && end < now)) exp++;
         else if (st === 'active' || st === 'trial') { if (isTrial) tri++; else act++; }
       });
-      var regReq = 0, upReq = 0;
+      /* كل نوع طلب ليه عدّاده: تسجيل/تفعيل، ترقية، شهادة */
+      var regReq = 0, upReq = 0, certReq = 0;
       res[3].forEach(function (d) {
         if (((s(d, 'status') || 'pending').toLowerCase()) !== 'pending') return;
-        if ((s(d, 'type') || '').toLowerCase() === 'upgrade') upReq++; else regReq++;
+        var ty = (s(d, 'type') || '').toLowerCase();
+        if (ty === 'upgrade') upReq++;
+        else if (ty === 'certificate') certReq++;
+        else regReq++;
       });
       set('gmC_students', students.length);
+      set('gmC_admins', Object.keys(admins).length);
       set('gmC_activeSubs', act);
       set('gmC_trialSubs', tri);
       set('gmC_expiredSubs', exp);
       set('gmC_certs', res[2].length);
       set('gmC_regReq', regReq);
       set('gmC_upReq', upReq);
-      var attempts = res[5] || [], sumPct = 0, nPct = 0;
-      attempts.forEach(function (d) { var p = Number(s(d, 'percent')); if (isFinite(p)) { sumPct += p; nPct++; } });
+      set('gmC_certReq', certReq);
+      /* محاولات الطلاب بس — محاولات حساب الإدارة متحسبش على الطلاب */
+      var attempts = (res[5] || []).filter(function (d) { return !isAdminDoc(d); }), sumPct = 0, nPct = 0;
+      attempts.forEach(function (d) { var p = num(d, 'percent'); if (has(d, 'percent') && isFinite(p)) { sumPct += p; nPct++; } });
       set('gmC_attempts', attempts.length);
       set('gmC_avgScore', nPct ? Math.round(sumPct / nPct) + '%' : 'مفيش محاولات بعد');
       var oldCard = document.getElementById('adminKpiStudentsCount');
@@ -7183,8 +7207,31 @@ window.INTERVIEW_BANK = [
       try {
         if (window.gmRecordAudit) window.gmRecordAudit('اشتراكات', (LBL[action] || action) + ' — ' + email + ' — الباقة: ' + plan + ' — ينتهي: ' + new Date(endMs).toISOString().slice(0, 10) + (ok ? '' : ' — فشل الحفظ على السيرفر'));
       } catch (e) {}
-      return audit(email, action, plan, endMs).then(function () { return !!ok; });
+      return audit(email, action, plan, endMs).then(function () {
+        try {
+          if (ok && CUR.reqId) {
+            var rid = CUR.reqId; CUR.reqId = '';
+            decide(rid, 'approved').then(function () { try { renderRequests(); } catch (e) {} });
+          }
+        } catch (e) {}
+        return !!ok;
+      });
     });
+  }
+
+  /* قرار على طلب: موافقة/رفض + مين قرر وامتى */
+  function decide(id, status) {
+    if (!id) return Promise.resolve(false);
+    return req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy', {
+      method: 'PATCH', body: JSON.stringify({ fields: { status: sval(status), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()) } })
+    }).then(function (r) { return !!r; });
+  }
+  /* طالب موافق على طلبه لازم يبان في جدول الطلاب: بنضمن مستنده على السيرفر */
+  function ensureStudent(email, name) {
+    if (!email) return Promise.resolve(false);
+    return req('students/' + encodeURIComponent(email) + '?updateMask.fieldPaths=email&updateMask.fieldPaths=name&updateMask.fieldPaths=role&updateMask.fieldPaths=updatedAt', {
+      method: 'PATCH', body: JSON.stringify({ fields: { email: sval(email), name: sval(name || email), role: sval('student'), updatedAt: sval(new Date().toISOString()) } })
+    }).then(function (r) { return !!r; });
   }
 
   function modal() {
@@ -7212,10 +7259,11 @@ window.INTERVIEW_BANK = [
     m.querySelector('#gmSubClose').onclick = m.querySelector('#gmSubCancel').onclick = function () { m.style.display = 'none'; };
     return m;
   }
-  var CUR = { email: '' };
-  function showSub(email) {
+  var CUR = { email: '', reqId: '' };
+  function showSub(email, reqId) {
     if (!isAdmin()) return;
     CUR.email = email;
+    CUR.reqId = reqId || '';
     var m = modal();
     m.style.display = 'flex';
     m.querySelector('#gmSubTitle').textContent = 'إدارة اشتراك: ' + email;
@@ -7345,11 +7393,18 @@ window.INTERVIEW_BANK = [
         var id = (d.name || '').split('/').pop();
         var gmExamTitle = ((f.examTitle || {}).stringValue) || '';
         var gmPct = ((f.percent || {}).stringValue) || String(((f.percent || {}).integerValue) || '');
-        var gmLabel = type === 'certificate' ? ('🎓 طلب شهادة • ' + gmExamTitle + (gmPct ? ' • ' + gmPct + '%' : '')) : (type === 'upgrade' ? 'ترقية باقة' : 'تسجيل جديد') + ' • ' + (PLANS[plan] ? PLANS[plan].label : plan);
+        var gmName = ((f.name || {}).stringValue) || '';
+        var gmTypeAr = type === 'certificate' ? '🎓 طلب شهادة'
+          : (type === 'upgrade' ? '⬆️ طلب ترقية باقة'
+          : (type === 'activation' ? '✅ طلب تفعيل حساب' : '📝 طلب تسجيل'));
+        var gmLabel = type === 'certificate'
+          ? (gmTypeAr + ' • ' + gmExamTitle + (gmPct ? ' • ' + gmPct + '%' : ''))
+          : (gmTypeAr + ' • ' + (PLANS[plan] ? PLANS[plan].label : 'الباقة: مش محددة'));
         return '<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl p-2.5">' +
-          '<div><b class="ltr-num">' + email + '</b><div class="text-[10px] text-slate-400">' + gmLabel + '</div></div>' +
+          '<div><b class="ltr-num">' + email + '</b>' + (gmName ? '<span class="text-[10px] text-slate-400"> — ' + gmName + '</span>' : '') + '<div class="text-[10px] text-slate-400">' + gmLabel + '</div></div>' +
           '<div class="flex gap-1.5">' +
-          '<button data-gm-approve="' + id + '" data-email="' + email + '" data-plan="' + plan + '" data-type="' + type + '" data-title="' + (((f.examTitle || {}).stringValue) || '').replace(/"/g, '&quot;') + '" data-percent="' + (((f.percent || {}).integerValue) || '') + '" style="background:#10b981;color:#04120c;border:0;border-radius:10px;padding:5px 9px;font-weight:800">✓ موافقة</button>' +
+          '<button data-gm-approve="' + id + '" data-email="' + email + '" data-plan="' + plan + '" data-type="' + type + '" data-name="' + (((f.name || {}).stringValue) || '').replace(/"/g, '&quot;') + '" data-title="' + (((f.examTitle || {}).stringValue) || '').replace(/"/g, '&quot;') + '" data-percent="' + (((f.percent || {}).integerValue) || '') + '" style="background:#10b981;color:#04120c;border:0;border-radius:10px;padding:5px 9px;font-weight:800">✓ موافقة</button>' +
+          '<button data-gm-sub-open="' + email + '" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:10px;padding:5px 9px;font-weight:800">💳 الباقة</button>' +
           '<button data-gm-decline="' + id + '" style="background:#1e293b;color:#fda4af;border:1px solid #475569;border-radius:10px;padding:5px 9px;font-weight:800">✕ رفض</button></div></div>';
       }).join('');
       list.querySelectorAll('[data-gm-approve]').forEach(function (b) {
@@ -7364,11 +7419,18 @@ window.INTERVIEW_BANK = [
             }).then(function () { renderRequests(); });
             return;
           }
+          /* الباقة مش محددة في الطلب: الإدارة تختارها في نافذة الاشتراك، والموافقة هناك بتقفل الطلب */
+          if (!PLANS[plan]) { showSub(email, id); return; }
           var endMs = Date.now() + ((PLANS[plan] || { days: 30 }).days) * 864e5;
-          apply(email, plan, endMs, 'active', 'approve_' + id).then(function () {
-            return req('requests/' + encodeURIComponent(id) + '?updateMask.fieldPaths=status&updateMask.fieldPaths=decidedAt&updateMask.fieldPaths=decidedBy', { method: 'PATCH', body: JSON.stringify({ fields: { status: sval('approved'), decidedAt: sval(new Date().toISOString()), decidedBy: sval(adminEmail()) } }) });
+          ensureStudent(email, b.getAttribute('data-name') || '').then(function () {
+            return apply(email, plan, endMs, 'active', 'approve_' + id);
+          }).then(function () {
+            return decide(id, 'approved');
           }).then(function () { renderRequests(); });
         };
+      });
+      list.querySelectorAll('[data-gm-sub-open]').forEach(function (b) {
+        b.onclick = function () { showSub(b.getAttribute('data-gm-sub-open')); };
       });
       list.querySelectorAll('[data-gm-decline]').forEach(function (b) {
         b.onclick = function () {
@@ -8309,6 +8371,13 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     } catch (e) {}
     return '';
   }
+  /* حساب الإدارة مش طالب: تقدم الفيديو بيتحفظ في مستند الإدارة (admins)، مش في students */
+  function col() {
+    var em = email();
+    try { var list = window.GM_ADMIN_EMAILS || []; if (list.map(function (x) { return String(x).toLowerCase(); }).indexOf(em) > -1) return 'admins'; } catch (e) {}
+    try { if (window.gmAdmin && window.gmAdmin.isAdmin && window.gmAdmin.isAdmin()) return 'admins'; } catch (e) {}
+    return 'students';
+  }
   function keyOf(url) {
     var u = String(url || '');
     var l = u.match(/[?&]list=([A-Za-z0-9_-]+)/);
@@ -8329,7 +8398,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     if (loading[key]) return loading[key];
     var em = email(), t = token();
     if (!em || !t) { cache[key] = {}; return Promise.resolve(cache[key]); }
-    loading[key] = fetch(BASE + 'students/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+    loading[key] = fetch(BASE + col() + '/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var all = {};
@@ -8347,7 +8416,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     if (!em || !t) return;
     var payload = JSON.stringify(cache);
     try {
-      fetch(BASE + 'students/' + encodeURIComponent(em) + '?updateMask.fieldPaths=' + FIELD + '&key=' + KEY, {
+      fetch(BASE + col() + '/' + encodeURIComponent(em) + '?updateMask.fieldPaths=' + FIELD + '&key=' + KEY, {
         method: 'PATCH',
         headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
         body: JSON.stringify({ fields: { videoProgressJson: { stringValue: payload } } })
@@ -8504,7 +8573,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var em = email(), t = token();
     if (!em || !t || cache.__warm) return;
     cache.__warm = 1;
-    fetch(BASE + 'students/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+    fetch(BASE + col() + '/' + encodeURIComponent(em) + '?key=' + KEY, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var all = {};
@@ -9140,6 +9209,8 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       paid.textContent = '💬 بلّغت الدفع — فعّلوا حسابي';
       paid.style.cssText = 'display:block;width:100%;margin-top:.55rem;padding:.8rem;border-radius:.9rem;cursor:pointer;font-weight:800;font-size:.82rem;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.5);color:#bfdbfe';
       paid.addEventListener('click', function () {
+        /* الطلب بيتسجل على المنصة كمان، مش على واتساب بس — والواتساب بيفضل زي ما هو */
+        try { if (window.gmRequestSubscription) window.gmRequestSubscription((function () { try { return localStorage.getItem('gm_last_plan_v1') || ''; } catch (e) { return ''; } })(), 'activation'); } catch (e) {}
         var url = '';
         try { if (typeof gmBuildActivationWhatsAppUrl === 'function') url = gmBuildActivationWhatsAppUrl(); } catch (e) {}
         if (!url) { try { url = 'https://wa.me/201065009853'; } catch (e) {} }
@@ -9426,6 +9497,165 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       return orig.apply(self, args);
     }
   };
+})();
+</script>
+<script id="gm-sub-requests">
+/* gm-sub-requests: الطالب بيبعت طلب تسجيل/ترقية من المنصة نفسها فيوصل لطابور الإدارة.
+   الدفع بفودافون كاش (01065009853) والتواصل على واتساب بيفضلوا زي ما هم — الطلب إضافة مش بديل. */
+(function () {
+  'use strict';
+  var PROJ = 'geomasaha-4de56';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/';
+  var PLAN_KEY = 'gm_last_plan_v1';
+  var PLANS = { monthly: 'الباقة الشهرية (300 ج.م)', semester: 'باقة الترم (1500 ج.م)', annual: 'الباقة السنوية (2500 ج.م)' };
+  function sval(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function token() {
+    try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || '{}'); if (s.idToken && (!s.exp || s.exp > Date.now())) return s.idToken; } catch (e) {}
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('firebase:authUser:') === 0) {
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var st = v && v.stsTokenManager;
+          if (st && st.accessToken) return st.accessToken;
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  function meEmail() {
+    try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); if (s && s.email) return String(s.email).toLowerCase(); } catch (e) {}
+    try { var e = localStorage.getItem('geomasaha_active_user_email_v1'); if (e) return String(e).toLowerCase(); } catch (e) {}
+    return '';
+  }
+  function meName() {
+    try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || 'null'); if (s && s.name) return String(s.name); } catch (e) {}
+    try { if (window.currentUser && currentUser.displayName) return String(currentUser.displayName); } catch (e) {}
+    return '';
+  }
+  function isAdmin() {
+    try { if (window.gmAdmin && window.gmAdmin.isAdmin && window.gmAdmin.isAdmin()) return true; } catch (e) {}
+    try { if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) return true; } catch (e) {}
+    return false;
+  }
+  function post(fields) {
+    var t = token();
+    if (!t) return Promise.resolve({ ok: false, code: 'noauth' });
+    return fetch(BASE + 'requests', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: fields })
+    }).then(function (r) {
+      if (!r.ok) return { ok: false, code: r.status };
+      return r.json().then(function (j) { return { ok: true, id: (j.name || '').split('/').pop() }; }, function () { return { ok: true, id: '' }; });
+    }).catch(function () { return { ok: false, code: 'net' }; });
+  }
+  function mine() {
+    var t = token(), em = meEmail();
+    if (!t || !em) return Promise.resolve([]);
+    return fetch(BASE + 'requests?pageSize=100', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
+      .then(function (j) {
+        return ((j && j.documents) || []).filter(function (d) {
+          var f = d.fields || {};
+          var e = String(((f.email || {}).stringValue) || '').toLowerCase();
+          var st = String(((f.status || {}).stringValue) || 'pending').toLowerCase();
+          return e === em && st === 'pending';
+        }).map(function (d) {
+          var f = d.fields || {};
+          return { id: (d.name || '').split('/').pop(), type: String(((f.type || {}).stringValue) || 'registration'), plan: String(((f.plan || {}).stringValue) || '') };
+        });
+      }).catch(function () { return []; });
+  }
+  function request(plan, kind) {
+    var em = meEmail();
+    if (!em) return Promise.resolve({ ok: false, code: 'noauth' });
+    if (isAdmin()) return Promise.resolve({ ok: false, code: 'admin' });
+    plan = String(plan || '').toLowerCase();
+    kind = String(kind || 'registration');
+    if (PLANS[plan]) { try { localStorage.setItem(PLAN_KEY, plan); } catch (e) {} }
+    return mine().then(function (rows) {
+      var dup = rows.filter(function (r) { return (r.plan || '') === plan && r.type === kind; })[0];
+      if (dup) return { ok: true, id: dup.id, duplicate: true };
+      return post({
+        email: sval(em), name: sval(meName() || em), type: sval(kind), plan: sval(plan),
+        planLabel: sval(PLANS[plan] || ''), status: sval('pending'), source: sval('platform'),
+        createdAt: sval(new Date().toISOString())
+      });
+    });
+  }
+  window.gmRequestSubscription = request;
+
+  function note() {
+    var view = document.getElementById('view-subscription');
+    if (!view) return null;
+    var el = document.getElementById('gmSubReqNote');
+    if (el) return el;
+    var grid = view.querySelector('.grid');
+    if (!grid || !grid.parentNode) return null;
+    el = document.createElement('div');
+    el.id = 'gmSubReqNote';
+    el.style.cssText = 'margin-top:10px;font-size:11.5px;line-height:1.9;color:#94a3b8;font-weight:700';
+    grid.parentNode.insertBefore(el, grid.nextSibling);
+    return el;
+  }
+  var lastShow = 0;
+  function showPending(force) {
+    var view = document.getElementById('view-subscription');
+    var visible = !!(view && (view.offsetParent !== null || getComputedStyle(view).display !== 'none'));
+    if (!force && (!visible || Date.now() - lastShow < 20000)) return;
+    lastShow = Date.now();
+    var el = note();
+    if (!el) return;
+    if (!meEmail() || isAdmin()) { el.textContent = ''; return; }
+    mine().then(function (rows) {
+      if (!rows.length) { el.textContent = ''; return; }
+      var typeAr = { upgrade: 'ترقية باقة', activation: 'تفعيل حساب', registration: 'تسجيل' };
+      el.textContent = '📩 ' + rows.map(function (r) {
+        return (typeAr[r.type] || 'طلب') + (PLANS[r.plan] ? ' — ' + PLANS[r.plan] : '') + ': وصل للإدارة وتحت المراجعة';
+      }).join(' · ') + ' — تقدر تكمل الدفع على فودافون كاش والواتساب عادي.';
+      el.style.color = '#93c5fd';
+    });
+  }
+  function decoratePlans() {
+    var view = document.getElementById('view-subscription');
+    if (!view || isAdmin() || !meEmail()) return;
+    view.querySelectorAll('[data-select-sub-plan]').forEach(function (btn) {
+      var plan = btn.getAttribute('data-select-sub-plan');
+      if (!plan || !btn.parentNode || btn.parentNode.querySelector('[data-gm-ask-plan="' + plan + '"]')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-gm-ask-plan', plan);
+      b.textContent = '📩 اطلب التفعيل من المنصة';
+      b.style.cssText = 'display:block;width:100%;margin-top:6px;padding:10px;border-radius:12px;cursor:pointer;font-weight:800;font-size:11.5px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.45);color:#bfdbfe';
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        b.textContent = '… بنبعت طلبك';
+        request(plan, 'registration').then(function (res) {
+          if (res && res.ok) {
+            b.textContent = '✅ طلبك وصل للإدارة — تحت المراجعة';
+            b.style.background = 'rgba(16,185,129,.16)';
+            b.style.borderColor = 'rgba(16,185,129,.5)';
+            b.style.color = '#6ee7b7';
+            showPending(true);
+          } else {
+            b.disabled = false;
+            b.textContent = '📩 اطلب التفعيل من المنصة';
+            var el = note();
+            if (el) { el.textContent = (res && res.code === 'noauth') ? 'سجّل دخولك الأول عشان الطلب يتبعت.' : 'الطلب مابعتش — جرّب تاني.'; el.style.color = '#fca5a5'; }
+          }
+        });
+      });
+      btn.parentNode.insertBefore(b, btn.nextSibling);
+    });
+    showPending(false);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-select-sub-plan]') : null;
+    if (b) { try { localStorage.setItem(PLAN_KEY, b.getAttribute('data-select-sub-plan') || ''); } catch (e) {} }
+  }, true);
+  function run() { try { decoratePlans(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  setInterval(run, 2500);
 })();
 </script>
 </body></html>
