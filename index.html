@@ -8783,8 +8783,8 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     return m + ':' + (r < 10 ? '0' : '') + r;
   }
 
-  function rowHtml(l, i) {
-    var n = (l && l.n != null) ? l.n : (i + 1);
+  function rowHtml(l, i, dn) {
+    var n = (dn != null) ? dn : ((l && l.n != null) ? l.n : (i + 1));
     var d = fmtDur(l && l.duration);
     var soon = !!(l && l.soon) || !(l && l.src);
     var sub = [];
@@ -8816,6 +8816,14 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     return n + ' دروس';
   }
 
+  /* القوايم اللي جاية من بره (series.json) بتعدّ فيديوهات، وبتظهر بعدد صفر قبل أول حلقة */
+  function countLabelVideos(n) {
+    if (!n) return '0 فيديو';
+    if (n === 1) return 'فيديو واحد';
+    if (n === 2) return 'فيديوهان';
+    return n + ' فيديوهات';
+  }
+
   function render() {
     var box = $('gmVideosList'), empty = $('gmVideosEmpty');
     if (!box) return;
@@ -8835,11 +8843,22 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       return 999;
     }
 
+    var meta = {};
+    order.forEach(function (sec) { if (sec && sec.k != null) meta[String(sec.k)] = sec; });
+
     var groups = [], byKey = {};
+    /* قايمة السلسلة بتظهر وهي لسه فاضية، بعدد صفر، عشان تبان من أول يوم */
+    order.forEach(function (sec) {
+      if (!sec || sec.k == null || !sec.showEmpty) return;
+      var k = String(sec.k);
+      if (byKey[k]) return;
+      byKey[k] = { k: k, name: names[k] || k, items: [], kind: sec.kind || '' };
+      groups.push(byKey[k]);
+    });
     list.forEach(function (l, i) {
       var k = (l && l.section != null) ? String(l.section) : '';
       if (!byKey[k]) {
-        byKey[k] = { k: k, name: names[k] || (k ? 'القسم ' + k : 'دروس'), items: [] };
+        byKey[k] = { k: k, name: names[k] || (k ? 'القسم ' + k : 'دروس'), items: [], kind: (meta[k] && meta[k].kind) || '' };
         groups.push(byKey[k]);
       }
       byKey[k].items.push({ l: l, i: i });
@@ -8856,11 +8875,17 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var html = groups.map(function (g) {
       return '<div class="gm-video-group w-full" data-section="' + esc(g.k) + '">' +
         '<div class="flex items-center gap-2 px-1 pb-2">' +
-          '<span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold flex items-center justify-center">' + esc(g.k || '•') + '</span>' +
+          '<span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold flex items-center justify-center">' + (g.kind === 'series' ? ICON : esc(g.k || '•')) + '</span>' +
           '<span class="flex-1 min-w-0 text-xs sm:text-sm font-extrabold text-emerald-200 truncate">' + esc(g.name) + '</span>' +
-          '<span class="shrink-0 text-[10px] font-bold text-slate-500">' + esc(countLabel(g.items.length)) + '</span>' +
+          '<span class="shrink-0 text-[10px] font-bold text-slate-500">' + esc(g.kind === 'series' ? countLabelVideos(g.items.length) : countLabel(g.items.length)) + '</span>' +
         '</div>' +
-        '<div class="space-y-2">' + g.items.map(function (it) { return rowHtml(it.l, it.i); }).join('') + '</div>' +
+        '<div class="space-y-2">' + (g.items.length
+          ? g.items.map(function (it, idx) {
+              var dn = idx + 1;
+              try { it.l.__dn = dn; } catch (e) {}
+              return rowHtml(it.l, it.i, dn);
+            }).join('')
+          : '<div class="w-full text-right bg-slate-950/30 border border-dashed border-slate-800/70 rounded-2xl px-3 py-3 text-[11px] sm:text-xs text-slate-500 font-bold">لسه مفيش فيديوهات في القايمة دي — أول حلقة تنزل هتلاقيها هنا.</div>') + '</div>' +
       '</div>';
     }).join('');
 
@@ -8902,7 +8927,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     if (!wrap || !v) return;
     try { v.poster = l.poster || ''; } catch (e) {}
     v.src = l.src;
-    if (t) t.textContent = (l.n != null ? l.n + '. ' : '') + (l.title || '');
+    if (t) { var dn = (l.__dn != null) ? l.__dn : l.n; t.textContent = (dn != null ? dn + '. ' : '') + (l.title || ''); }
     wrap.classList.remove('hidden');
     try { wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
     try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
@@ -8959,6 +8984,89 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
 })();
 </script>
 
+<script id="gmSeriesJs">
+/* ============================================================================
+   قوايم الفيديوهات من بره: videos/series.json
+   كل قايمة: { k, name, kind:'series', episodes:[ { n, title, duration, src, poster, publishAt } ] }
+   - الحلقة اللي publishAt بتاعها لسه ما جاش مش بتظهر، وبتظهر لوحدها في دقيقتها.
+   - src لينك مباشر، فالنقل لاستضافة تانية بعدين تغيير في الداتا مش في الكود.
+   - لو الملف مش موجود أو النت وقع، الـ13 درس المدمجين بيفضلوا زي ما هم.
+   ============================================================================ */
+(function () {
+  'use strict';
+  var SRC = './videos/series.json';
+  var BASE_LESSONS = null, BASE_SECTIONS = null, timer = null;
+
+  function snapshot() {
+    if (BASE_LESSONS) return;
+    BASE_LESSONS = (window.GM_LESSONS || []).slice();
+    BASE_SECTIONS = (window.GM_SECTIONS || []).slice();
+  }
+
+  function isLive(ep) {
+    if (!ep || !ep.src) return false;
+    if (!ep.publishAt) return true;
+    var t = Date.parse(ep.publishAt);
+    return isNaN(t) ? true : (Date.now() >= t);
+  }
+
+  function nextPublishAt(data) {
+    var soonest = null;
+    (data && data.series || []).forEach(function (s) {
+      (s && s.episodes || []).forEach(function (ep) {
+        if (!ep || !ep.src || !ep.publishAt) return;
+        var t = Date.parse(ep.publishAt);
+        if (isNaN(t) || t <= Date.now()) return;
+        if (soonest == null || t < soonest) soonest = t;
+      });
+    });
+    return soonest;
+  }
+
+  function merge(data) {
+    if (!data || !Array.isArray(data.series)) return;
+    snapshot();
+    var sections = [], lessons = [];
+    data.series.forEach(function (s) {
+      if (!s || s.k == null) return;
+      var key = String(s.k);
+      sections.push({ k: key, name: s.name || key, kind: 'series', showEmpty: true });
+      (s.episodes || []).forEach(function (ep, idx) {
+        if (!isLive(ep)) return;
+        lessons.push({
+          n: (ep.n != null ? ep.n : idx + 1),
+          section: key,
+          title: ep.title || '',
+          duration: ep.duration || '',
+          src: ep.src,
+          poster: ep.poster || ''
+        });
+      });
+    });
+    /* السلسلة فوق المنهج: هي اللي بتنزل دلوقتي */
+    window.GM_SECTIONS = sections.concat(BASE_SECTIONS);
+    window.GM_LESSONS = BASE_LESSONS.concat(lessons);
+    if (typeof window.gmRenderLessons === 'function') window.gmRenderLessons();
+
+    /* حلقة بتفتح والصفحة مفتوحة: نعيد القراءة وقتها بدل ما نستنى تحديث يدوي */
+    var next = nextPublishAt(data);
+    if (next != null && timer == null && (next - Date.now()) < 12 * 3600 * 1000) {
+      timer = setTimeout(function () { timer = null; load(); }, (next - Date.now()) + 5000);
+    }
+  }
+
+  function load() {
+    if (typeof fetch !== 'function') return;
+    fetch(SRC + '?v=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(merge)
+      .catch(function () {});
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
+})();
+</script>
 <script id="gmPaywallJs">
 /* ============================================================================
    بوابة واحدة لكل الأقسام: غير المشترك (ومفيش عنده فترة تجريبية فعّالة) مبيفتحش

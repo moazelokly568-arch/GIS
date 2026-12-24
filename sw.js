@@ -16,7 +16,7 @@
      الكاشات القديمة بتفضل.
    - صفحة إعادة محاولة مقروءة بدل خطأ الشبكة.
    ============================================================================ */
-const SW_VERSION = 'v70';
+const SW_VERSION = 'v71';
 const CACHE_PREFIX = 'me-surveying-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 
@@ -109,6 +109,10 @@ self.addEventListener('fetch', function (event) {
      ولو الكاش خزّن 206 مرة، كل طلب مدى بعده بياخد نفس الجزء الناقص
      والفيديو يقف عند 0:00. مفيش تدخل هنا خالص. */
   if (/\.(mp4|m4v|webm|mov|ogv|mp3|m4a|aac)$/i.test(url.pathname)) return;
+
+  /* قايمة الفيديوهات (videos/series.json): متتخزنش في الكاش خالص، عشان الحلقة
+     الجديدة تظهر أول ما تتنشر، مش بعد تحديث تاني للصفحة. */
+  if (/\/videos\/series\.json$/i.test(url.pathname)) return;
 
   const forceRefresh = url.searchParams.get('refresh') === '1';
 
