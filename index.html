@@ -9010,6 +9010,12 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/';
   var PLAN_AR = { monthly: 'الباقة الشهرية', semester: 'باقة الترم الدراسي', annual: 'الباقة السنوية' };
   var cache = { at: 0, subs: {} };
+  try {
+    var css = document.createElement('style');
+    css.id = 'gmAdminRowsCss';
+    css.textContent = '#adminStudentsTableBody .gm-sub-line{display:none!important}';
+    document.head.appendChild(css);
+  } catch (e) {}
   function token() {
     try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || '{}'); return s.idToken || ''; } catch (e) { return ''; }
   }
