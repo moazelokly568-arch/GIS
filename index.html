@@ -9538,34 +9538,29 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     try { if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) return true; } catch (e) {}
     return false;
   }
-  function post(fields) {
+  /* الطالب مش مسموح له يقرا كولكشن الطلبات، فالطلب ليه معرّف ثابت: إيميل__نوع__باقة.
+     نفس الطلب يتكتب تاني بنفس المكان، فمفيش طلبات مكررة، والطالب بيفتكر آخر طلب عنده محليًا. */
+  var LOCAL = 'gm_sub_req_v1';
+  function put(id, fields) {
     var t = token();
     if (!t) return Promise.resolve({ ok: false, code: 'noauth' });
-    return fetch(BASE + 'requests', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+    var mask = Object.keys(fields).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+    return fetch(BASE + 'requests/' + encodeURIComponent(id) + '?' + mask, {
+      method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: fields })
-    }).then(function (r) {
-      if (!r.ok) return { ok: false, code: r.status };
-      return r.json().then(function (j) { return { ok: true, id: (j.name || '').split('/').pop() }; }, function () { return { ok: true, id: '' }; });
-    }).catch(function () { return { ok: false, code: 'net' }; });
+    }).then(function (r) { return { ok: r.ok, code: r.status, id: id }; }).catch(function () { return { ok: false, code: 'net' }; });
   }
-  function mine() {
-    var t = token(), em = meEmail();
-    if (!t || !em) return Promise.resolve([]);
-    return fetch(BASE + 'requests?pageSize=100', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
-      .then(function (j) {
-        return ((j && j.documents) || []).filter(function (d) {
-          var f = d.fields || {};
-          var e = String(((f.email || {}).stringValue) || '').toLowerCase();
-          var st = String(((f.status || {}).stringValue) || 'pending').toLowerCase();
-          return e === em && st === 'pending';
-        }).map(function (d) {
-          var f = d.fields || {};
-          return { id: (d.name || '').split('/').pop(), type: String(((f.type || {}).stringValue) || 'registration'), plan: String(((f.plan || {}).stringValue) || '') };
-        });
-      }).catch(function () { return []; });
+  function myPending() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LOCAL) || 'null');
+      if (!v || !v.email || v.email !== meEmail()) return null;
+      return v;
+    } catch (e) { return null; }
   }
+  function remember(plan, type) {
+    try { localStorage.setItem(LOCAL, JSON.stringify({ email: meEmail(), plan: plan, type: type, at: new Date().toISOString() })); } catch (e) {}
+  }
+  function forget() { try { localStorage.removeItem(LOCAL); } catch (e) {} }
   function request(plan, kind) {
     var em = meEmail();
     if (!em) return Promise.resolve({ ok: false, code: 'noauth' });
@@ -9573,15 +9568,12 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     plan = String(plan || '').toLowerCase();
     kind = String(kind || 'registration');
     if (PLANS[plan]) { try { localStorage.setItem(PLAN_KEY, plan); } catch (e) {} }
-    return mine().then(function (rows) {
-      var dup = rows.filter(function (r) { return (r.plan || '') === plan && r.type === kind; })[0];
-      if (dup) return { ok: true, id: dup.id, duplicate: true };
-      return post({
-        email: sval(em), name: sval(meName() || em), type: sval(kind), plan: sval(plan),
-        planLabel: sval(PLANS[plan] || ''), status: sval('pending'), source: sval('platform'),
-        createdAt: sval(new Date().toISOString())
-      });
-    });
+    var id = em + '__' + kind + '__' + plan;
+    return put(id, {
+      email: sval(em), name: sval(meName() || em), type: sval(kind), plan: sval(plan),
+      planLabel: sval(PLANS[plan] || ''), status: sval('pending'), source: sval('platform'),
+      createdAt: sval(new Date().toISOString())
+    }).then(function (res) { if (res && res.ok) remember(plan, kind); return res; });
   }
   window.gmRequestSubscription = request;
 
@@ -9607,14 +9599,14 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     var el = note();
     if (!el) return;
     if (!meEmail() || isAdmin()) { el.textContent = ''; return; }
-    mine().then(function (rows) {
-      if (!rows.length) { el.textContent = ''; return; }
-      var typeAr = { upgrade: 'ترقية باقة', activation: 'تفعيل حساب', registration: 'تسجيل' };
-      el.textContent = '📩 ' + rows.map(function (r) {
-        return (typeAr[r.type] || 'طلب') + (PLANS[r.plan] ? ' — ' + PLANS[r.plan] : '') + ': وصل للإدارة وتحت المراجعة';
-      }).join(' · ') + ' — تقدر تكمل الدفع على فودافون كاش والواتساب عادي.';
-      el.style.color = '#93c5fd';
-    });
+    /* لو الاشتراك اتفعّل خلاص، الطلب مش معلق تاني */
+    var head = (document.getElementById('headerSubStatusBadge') || {}).textContent || '';
+    if (head.indexOf('مشترك مفعل') > -1) { forget(); el.textContent = ''; return; }
+    var p = myPending();
+    if (!p) { el.textContent = ''; return; }
+    var typeAr = { upgrade: 'ترقية باقة', activation: 'تفعيل حساب', registration: 'تسجيل' };
+    el.textContent = '📩 طلبك (' + (typeAr[p.type] || 'طلب') + (PLANS[p.plan] ? ' — ' + PLANS[p.plan] : '') + ') وصل للإدارة وتحت المراجعة — تقدر تكمل الدفع على فودافون كاش والواتساب عادي.';
+    el.style.color = '#93c5fd';
   }
   function decoratePlans() {
     var view = document.getElementById('view-subscription');
