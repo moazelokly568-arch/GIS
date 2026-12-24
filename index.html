@@ -9060,6 +9060,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     loadSubs().then(function (subs) {
       rows.forEach(function (tr) {
         [].slice.call(tr.querySelectorAll('[data-admin-toggle-sub]')).forEach(function (b) { b.remove(); });
+        [].slice.call(tr.querySelectorAll('.gm-sub-line')).forEach(function (d) { d.remove(); });
         var certs = [].slice.call(tr.querySelectorAll('[data-gm-cert-btn]'));
         for (var i = 1; i < certs.length; i++) {
           var td = certs[i].closest('td');
@@ -9082,7 +9083,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       });
     });
   }
-  setInterval(function () { try { if (document.body.classList.contains('gm-admin-mode')) tidy(); } catch (e) {} }, 2500);
+  setInterval(function () { try { tidy(); } catch (e) {} }, 2500);
   try { window.gmTidyAdminRows = tidy; } catch (e) {}
 })();
 </script>
