@@ -4608,7 +4608,11 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     ev.preventDefault();
     ev.stopImmediatePropagation();
 
-    function pass() { allow[key] = true; try { t.click(); } catch (e) {} }
+    function pass() {
+      /* مهم: t.click() جوه نفس حدث النقر بيترفض من المتصفح (click in progress),
+         فالتأكيد لازم يتنفّذ في تاسك جديد بعد ما الحدث الحالي يخلص. */
+      setTimeout(function () { allow[key] = true; try { t.click(); } catch (e) {} }, 0);
+    }
 
     if (t.id === 'runnerSubmitExamBtn') {
       var c = answeredCount();
