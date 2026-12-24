@@ -9568,12 +9568,18 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     plan = String(plan || '').toLowerCase();
     kind = String(kind || 'registration');
     if (PLANS[plan]) { try { localStorage.setItem(PLAN_KEY, plan); } catch (e) {} }
-    var id = em + '__' + kind + '__' + plan;
+    /* معرّف ثابت لليوم: أول ضغطة بتعمل الطلب، والتانية بترجع 403 (مش مسموح تعديل طلب)
+       فبنعتبرها «الطلب موجود» — مفيش طلبات مكررة في نفس اليوم. */
+    var id = em + '__' + kind + '__' + plan + '__' + new Date().toISOString().slice(0, 10);
     return put(id, {
       email: sval(em), name: sval(meName() || em), type: sval(kind), plan: sval(plan),
       planLabel: sval(PLANS[plan] || ''), status: sval('pending'), source: sval('platform'),
       createdAt: sval(new Date().toISOString())
-    }).then(function (res) { if (res && res.ok) remember(plan, kind); return res; });
+    }).then(function (res) {
+      if (res && res.ok) { remember(plan, kind); return res; }
+      if (res && res.code === 403) { remember(plan, kind); return { ok: true, duplicate: true, id: id }; }
+      return res;
+    });
   }
   window.gmRequestSubscription = request;
 
