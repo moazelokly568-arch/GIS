@@ -9201,4 +9201,123 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   try { window.gmTidyAdminRows = tidy; } catch (e) {}
 })();
 </script>
+<script id="gm-progress-sync">
+/* ME Surveying: سجل الطالب (الاختبارات والتحميلات والتقدم) بيتقري من السيرفر عند الدخول
+   ويتدمج مع اللي على الجهاز — دمج مش استبدال — وبعدين ناتج الدمج بيتكتب على السيرفر. */
+(function () {
+  'use strict';
+  if (window.__gmProgressSync) return;
+  window.__gmProgressSync = 1;
+  var BASE = 'https://firestore.googleapis.com/v1/projects/geomasaha-4de56/databases/(default)/documents/';
+  function norm(x) { return String(x || '').toLowerCase(); }
+  function tsOf(x) { var t = Date.parse((x && (x.timestamp || x.earnedAt || x.at)) || ''); return isNaN(t) ? 0 : t; }
+  function keyed(arr, keyFn) { var m = {}; (Array.isArray(arr) ? arr : []).forEach(function (x) { if (!x) return; var k = keyFn(x); if (k) m[k] = x; }); return m; }
+  function mergeArr(local, server, keyFn) {
+    var a = keyed(local, keyFn), b = keyed(server, keyFn), out = [], seen = {};
+    Object.keys(a).forEach(function (k) { seen[k] = 1; out.push(a[k]); });
+    Object.keys(b).forEach(function (k) { if (!seen[k]) out.push(b[k]); });
+    out.sort(function (x, y) { return tsOf(x) - tsOf(y); });
+    return out;
+  }
+  function mergeObj(local, server) {
+    var out = {};
+    if (server && typeof server === 'object' && !Array.isArray(server)) Object.keys(server).forEach(function (k) { out[k] = server[k]; });
+    if (local && typeof local === 'object' && !Array.isArray(local)) Object.keys(local).forEach(function (k) { out[k] = local[k]; });
+    return out;
+  }
+  var ARR_KEYS = {
+    examHistory: function (x) { return x && (x.attemptId || ((x.examId || '') + '|' + (x.timestamp || ''))); },
+    downloadedFilesHistory: function (x) { return x && ((x.fileId || '') + '|' + (x.timestamp || '')); },
+    earnedProjectBadges: function (x) { return x && ((x.projectId || x.badgeTitle || '') + '|' + (x.earnedAt || '')); },
+    customAdminCourses: function (x) { return x && (x.id || ''); }
+  };
+  var OBJ_KEYS = ['completedCourses', 'bookmarkedCourses', 'completedSteps', 'courseLessonsProgress', 'projectsProgress',
+    'bookmarkedProjects', 'bookmarkedFiles', 'bookmarkedTerms', 'learnedTerms', 'bookmarkedMaps', 'bookmarkedPosts',
+    'followingMembers', 'flashRatings'];
+  function mergeProgress(device, server, record) {
+    var srcs = [record, device, server], out = {};
+    Object.keys(ARR_KEYS).forEach(function (k) {
+      var merged = [];
+      srcs.forEach(function (src) { if (src && Array.isArray(src[k])) merged = mergeArr(merged, src[k], ARR_KEYS[k]); });
+      out[k] = merged;
+    });
+    var bank = [];
+    srcs.forEach(function (src) { if (src && Array.isArray(src.errorBank)) bank = mergeArr(bank, src.errorBank, function (x) { return x && (x.qid || ''); }); });
+    out.errorBank = bank;
+    OBJ_KEYS.forEach(function (k) {
+      var m = {};
+      srcs.forEach(function (src) { if (src && src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) m = mergeObj(m, src[k]); });
+      out[k] = m;
+    });
+    var best = null;
+    srcs.forEach(function (src) { var v = src && src.lastLessonReached; if (v && (!best || tsOf(v) >= tsOf(best))) best = v; });
+    out.lastLessonReached = best;
+    return out;
+  }
+  function token() {
+    try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || '{}');
+      if (s && s.idToken && (!s.exp || s.exp > Date.now())) return Promise.resolve(s.idToken); } catch (e) {}
+    try { if (window.M && M.auth && M.auth.currentUser) return M.auth.currentUser.getIdToken().catch(function () { return null; }); } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function pull(email) {
+    return token().then(function (t) {
+      if (!t) return null;
+      var ctl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 6000) : null;
+      return fetch(BASE + 'students/' + encodeURIComponent(email), { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+        .then(function (j) { if (!j || !j.fields || !j.fields.progressJson) return null; try { return JSON.parse(j.fields.progressJson.stringValue || '{}'); } catch (e) { return null; } })
+        .catch(function () { if (timer) clearTimeout(timer); return null; });
+    }).catch(function () { return null; });
+  }
+  function push(email, progress) {
+    return token().then(function (t) {
+      if (!t) return false;
+      return fetch(BASE + 'students/' + encodeURIComponent(email) + '?updateMask.fieldPaths=progressJson', {
+        method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { progressJson: { stringValue: JSON.stringify(progress) } } })
+      }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }).catch(function () { return false; });
+  }
+  var orig = window.applyLoggedInStudent;
+  if (typeof orig !== 'function') return;
+  window.applyLoggedInStudent = function (rec) {
+    var self = this, args = arguments;
+    try {
+      if (!rec || !rec.email) return orig.apply(self, args);
+      if ((rec.role || '') === 'super_admin') return orig.apply(self, args);
+      if (window.__gmApplyingProgress) return orig.apply(self, args);
+      window.__gmApplyingProgress = 1;
+      var email = norm(rec.email);
+      var device = {
+        examHistory: appState.examHistory, downloadedFilesHistory: appState.downloadedFilesHistory,
+        completedCourses: appState.completedCourses, bookmarkedCourses: appState.bookmarkedCourses,
+        completedSteps: appState.completedSteps, courseLessonsProgress: appState.courseLessonsProgress,
+        lastLessonReached: appState.lastLessonReached, projectsProgress: appState.projectsProgress,
+        bookmarkedProjects: appState.bookmarkedProjects, earnedProjectBadges: appState.earnedProjectBadges,
+        customAdminCourses: appState.customAdminCourses, bookmarkedFiles: appState.bookmarkedFiles,
+        bookmarkedTerms: appState.bookmarkedTerms, learnedTerms: appState.learnedTerms,
+        bookmarkedMaps: appState.bookmarkedMaps, bookmarkedPosts: appState.bookmarkedPosts,
+        followingMembers: appState.followingMembers, errorBank: appState.errorBank, flashRatings: appState.flashRatings
+      };
+      return pull(email).then(function (server) {
+        var merged = mergeProgress(device, server, rec.progress);
+        var out = orig.call(self, Object.assign({}, rec, { progress: merged }));
+        return Promise.resolve(out).then(function (v) {
+          window.__gmApplyingProgress = 0;
+          try { push(email, merged); } catch (e) {}
+          return v;
+        }, function (err) { window.__gmApplyingProgress = 0; throw err; });
+      }).catch(function () {
+        window.__gmApplyingProgress = 0;
+        return orig.apply(self, args);
+      });
+    } catch (e) {
+      window.__gmApplyingProgress = 0;
+      return orig.apply(self, args);
+    }
+  };
+})();
+</script>
 </body></html>
