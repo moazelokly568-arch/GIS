@@ -6881,7 +6881,8 @@ window.INTERVIEW_BANK = [
 
   var CARDS = [
     { id: 'gmC_students', label: 'الطلاب المسجلين', color: 'text-emerald-400', def: 'حسابات الطلاب على سيرفر المنصة، من غير حسابات الإدارة' },
-    { id: 'gmC_activeSubs', label: 'اشتراكات سارية', color: 'text-teal-400', def: 'اشتراك حالته active وتاريخ انتهائه لسه مجاش' },
+    { id: 'gmC_activeSubs', label: 'اشتراكات مدفوعة سارية', color: 'text-teal-400', def: 'اشتراك مدفوع حالته active (مش فترة تجريبية) وتاريخ انتهائه لسه مجاش' },
+    { id: 'gmC_trialSubs', label: 'فترات تجريبية', color: 'text-sky-400', def: 'حسابات لسه في الفترة المجانية من غير دفع' },
     { id: 'gmC_expiredSubs', label: 'اشتراكات منتهية', color: 'text-rose-400', def: 'اشتراك حالته expired أو تاريخ انتهائه عدّى' },
     { id: 'gmC_certs', label: 'شهادات صادرة', color: 'text-amber-400', def: 'عدد الشهادات المسجلة في سجل الشهادات على السيرفر' },
     { id: 'gmC_regReq', label: 'طلبات تسجيل معلقة', color: 'text-sky-400', def: 'طلبات تسجيل حالتها pending على السيرفر' },
@@ -6952,11 +6953,12 @@ window.INTERVIEW_BANK = [
       var admins = {}; res[4].forEach(function (d) { var e = docId(d).toLowerCase(); if (e) admins[e] = 1; });
       if (window.gmAdmin && window.gmAdmin.myEmail) admins[String(window.gmAdmin.myEmail()).toLowerCase()] = 1;
       var students = res[0].filter(function (d) { return !admins[(s(d, 'email') || docId(d)).toLowerCase()]; });
-      var now = Date.now(), act = 0, exp = 0;
+      var now = Date.now(), act = 0, exp = 0, tri = 0;
       res[1].forEach(function (d) {
         var st = (s(d, 'status') || '').toLowerCase(), end = endsMs(d);
+        var isTrial = fs(d, 'trial').booleanValue === true;
         if (st === 'expired' || st === 'ended' || (end && end < now)) exp++;
-        else if (st === 'active' || st === 'trial') act++;
+        else if (st === 'active' || st === 'trial') { if (isTrial) tri++; else act++; }
       });
       var regReq = 0, upReq = 0;
       res[3].forEach(function (d) {
@@ -6965,6 +6967,7 @@ window.INTERVIEW_BANK = [
       });
       set('gmC_students', students.length);
       set('gmC_activeSubs', act);
+      set('gmC_trialSubs', tri);
       set('gmC_expiredSubs', exp);
       set('gmC_certs', res[2].length);
       set('gmC_regReq', regReq);
@@ -8052,7 +8055,9 @@ window.INTERVIEW_BANK = [
   }
   function stateOf(sub) {
     if (!sub) return { kind: 'unpaid' };
-    var until = sub.until || sub.expiresAt || sub.trialEndsAt || '';
+    var until = sub.trial === true
+      ? (sub.until || sub.trialEndsAt || sub.expiresAt || '')
+      : (sub.expiresAt || sub.until || sub.trialEndsAt || '');
     var end = until ? new Date(until) : null;
     var alive = (String(sub.status || '').toLowerCase() === 'active') && (!end || end.getTime() > Date.now());
     if (!alive) return { kind: 'unpaid', expired: !!until };
@@ -8060,7 +8065,7 @@ window.INTERVIEW_BANK = [
       var days = end ? Math.max(1, Math.ceil((end.getTime() - Date.now()) / 86400000)) : 3;
       return { kind: 'trial', days: days, until: until, plan: sub.plan || 'فترة تجريبية' };
     }
-    return { kind: 'paid', plan: sub.plan || 'عضوية ME Surveying', until: until };
+    return { kind: 'paid', plan: sub.planLabel || sub.plan || 'عضوية ME Surveying', until: until };
   }
   function text(state) {
     if (state.kind === 'trial') {
@@ -8987,6 +8992,91 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
   [200, 800, 2000, 4000].forEach(function (ms) { setTimeout(install, ms); });
   setInterval(function () { try { plansButtons(); } catch (e) {} }, 1200);
   window.gmPaywallBlocked = blocked;
+})();
+</script>
+
+<script id="gm-admin-rows-tidy">
+/* صف الطالب في لوحة الإدارة: زرار تفعيل واحد (اللي بيكتب على السيرفر)، شارة حالة واحدة،
+   وزر شهادة واحد. الزرار القديم كان بيكتب حالة محلية بس، فالصف كان بيقول مفعّل والسيرفر لسه مش مفعّل. */
+(function () {
+  var PROJECT = 'geomasaha-4de56', APIKEY = 'AIzaSyAQwJThmP8wIQFS6v7B3cKGoish_oGMiiE';
+  var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/';
+  var PLAN_AR = { monthly: 'الباقة الشهرية', semester: 'باقة الترم الدراسي', annual: 'الباقة السنوية' };
+  var cache = { at: 0, subs: {} };
+  function token() {
+    try { var s = JSON.parse(localStorage.getItem('gm_platform_session') || '{}'); return s.idToken || ''; } catch (e) { return ''; }
+  }
+  function loadSubs() {
+    var t = token();
+    if (!t) return Promise.resolve(cache.subs);
+    if (Date.now() - cache.at < 15000) return Promise.resolve(cache.subs);
+    return fetch(BASE + 'subscriptions?pageSize=300', { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var out = {};
+        ((j && j.documents) || []).forEach(function (d) {
+          var f = d.fields || {};
+          var g = function (k) {
+            var v = f[k]; if (!v) return null;
+            if (v.stringValue !== undefined) return v.stringValue;
+            if (v.booleanValue !== undefined) return v.booleanValue;
+            if (v.timestampValue !== undefined) return v.timestampValue;
+            return null;
+          };
+          var em = String(g('email') || (d.name || '').split('/').pop() || '').toLowerCase();
+          out[em] = { status: String(g('status') || ''), trial: g('trial') === true, plan: g('plan') || '',
+                      planLabel: g('planLabel') || '', end: g('expiresAt') || g('trialEndsAt') || g('until') || '' };
+        });
+        cache = { at: Date.now(), subs: out };
+        return out;
+      })
+      .catch(function () { return cache.subs; });
+  }
+  function chipFor(sub) {
+    var off = { txt: '🔒 غير مشترك', cls: 'bg-slate-900 text-slate-400 border border-slate-800' };
+    if (!sub) return off;
+    var end = sub.end ? Date.parse(sub.end) : 0;
+    var alive = (sub.status === 'active' || sub.status === 'trial') && (!end || end > Date.now());
+    if (!alive) return off;
+    if (sub.trial) {
+      var days = end ? Math.max(1, Math.ceil((end - Date.now()) / 86400000)) : 3;
+      return { txt: '🎁 تجريبي — باقي ' + days + (days === 1 ? ' يوم' : ' أيام'), cls: 'bg-sky-500/20 text-sky-300 border border-sky-500/30' };
+    }
+    var label = sub.planLabel || PLAN_AR[sub.plan] || sub.plan || 'مشترك';
+    return { txt: '💎 مشترك — ' + label, cls: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' };
+  }
+  function tidy() {
+    var body = document.getElementById('adminStudentsTableBody');
+    if (!body) return;
+    var rows = [].slice.call(body.querySelectorAll('tr'));
+    if (!rows.length) return;
+    loadSubs().then(function (subs) {
+      rows.forEach(function (tr) {
+        [].slice.call(tr.querySelectorAll('[data-admin-toggle-sub]')).forEach(function (b) { b.remove(); });
+        var certs = [].slice.call(tr.querySelectorAll('[data-gm-cert-btn]'));
+        for (var i = 1; i < certs.length; i++) {
+          var td = certs[i].closest('td');
+          if (td && td.querySelectorAll('button').length === 1) td.remove(); else certs[i].remove();
+        }
+        var cells = tr.querySelectorAll('td');
+        if (cells.length < 2) return;
+        var em = (cells[1].textContent || '').trim().toLowerCase();
+        var chips = [];
+        [].slice.call(cells).forEach(function (td) {
+          [].slice.call(td.querySelectorAll('span')).forEach(function (sp) {
+            if (/مشترك|تجريب/.test((sp.textContent || '').trim())) chips.push(sp);
+          });
+        });
+        if (!chips.length) return;
+        var info = chipFor(subs[em]);
+        chips[0].textContent = info.txt;
+        chips[0].className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold ' + info.cls;
+        for (var k = 1; k < chips.length; k++) chips[k].remove();
+      });
+    });
+  }
+  setInterval(function () { try { if (document.body.classList.contains('gm-admin-mode')) tidy(); } catch (e) {} }, 2500);
+  try { window.gmTidyAdminRows = tidy; } catch (e) {}
 })();
 </script>
 </body></html>
