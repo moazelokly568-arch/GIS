@@ -8914,15 +8914,13 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       if (!sec || sec.k == null || !sec.showEmpty) return;
       var k = String(sec.k);
       if (byKey[k]) return;
-      byKey[k] = { k: k, name: names[k] || k, items: [], kind: sec.kind || '',
-        desc: sec.desc || '', source: sec.source || '', external: !!sec.external };
+      byKey[k] = { k: k, name: names[k] || k, items: [], kind: sec.kind || '' };
       groups.push(byKey[k]);
     });
     list.forEach(function (l, i) {
       var k = (l && l.section != null) ? String(l.section) : '';
       if (!byKey[k]) {
-        byKey[k] = { k: k, name: names[k] || (k ? 'القسم ' + k : 'دروس'), items: [], kind: (meta[k] && meta[k].kind) || '',
-          desc: (meta[k] && meta[k].desc) || '', source: (meta[k] && meta[k].source) || '', external: !!(meta[k] && meta[k].external) };
+        byKey[k] = { k: k, name: names[k] || (k ? 'القسم ' + k : 'دروس'), items: [], kind: (meta[k] && meta[k].kind) || '' };
         groups.push(byKey[k]);
       }
       byKey[k].items.push({ l: l, i: i });
@@ -8940,14 +8938,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
       return '<div class="gm-video-group w-full" data-section="' + esc(g.k) + '">' +
         '<div class="flex items-center gap-2 px-1 pb-2">' +
           '<span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold flex items-center justify-center">' + (g.kind === 'series' ? ICON : esc(g.k || '•')) + '</span>' +
-          '<span class="flex-1 min-w-0">' +
-            '<span class="block text-xs sm:text-sm font-extrabold text-emerald-200 truncate">' + esc(g.name) + '</span>' +
-            ((g.desc || g.external) ?
-              '<span class="flex items-center gap-1.5 mt-0.5 min-w-0">' +
-                (g.external ? '<span class="shrink-0 px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/40 text-sky-300 text-[9px] font-extrabold">كورس خارجي</span>' : '') +
-                (g.desc ? '<span class="text-[10px] sm:text-[11px] text-slate-400 font-bold truncate">' + esc(g.desc) + '</span>' : '') +
-              '</span>' : '') +
-          '</span>' +
+          '<span class="flex-1 min-w-0 text-xs sm:text-sm font-extrabold text-emerald-200 truncate">' + esc(g.name) + '</span>' +
           '<span class="shrink-0 text-[10px] font-bold text-slate-500">' + esc(g.kind === 'series' ? countLabelVideos(g.items.length) : countLabel(g.items.length)) + '</span>' +
         '</div>' +
         '<div class="space-y-2">' + (g.items.length
@@ -9131,11 +9122,6 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
         name: s.name || key,
         kind: 'series',
         showEmpty: true,
-        /* كورس مش بتاعنا: بيتكتب مصدره على القايمة عشان يبان إنه خارجي */
-        desc: s.desc || '',
-        source: s.source || '',
-        sourceUrl: s.sourceUrl || '',
-        external: !!s.external,
         /* من غير رقم: بعد أوتوكاد (40) وقبل «مجالات العمل» (50) */
         order: (s.order != null) ? Number(s.order) : (45 + idx)
       });
