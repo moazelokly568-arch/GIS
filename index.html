@@ -4125,10 +4125,12 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     var opts={playerVars:{rel:0,playsinline:1,autoplay:1,mute:1,fs:1,origin:location.origin},events:{
       onReady:function(ev){
         try{ window.__gmPlayerYT=ev.target; }catch(e){}
-        try{
-          var list=ev.target.getPlaylist?ev.target.getPlaylist():null;
-          state.videos=(list&&list.length)?list.slice():[];
-        }catch(e){ state.videos=[]; }
+        if(!state.ordered){
+          try{
+            var list=ev.target.getPlaylist?ev.target.getPlaylist():null;
+            state.videos=(list&&list.length)?list.slice():[];
+          }catch(e){ state.videos=[]; }
+        }
         if(!state.videos.length && state.videoId) state.videos=[state.videoId];
         if(state.resume && state.videos.length && typeof state.resume.i==='number'){
           state.index=Math.min(Math.max(0,state.resume.i), state.videos.length-1);
@@ -4166,6 +4168,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     if(!m.video && !m.list && !ord) return false;
     state.url=url;
     state.titles=ord?ord.map(function(o){ return (o&&o.t)||''; }):null;
+    state.ordered=!!ord;
     if(ord){
       state.videos=ord.map(function(o){ return (o&&o.yt)?o.yt:o; }).filter(function(v){ return !!v; });
       state.listId=null; state.videoId=state.videos[0];
