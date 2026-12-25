@@ -4162,13 +4162,14 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
   window.gmPlayCourse=function(url,label,order){
     var m=parse(url);
     var ord=(order&&order.length)?order:null;
+    if(!ord){ try{ var cc=(typeof COURSES_DATA!=='undefined'?COURSES_DATA:[]).filter(function(x){ return x.url===url && x.lessons && x.lessons.length; })[0]; if(cc) ord=cc.lessons; }catch(e){} }
     if(!m.video && !m.list && !ord) return false;
     state.url=url;
     state.titles=ord?ord.map(function(o){ return (o&&o.t)||''; }):null;
     if(ord){
       state.videos=ord.map(function(o){ return (o&&o.yt)?o.yt:o; }).filter(function(v){ return !!v; });
       state.listId=null; state.videoId=state.videos[0];
-      state.key='ord:'+state.videos.join(',');
+      state.key=(m.list?('list:'+m.list):('ord:'+state.videos.join(',')));
     } else {
       state.listId=m.list; state.videoId=m.video; state.videos=[];
       state.key=(m.list?('list:'+m.list):('v:'+m.video));
@@ -8537,10 +8538,10 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     if (!window.gmPlayCourse || window.__gmVpHooked) return;
     window.__gmVpHooked = true;
     var orig = window.gmPlayCourse;
-    window.gmPlayCourse = function (url, label) {
+    window.gmPlayCourse = function (url, label, order) {
       var k = keyOf(url);
       curKey = k;
-      var go = function () { try { return orig.call(window, url, label); } catch (e) { return false; } };
+      var go = function () { try { return orig.call(window, url, label, order); } catch (e) { return false; } };
       if (!k) return go();
       var lp = localPos(k);
       return load(k).then(function (r) {
