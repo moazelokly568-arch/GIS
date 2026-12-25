@@ -4249,7 +4249,7 @@ main{padding-bottom:calc(150px * var(--gm-s)) !important}
     for(var k=0;k<5&&el;k++){ el=el.parentElement; if(!el) break; var h=el.querySelector('h3,h4'); if(h&&h.innerText&&h.innerText.trim()){ label=h.innerText; break; } }
     if(!label) label=a.textContent;
     label=label.replace(/\s+/g,' ').trim().slice(0,110);
-    var ord=null; try{ var c=(window.COURSES_DATA||[]).filter(function(x){ return x.url===href && x.lessons && x.lessons.length; })[0]; if(c) ord=c.lessons; }catch(e){}
+    var ord=null; try{ var c=(typeof COURSES_DATA!=="undefined"?COURSES_DATA:[]).filter(function(x){ return x.url===href && x.lessons && x.lessons.length; })[0]; if(c) ord=c.lessons; }catch(e){}
     if(window.gmPlayCourse(href,label,ord)){ ev.preventDefault(); ev.stopPropagation(); }
   },true);
   box.addEventListener('click',function(ev){ if(ev.target===box) window.gmClosePlayer(); });
