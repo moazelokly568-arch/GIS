@@ -6337,7 +6337,7 @@ window.INTERVIEW_BANK = [
     '.gm-timer-chip{flex:0 0 auto !important;background:#020617 !important;border:1px solid rgba(251,191,36,.45) !important;' +
       'color:#fbbf24 !important;font-weight:800 !important;border-radius:12px !important;padding:7px 9px !important;' +
       'font-size:12px !important;line-height:1 !important;direction:ltr !important}' +
-    '#gmExamResumeBanner{position:fixed !important;left:8px !important;right:8px !important;z-index:520 !important;' +
+    '#gmExamResumeBanner{position:fixed !important;left:8px !important;right:8px !important;z-index:290 !important;' +
       'background:#0b1220 !important;border:1px solid #34d399 !important;border-radius:16px !important;padding:10px 12px !important;' +
       'display:none;align-items:center !important;gap:8px !important;flex-wrap:wrap !important;box-shadow:0 12px 30px rgba(2,6,23,.65) !important;' +
       'font-size:12px !important;color:#e2e8f0 !important}' +
@@ -6390,7 +6390,14 @@ window.INTERVIEW_BANK = [
     });
     banner.appendChild(txtEl); banner.appendChild(go); banner.appendChild(drop);
     document.body.appendChild(banner);
+    window.addEventListener('scroll', dockTop, { passive: true });
     return banner;
+  }
+  function dockTop() {
+    if (!banner) return;
+    var hb = 0;
+    try { var hd = document.querySelector('header'); hb = hd ? Math.round(hd.getBoundingClientRect().bottom) : 0; } catch (e) {}
+    banner.style.top = (hb > 40 ? hb + 8 : 8) + 'px';
   }
   function examListVisible() {
     var c = document.getElementById('examCatalogSubView');
@@ -6411,9 +6418,7 @@ window.INTERVIEW_BANK = [
     }
     buildBanner();
     try {
-      var hd = document.querySelector('header');
-      var off = hd ? Math.round(hd.getBoundingClientRect().bottom) + 8 : 72;
-      if (off > 40) banner.style.top = off + 'px';
+      dockTop();
     } catch (e) {}
     var left = mmss(o.remainingSeconds);
     var qn = Math.min((o.currentIndex || 0) + 1, (o.questions || []).length);
