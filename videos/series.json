@@ -12,14 +12,14 @@
           "n": 1,
           "title": "سلسلة الأجهزة 1: إيه اللي الجهاز بيقيسه",
           "duration": "16:09",
-          "src": "./media/inst01.mp4",
+          "src": "./media/web01.mp4",
           "poster": "./media/inst01.jpg"
         },
         {
           "n": 2,
           "title": "سلسلة الأجهزة 2: الشريط كطريقة",
           "duration": "16:10",
-          "src": "./media/inst02.mp4",
+          "src": "./media/web02.mp4",
           "poster": "./media/inst02.jpg"
         }
       ]
