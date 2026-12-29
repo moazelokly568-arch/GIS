@@ -34,7 +34,9 @@
      "title": "سلسلة Civil 3D: من ملف النقاط للسطح",
      "duration": "7:56",
      "src": "./media/c3d02.mp4",
-     "poster": "./media/c3d02.jpg"
+     "poster": "./media/c3d02.jpg",
+     "file": "./media/plot-07.csv",
+     "fileNote": "59 نقطة — نزّله قبل ما تبدأ"
     }
    ]
   }

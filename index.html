@@ -8891,6 +8891,21 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
     '</button>';
   }
 
+  /* ملف الدرس: صف تنزيل تحت الحلقة، بيظهر بس لما الحلقة ليها file في series.json */
+  function fileRow(l) {
+    var f = l && l.file;
+    if (!f) return '';
+    var note = (l && l.fileNote) ? esc(l.fileNote) : 'نزّله قبل ما تبدأ';
+    var name = String(f).split('/').pop();
+    return '<a class="gm-file-row w-full flex items-center gap-3 text-right bg-emerald-500/5 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-3 transition" href="' + esc(f) + '" download>' +
+      '<span class="shrink-0 w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base">\u2B07</span>' +
+      '<span class="flex-1 min-w-0">' +
+        '<span class="block text-xs sm:text-sm font-extrabold text-white truncate">\u0645\u0644\u0641 \u0627\u0644\u062f\u0631\u0633: ' + esc(name) + '</span>' +
+        '<span class="block text-[10px] sm:text-[11px] text-slate-400 font-bold">' + note + '</span>' +
+      '</span>' +
+    '</a>';
+  }
+
   function countLabel(n) {
     if (n === 1) return 'درس واحد';
     if (n === 2) return 'درسان';
@@ -8968,7 +8983,7 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
           ? g.items.map(function (it, idx) {
               var dn = idx + 1;
               try { it.l.__dn = dn; } catch (e) {}
-              return rowHtml(it.l, it.i, dn);
+              return rowHtml(it.l, it.i, dn) + fileRow(it.l);
             }).join('')
           : '<div class="w-full flex items-center gap-3 text-right bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl p-3 opacity-80">' +
               '<span class="shrink-0 w-9 h-9 rounded-xl bg-slate-800/60 border border-slate-700 text-slate-400 flex items-center justify-center">' + ICON + '</span>' +
@@ -9157,7 +9172,9 @@ html.gm-wide header > div:first-child{row-gap:6px !important}
           duration: ep.duration || '',
           yt: ep.yt || '',
           src: ep.src || '',
-          poster: ep.poster || ''
+          poster: ep.poster || '',
+          file: ep.file || '',
+          fileNote: ep.fileNote || ''
         });
       });
     });
