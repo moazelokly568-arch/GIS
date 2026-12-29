@@ -1,28 +1,42 @@
 {
-  "updatedAt": "2026-12-27T22:00:00+02:00",
-  "note": "الحلقات بقت ملفات على نفس الموقع في مجلد media، مش يوتيوب. src لينك مباشر وposter صورة الغلاف، والكود بيعرضهم في مشغل المنصة نفسه.",
-  "series": [
+ "updatedAt": "2026-12-29T20:26:02+02:00",
+ "note": "الحلقات بقت ملفات على نفس الموقع في مجلد media، مش يوتيوب. src لينك مباشر وposter صورة الغلاف، والكود بيعرضهم في مشغل المنصة نفسه.",
+ "series": [
+  {
+   "k": "devices",
+   "name": "الأجهزة المساحية",
+   "kind": "series",
+   "order": 30,
+   "episodes": [
     {
-      "k": "devices",
-      "name": "الأجهزة المساحية",
-      "kind": "series",
-      "order": 30,
-      "episodes": [
-        {
-          "n": 1,
-          "title": "سلسلة الأجهزة 1: إيه اللي الجهاز بيقيسه",
-          "duration": "16:09",
-          "src": "./media/web01.mp4",
-          "poster": "./media/inst01.jpg"
-        },
-        {
-          "n": 2,
-          "title": "سلسلة الأجهزة 2: الشريط كطريقة",
-          "duration": "16:10",
-          "src": "./media/web02.mp4",
-          "poster": "./media/inst02.jpg"
-        }
-      ]
+     "n": 1,
+     "title": "سلسلة الأجهزة 1: إيه اللي الجهاز بيقيسه",
+     "duration": "16:09",
+     "src": "./media/web01.mp4",
+     "poster": "./media/inst01.jpg"
+    },
+    {
+     "n": 2,
+     "title": "سلسلة الأجهزة 2: الشريط كطريقة",
+     "duration": "16:10",
+     "src": "./media/web02.mp4",
+     "poster": "./media/inst02.jpg"
     }
-  ]
+   ]
+  },
+  {
+   "k": "civil3d",
+   "name": "Civil 3D",
+   "kind": "series",
+   "episodes": [
+    {
+     "n": 2,
+     "title": "سلسلة Civil 3D 2: من ملف النقاط للسطح",
+     "duration": "7:56",
+     "src": "./media/c3d02.mp4",
+     "poster": "./media/c3d02.jpg"
+    }
+   ]
+  }
+ ]
 }
