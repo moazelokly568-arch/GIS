@@ -9823,14 +9823,14 @@ body.gm-videos-view #view-videos > div{padding-bottom:1rem}
     var w = wrapEl();
     if (!w) return;
     var v = vidEl();
-    var host = v && v.parentNode ? v.parentNode : w.firstElementChild;
-    if (!host) return;
     if (!document.getElementById('gmVideoBig')) {
       var b = document.createElement('button');
       b.type = 'button';
       b.id = 'gmVideoBig';
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
-      host.appendChild(b);
+      /* under the video card, above the title row - the card itself clips its content */
+      var row = w.children[1] || null;
+      if (row) w.insertBefore(b, row); else w.appendChild(b);
     }
     label();
   }
