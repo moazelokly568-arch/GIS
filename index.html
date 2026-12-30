@@ -9762,4 +9762,90 @@ body.gm-videos-view #view-videos > div{padding-bottom:1rem}
   setInterval(run, 2500);
 })();
 </script>
+<script id="gmVideoBigJs">
+/* gm-video-big: تكبير فيديو الكورسات على الشاشة كلها — زرار واضح + وضع بديل لو المتصفح رفض الـfullscreen */
+(function () {
+  'use strict';
+  var st = document.createElement('style');
+  st.textContent = '#gmVideoBig{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:13px 14px;border-radius:14px;background:#0f766e;color:#fff;font:800 15px/1.2 system-ui,Tahoma;border:1px solid #14b8a6;cursor:pointer}#gmVideoBig:active{transform:scale(.995)}html body #gmVideosPlayerWrap.gm-vb-big{position:fixed !important;inset:0 !important;z-index:99990 !important;background:#000 !important;margin:0 !important;padding:0 !important;display:flex !important;flex-direction:column !important;justify-content:center !important;overflow:hidden !important;border-radius:0 !important;height:100vh !important;max-height:100vh !important}html body #gmVideosPlayerWrap.gm-vb-big > div:first-child{background:#000 !important;border:0 !important;border-radius:0 !important;overflow:hidden !important;width:100vw !important}html body #gmVideosPlayerWrap.gm-vb-big video{width:100vw !important;height:auto !important;max-height:100vh !important;aspect-ratio:16/9 !important;object-fit:contain !important;background:#000 !important;display:block !important}html body #gmVideosPlayerWrap.gm-vb-big #gmVideosFrame{width:100vw !important;height:56.25vw !important;max-height:100vh !important;display:block !important}html body #gmVideosPlayerWrap.gm-vb-big #gmVideosFrame iframe{width:100% !important;height:100% !important;border:0 !important;display:block !important}html body #gmVideosPlayerWrap.gm-vb-big > div:nth-child(2){position:absolute !important;left:0;right:0;bottom:0;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));margin:0 !important}html body #gmVideosPlayerWrap.gm-vb-big #gmVideoBig{position:absolute !important;top:10px;left:10px;width:auto !important;margin:0 !important;padding:11px 15px !important;z-index:3 !important;background:rgba(15,118,110,.95) !important}html body #gmVideosPlayerWrap:fullscreen > div:first-child{width:100vw !important}html body #gmVideosPlayerWrap:fullscreen video{width:100vw !important;height:auto !important;max-height:100vh !important;object-fit:contain !important}html body #gmVideosPlayerWrap:fullscreen{background:#000 !important;display:flex !important;flex-direction:column !important;justify-content:center !important}html body #gmVideosPlayerWrap:fullscreen #gmVideoBig{position:absolute !important;top:10px;left:10px;width:auto !important;z-index:3 !important}html body #gmVideosPlayerWrap:fullscreen > div:nth-child(2){position:absolute !important;left:0;right:0;bottom:0;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8)) !important}';
+  document.head.appendChild(st);
+
+  function wrapEl() { return document.getElementById('gmVideosPlayerWrap'); }
+  function vidEl() { return document.getElementById('gmVideosPlayer'); }
+  function isBig() {
+    var w = wrapEl();
+    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    return !!(w && w.classList.contains('gm-vb-big'));
+  }
+  function label() {
+    var b = document.getElementById('gmVideoBig');
+    if (!b) return;
+    b.textContent = isBig() ? '✕ رجوع للصفحة' : '⛶ تكبير الشاشة';
+    b.setAttribute('aria-label', isBig() ? 'رجوع من التكبير' : 'تكبير الفيديو على الشاشة كلها');
+  }
+  function lockBody(on) {
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+    document.body.style.overflow = on ? 'hidden' : '';
+  }
+  function cssBig(on) {
+    var w = wrapEl();
+    if (!w) return;
+    w.classList.toggle('gm-vb-big', on);
+    lockBody(on);
+    label();
+  }
+  function exit() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen(); }
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+    } catch (e) {}
+    cssBig(false);
+  }
+  function enter() {
+    var w = wrapEl(), v = vidEl();
+    if (!w) return;
+    var fs = w.requestFullscreen || w.webkitRequestFullscreen || w.mozRequestFullScreen || w.msRequestFullscreen;
+    if (fs) {
+      try {
+        var r = fs.call(w);
+        if (r && r.catch) r.catch(function () { cssBig(true); });
+        setTimeout(function () { if (!isBig()) cssBig(true); }, 400);
+      } catch (e) { cssBig(true); }
+    } else if (v && v.webkitEnterFullscreen) {
+      try { v.webkitEnterFullscreen(); } catch (e) { cssBig(true); }
+    } else {
+      cssBig(true);
+    }
+  }
+  function toggle() { if (isBig()) exit(); else enter(); }
+
+  function add() {
+    var w = wrapEl();
+    if (!w) return;
+    var v = vidEl();
+    var host = v && v.parentNode ? v.parentNode : w.firstElementChild;
+    if (!host) return;
+    if (!document.getElementById('gmVideoBig')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'gmVideoBig';
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
+      host.appendChild(b);
+    }
+    label();
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, function () { label(); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isBig()) exit(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.id === 'gmVideosClosePlayer' && isBig()) exit();
+  }, true);
+  function run() { try { add(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  [150, 700, 1800, 3500].forEach(function (ms) { setTimeout(run, ms); });
+  window.gmVideoBig = { add: add, enter: enter, exit: exit, isBig: isBig };
+})();
+</script>
 </body></html>
